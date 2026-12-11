@@ -62,6 +62,9 @@ public static partial class BibleReferenceParser
         return true;
     }
 
+    /// <summary>Every known book alias (normalized key) with its canonical English book name.</summary>
+    public static IEnumerable<KeyValuePair<string, string>> KnownAliases => BookAliases;
+
     public static bool TryNormalizeBookName(string value, out string bookName)
     {
         return BookAliases.TryGetValue(NormalizeBookKey(value), out bookName!);

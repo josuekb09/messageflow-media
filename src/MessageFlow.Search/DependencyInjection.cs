@@ -9,6 +9,7 @@ public static class DependencyInjection
         services.AddScoped<ISermonSearchService, SermonSearchService>();
         services.AddScoped<IBibleSearchService, BibleSearchService>();
         services.AddScoped<ISongSearchService, SongSearchService>();
+        services.AddScoped<SmartBibleSearchService>();
         return services;
     }
 }
