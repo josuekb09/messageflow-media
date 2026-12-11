@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using MessageFlow.App.ProjectionThemes;
 
 namespace MessageFlow.App.FreePages;
 
@@ -16,8 +17,7 @@ public sealed record FreePageVideoState(TimeSpan Position, TimeSpan Duration, bo
 /// </summary>
 public sealed class FreePageStage : Grid
 {
-    private readonly Border backgroundLayer = new();
-    private readonly ContentControl decorationLayer = new() { IsHitTestVisible = false, Focusable = false };
+    private readonly ThemeBackdrop backdrop = new();
     private readonly Image image = new();
     private readonly MediaElement video = new()
     {
@@ -43,13 +43,11 @@ public sealed class FreePageStage : Grid
     {
         ClipToBounds = true;
         SnapsToDevicePixels = true;
-        Children.Add(backgroundLayer);
-        Children.Add(decorationLayer);
+        Children.Add(backdrop);
         Children.Add(image);
         Children.Add(video);
         Children.Add(text);
         Background = Brushes.Black;
-        backgroundLayer.Background = Brushes.Black;
         text.Foreground = Brushes.White;
         video.MediaOpened += (_, _) => VideoOpened?.Invoke(this, EventArgs.Empty);
         video.MediaFailed += (_, args) =>
@@ -84,26 +82,18 @@ public sealed class FreePageStage : Grid
 
     public FreePageStore Store { get; set; } = FreePageStore.Default;
 
-    /// <summary>Background of the page (black by default; themes replace it).</summary>
-    public Brush StageBackground
+    /// <summary>The page's theme; <see cref="ThemeLook.Default"/> is the plain black screen.</summary>
+    public ThemeLook Look
     {
-        get => backgroundLayer.Background;
-        set => backgroundLayer.Background = value ?? Brushes.Black;
+        get => backdrop.Look;
+        set
+        {
+            backdrop.Apply(value ?? ThemeLook.Default);
+            Refresh();
+        }
     }
 
-    /// <summary>Decorative drawing above the background (theme motifs), never behind the text block.</summary>
-    public object? Decoration
-    {
-        get => decorationLayer.Content;
-        set => decorationLayer.Content = value;
-    }
-
-    public Brush TextBrush
-    {
-        get => text.Foreground;
-        set => text.Foreground = value ?? Brushes.White;
-    }
-
+    /// <summary>Font of the default (plain black) page.</summary>
     public FontFamily TextFontFamily { get; set; } = new("Segoe UI");
 
     /// <summary>Text margins as shares of the stage size (left, top, right, bottom); null = defaults.</summary>
@@ -141,6 +131,7 @@ public sealed class FreePageStage : Grid
 
         pageIndex = index;
         text.Text = DisplayText(index);
+        UpdateTextArea();
         return true;
     }
 
@@ -149,6 +140,7 @@ public sealed class FreePageStage : Grid
         image.Visibility = Visibility.Collapsed;
         video.Visibility = Visibility.Collapsed;
         text.Visibility = Visibility.Collapsed;
+        backdrop.TextArea = null;
         layout = null;
         if (page is null || ActualWidth < 20 || ActualHeight < 20)
         {
@@ -158,13 +150,19 @@ public sealed class FreePageStage : Grid
         switch (page.Kind)
         {
             case FreePageKind.Text:
+                var look = backdrop.Look;
                 var margin = MarginFractions is { } fractions
                     ? new Thickness(fractions.Left * ActualWidth, fractions.Top * ActualHeight, fractions.Right * ActualWidth, fractions.Bottom * ActualHeight)
-                    : (Thickness?)null;
+                    : ReferenceEquals(look, ThemeLook.Default)
+                        ? (Thickness?)null
+                        : new Thickness(look.MarginPercent / 100 * ActualWidth, look.MarginPercent / 100 * ActualHeight, look.MarginPercent / 100 * ActualWidth, look.MarginPercent / 100 * ActualHeight);
                 var weight = page.IsBold ? FontWeights.Bold : FontWeights.Normal;
-                layout = FreeTextFitter.Fit(page.Text, ActualWidth, ActualHeight, TextFontFamily, weight, page.Alignment, page.SizeFactor, margin);
+                var fontFamily = ReferenceEquals(look, ThemeLook.Default) ? TextFontFamily : look.FontFamily;
+                text.Foreground = look.TextBrush;
+                layout = FreeTextFitter.Fit(page.Text, ActualWidth, ActualHeight, fontFamily, weight, page.Alignment, page.SizeFactor, margin);
                 pageIndex = Math.Clamp(pageIndex, 0, layout.Pages.Count - 1);
-                text.FontFamily = TextFontFamily;
+                text.FontFamily = fontFamily;
+
                 text.FontWeight = weight;
                 text.FontSize = layout.FontSize;
                 text.LineHeight = layout.LineHeight;
@@ -172,6 +170,7 @@ public sealed class FreePageStage : Grid
                 text.TextAlignment = page.Alignment;
                 text.Margin = new Thickness(layout.Margin.Left + 4, layout.Margin.Top + 4, layout.Margin.Right + 4, layout.Margin.Bottom + 4);
                 text.Text = DisplayText(pageIndex);
+                UpdateTextArea();
                 text.Visibility = Visibility.Visible;
                 break;
             case FreePageKind.Image:
@@ -185,6 +184,45 @@ public sealed class FreePageStage : Grid
                 video.Volume = Math.Clamp(page.VideoVolume, 0, 1);
                 break;
         }
+    }
+
+    /// <summary>
+    /// Tells the backdrop where the words really are (the widest line by the text height, placed
+    /// as the text is aligned), so theme drawings use the free corners and never pass behind them.
+    /// </summary>
+    private void UpdateTextArea()
+    {
+        if (layout is null)
+        {
+            backdrop.TextArea = null;
+            return;
+        }
+
+        var left = text.Margin.Left;
+        var top = text.Margin.Top;
+        var width = Math.Max(0, ActualWidth - text.Margin.Left - text.Margin.Right);
+        var height = Math.Max(0, ActualHeight - text.Margin.Top - text.Margin.Bottom);
+        var probe = new TextBlock
+        {
+            Text = text.Text,
+            FontFamily = text.FontFamily,
+            FontWeight = text.FontWeight,
+            FontSize = text.FontSize,
+            LineHeight = text.LineHeight,
+            LineStackingStrategy = text.LineStackingStrategy,
+            TextAlignment = text.TextAlignment,
+            TextWrapping = TextWrapping.Wrap
+        };
+        probe.Measure(new Size(width, double.PositiveInfinity));
+        var textWidth = Math.Min(width, probe.DesiredSize.Width);
+        var textHeight = Math.Min(height, probe.DesiredSize.Height);
+        var x = text.TextAlignment switch
+        {
+            TextAlignment.Left => left,
+            TextAlignment.Right => left + width - textWidth,
+            _ => left + ((width - textWidth) / 2)
+        };
+        backdrop.TextArea = new Rect(x, top + ((height - textHeight) / 2), textWidth, textHeight);
     }
 
     /// <summary>

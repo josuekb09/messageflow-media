@@ -6,6 +6,7 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
 using MessageFlow.App.FreePages;
+using MessageFlow.App.ProjectionThemes;
 using MessageFlow.App.Services;
 using MessageFlow.App.ViewModels;
 using MessageFlow.Core.Localization;
@@ -57,6 +58,90 @@ public partial class ProjectWindow : Window
         viewModel.NextProjectionPageRequested += ShowNextProjectionPage;
         LiveFreeStage.IsLive = !isTestProjection;
         LiveFreeStage.VideoFailed += (_, detail) => viewModel.ReportFreePageVideoFailed(detail);
+        if (!isTestProjection)
+        {
+            ProjectionThemeService.Instance.Changed += ThemeService_Changed;
+            ProjectionRoot.LayoutUpdated += (_, _) => UpdateLibraryBackdropArea();
+        }
+    }
+
+    private void ThemeService_Changed()
+    {
+        ApplyLibraryTheme();
+        if (viewModel.LiveFreePage is { } page)
+        {
+            LiveFreeStage.Look = ThemeLook.Resolve(ProjectionThemeService.Instance.Find(page.ThemeId));
+        }
+    }
+
+    /// <summary>
+    /// Sermons, Bible and songs keep the default black screen unless the operator turned on a theme
+    /// for them. Only the background, motifs and text colour change: the measured font and the
+    /// auto-fit stay exactly as they are.
+    /// </summary>
+    private void ApplyLibraryTheme()
+    {
+        var theme = ProjectionThemeService.Instance.LibraryTheme;
+        if (theme is null)
+        {
+            LibraryBackdrop.Visibility = Visibility.Collapsed;
+            ProjectionRoot.SetResourceReference(Panel.BackgroundProperty, "ProjectionBackgroundBrush");
+            Resources.Remove("ProjectionTextBrush");
+            Resources.Remove("ProjectionTitleBrush");
+            Resources.Remove("ProjectionIndicatorBrush");
+            return;
+        }
+
+        var look = ThemeLook.Resolve(theme);
+        LibraryBackdrop.Apply(look);
+        LibraryBackdrop.Visibility = Visibility.Visible;
+        ProjectionRoot.Background = Brushes.Transparent;
+        Resources["ProjectionTextBrush"] = look.TextBrush;
+        Resources["ProjectionTitleBrush"] = look.TextBrush;
+        Resources["ProjectionIndicatorBrush"] = ThemeColors.Frozen(new SolidColorBrush(look.TextColor) { Opacity = 0.75 });
+        UpdateLibraryBackdropArea();
+    }
+
+    /// <summary>Theme drawings keep out of every line of text actually shown (title, number, words, page).</summary>
+    private void UpdateLibraryBackdropArea()
+    {
+        if (LibraryBackdrop.Visibility != Visibility.Visible || !ProjectionRoot.IsLoaded)
+        {
+            return;
+        }
+
+        Rect? union = null;
+        foreach (var block in new[] { TitleTextBlock, ParagraphNumberTextBlock, ParagraphTextBlock, PageIndicatorTextBlock })
+        {
+            if (block.Visibility != Visibility.Visible || string.IsNullOrEmpty(block.Text) || block.ActualWidth <= 0)
+            {
+                continue;
+            }
+
+            var probe = new TextBlock
+            {
+                Text = block.Text,
+                FontFamily = block.FontFamily,
+                FontWeight = block.FontWeight,
+                FontSize = block.FontSize,
+                LineHeight = block.LineHeight,
+                LineStackingStrategy = block.LineStackingStrategy,
+                TextAlignment = block.TextAlignment,
+                TextWrapping = TextWrapping.Wrap
+            };
+            probe.Measure(new Size(block.ActualWidth, double.PositiveInfinity));
+            var width = Math.Min(block.ActualWidth, probe.DesiredSize.Width);
+            var x = block.TextAlignment switch
+            {
+                TextAlignment.Left => 0,
+                TextAlignment.Right => block.ActualWidth - width,
+                _ => (block.ActualWidth - width) / 2
+            };
+            var bounds = block.TransformToAncestor(ProjectionOuter).TransformBounds(new Rect(x, 0, width, block.ActualHeight));
+            union = union is { } current ? Rect.Union(current, bounds) : bounds;
+        }
+
+        LibraryBackdrop.TextArea = union ?? new Rect(ProjectionRoot.Margin.Left, ProjectionRoot.Margin.Top, ProjectionRoot.ActualWidth, ProjectionRoot.ActualHeight);
     }
 
     /// <summary>The stage that shows the live free page (the operator's video controls drive it).</summary>
@@ -73,6 +158,7 @@ public partial class ProjectWindow : Window
         UpdateProjectionLayout();
         if (!isTestProjection)
         {
+            ApplyLibraryTheme();
             UpdateFreePageLayers();
         }
     }
@@ -124,6 +210,11 @@ public partial class ProjectWindow : Window
         var page = viewModel.LiveFreePage;
         if (page is null ? LiveFreeStage.Page is not null : !page.SameContent(LiveFreeStage.Page))
         {
+            if (page?.ThemeId != LiveFreeStage.Page?.ThemeId || page is null)
+            {
+                LiveFreeStage.Look = ThemeLook.Resolve(ProjectionThemeService.Instance.Find(page?.ThemeId));
+            }
+
             LiveFreeStage.Show(page);
         }
 
@@ -568,6 +659,7 @@ public partial class ProjectWindow : Window
     protected override void OnClosed(EventArgs e)
     {
         viewModel.PropertyChanged -= ViewModel_PropertyChanged;
+        ProjectionThemeService.Instance.Changed -= ThemeService_Changed;
         LiveFreeStage.CloseVideo();
         viewModel.PreviousProjectionPageRequested -= ShowPreviousProjectionPage;
         viewModel.NextProjectionPageRequested -= ShowNextProjectionPage;

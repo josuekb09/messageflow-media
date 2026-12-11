@@ -6,6 +6,7 @@ using System.Windows.Input;
 using System.Windows.Threading;
 using MessageFlow.App.FreePages;
 using MessageFlow.App.Localization;
+using MessageFlow.App.ProjectionThemes;
 using MessageFlow.App.ViewModels;
 using WpfDataFormats = System.Windows.DataFormats;
 using WpfDragEventArgs = System.Windows.DragEventArgs;
@@ -24,10 +25,18 @@ public partial class MainWindow
         FreePreviewStage.VideoFailed += (_, detail) => viewModel.ReportFreePageVideoFailed(detail);
         viewModel.FreePageDraftChanged += UpdateFreePreview;
         viewModel.FreePageVideoRequested += HandleFreePageVideoRequest;
+        viewModel.ThemeEditorRequested += OpenThemeEditor;
         viewModel.PropertyChanged += FreePage_ViewModelPropertyChanged;
         freePageVideoTimer.Tick += (_, _) => ReportFreePageVideoState();
         viewModel.EnsureChurchLogoLoaded();
+        ProjectionThemeService.Instance.Changed += () =>
+        {
+            previewThemeId = "\u0000";
+            UpdateFreePreview();
+        };
     }
+
+    private string? previewThemeId;
 
     private void SetFreePageTabActive(bool active)
     {
@@ -71,6 +80,12 @@ public partial class MainWindow
         }
 
         var draft = viewModel.DraftFreePage;
+        if (draft.ThemeId != previewThemeId)
+        {
+            previewThemeId = draft.ThemeId;
+            FreePreviewStage.Look = ThemeLook.Resolve(ProjectionThemeService.Instance.Find(draft.ThemeId));
+        }
+
         var showDraft = viewModel.CanProjectFreePage || draft.Kind == FreePageKind.Text ? draft : null;
 
         // While this video plays on the projector, the preview does not decode a second copy.
@@ -153,6 +168,16 @@ public partial class MainWindow
         }
 
         viewModel.ReportFreePageVideoState(VideoStageForControls(viewModel.VideoControlsDriveProjector).VideoState);
+    }
+
+    /// <summary>Backgrounds and themes; "Use for the free page" sets the draft's theme.</summary>
+    internal void OpenThemeEditor(string? selectedThemeId)
+    {
+        var window = new ThemeEditorWindow(selectedThemeId, themeId => viewModel.FreePageThemeId = themeId)
+        {
+            Owner = this
+        };
+        window.ShowDialog();
     }
 
     // ---- Drag and drop ----

@@ -3,6 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:loc="clr-namespace:MessageFlow.App.Localization"
         xmlns:free="clr-namespace:MessageFlow.App.FreePages"
+        xmlns:themes="clr-namespace:MessageFlow.App.ProjectionThemes"
         Title="{loc:Tr Projection_Title}"
         Height="720"
         Width="1100"
@@ -20,6 +21,9 @@
         KeyDown="Window_KeyDown"
         MouseLeftButtonDown="Window_MouseLeftButtonDown">
     <Grid x:Name="ProjectionOuter">
+    <!-- 1.0.12: theme behind sermons, Bible and songs, only when the operator turns it on. -->
+    <themes:ThemeBackdrop x:Name="LibraryBackdrop"
+                          Visibility="Collapsed" />
     <Grid x:Name="ProjectionRoot"
           Background="{DynamicResource ProjectionBackgroundBrush}"
           Margin="44,34,44,34">

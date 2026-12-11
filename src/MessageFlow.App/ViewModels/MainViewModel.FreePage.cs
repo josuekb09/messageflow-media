@@ -5,6 +5,7 @@ using System.Windows.Media.Imaging;
 using MessageFlow.App.FreePages;
 using MessageFlow.App.Infrastructure;
 using MessageFlow.App.Localization;
+using MessageFlow.App.ProjectionThemes;
 using MessageFlow.Data;
 using Microsoft.Win32;
 
@@ -83,6 +84,11 @@ public sealed partial class MainViewModel
         if (enabled && SavedFreePages.Count == 0)
         {
             LoadSavedFreePages();
+        }
+
+        if (enabled && FreePageThemeChoices.Count == 0)
+        {
+            LoadFreePageThemeChoices();
         }
     }
 
@@ -394,6 +400,7 @@ public sealed partial class MainViewModel
             OnPropertyChanged(name);
         }
 
+        SyncSelectedFreePageTheme();
         RaiseFreePageDraftChanged();
     }
 
@@ -957,7 +964,26 @@ public sealed partial class MainViewModel
         }
     }
 
-    // Theme of the draft (step 3 fills the gallery).
+    // ---- Theme of the free page ----
+
+    private ThemeChoice? selectedFreePageTheme;
+    private bool themeServiceHooked;
+
+    /// <summary>Plain black first, then every built-in and saved theme.</summary>
+    public ObservableCollection<ThemeChoice> FreePageThemeChoices { get; } = [];
+
+    public ThemeChoice? SelectedFreePageTheme
+    {
+        get => selectedFreePageTheme;
+        set
+        {
+            if (SetProperty(ref selectedFreePageTheme, value) && value is not null)
+            {
+                FreePageThemeId = value.Id;
+            }
+        }
+    }
+
     public string? FreePageThemeId
     {
         get => freePageThemeId;
@@ -965,8 +991,44 @@ public sealed partial class MainViewModel
         {
             if (SetProperty(ref freePageThemeId, value))
             {
+                SyncSelectedFreePageTheme();
                 RaiseFreePageDraftChanged();
             }
+        }
+    }
+
+    /// <summary>Asks the window to open Backgrounds and themes (with the draft's theme selected).</summary>
+    public event Action<string?>? ThemeEditorRequested;
+
+    public RelayCommand ManageThemesCommand => manageThemesCommand ??= new RelayCommand(() => ThemeEditorRequested?.Invoke(FreePageThemeId));
+
+    private RelayCommand? manageThemesCommand;
+
+    public void LoadFreePageThemeChoices()
+    {
+        if (!themeServiceHooked)
+        {
+            themeServiceHooked = true;
+            ProjectionThemeService.Instance.Changed += LoadFreePageThemeChoices;
+        }
+
+        FreePageThemeChoices.Clear();
+        FreePageThemeChoices.Add(new ThemeChoice(null, Loc.T("Theme_Default"), null));
+        foreach (var theme in ProjectionThemeService.Instance.All)
+        {
+            FreePageThemeChoices.Add(new ThemeChoice(theme.Id, ProjectionThemeService.DisplayName(theme), theme));
+        }
+
+        SyncSelectedFreePageTheme();
+    }
+
+    private void SyncSelectedFreePageTheme()
+    {
+        var match = FreePageThemeChoices.FirstOrDefault(choice => choice.Id == freePageThemeId) ?? FreePageThemeChoices.FirstOrDefault();
+        if (!ReferenceEquals(selectedFreePageTheme, match))
+        {
+            selectedFreePageTheme = match;
+            OnPropertyChanged(nameof(SelectedFreePageTheme));
         }
     }
 }
