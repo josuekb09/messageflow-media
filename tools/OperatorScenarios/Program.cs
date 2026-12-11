@@ -34,6 +34,11 @@ internal static class Program
         {
             return runner.Run();
         }
+        catch (Exception ex)
+        {
+            runner.Abort(ex);
+            return 4;
+        }
         finally
         {
             runner.Dispose();
@@ -488,12 +493,19 @@ internal sealed class Runner : IDisposable
     private void Launch(LanguageCase language, int run)
     {
         var watch = Stopwatch.StartNew();
-        app = Application.Launch(new ProcessStartInfo(options.App) { WorkingDirectory = AppDirectory });
-        window = app.GetMainWindow(automation, TimeSpan.FromSeconds(90)) ?? throw new StepFailure("main window did not appear");
-        WaitUntil(() => TryFind("SearchBox") is { IsEnabled: true }, TimeSpan.FromSeconds(60), "search box not ready");
+        // UseShellExecute: the app must not inherit this console's output handles.
+        app = Application.Launch(new ProcessStartInfo(options.App) { WorkingDirectory = AppDirectory, UseShellExecute = true });
+        // The splash window comes first: wait for the top-level window that holds the search box.
+        window = null;
+        WaitUntil(() =>
+        {
+            window = app.GetAllTopLevelWindows(automation)
+                .FirstOrDefault(candidate => candidate.FindFirstDescendant(cf => cf.ByAutomationId("SearchBox")) is { IsEnabled: true });
+            return window is not null;
+        }, TimeSpan.FromSeconds(120), "main window with the search box did not appear");
         Record("startup", watch.ElapsedMilliseconds);
         projectionExpected = false;
-        window.SetForeground();
+        window!.SetForeground();
         Thread.Sleep(300);
         var ui = ComboText("UiLanguageBox");
         var content = ComboText("ContentLanguageBox");
@@ -600,12 +612,59 @@ internal sealed class Runner : IDisposable
 
     private void Foreground()
     {
+        MoveProjectionToSecondScreen();
         window?.SetForeground();
         Thread.Sleep(60);
     }
 
-    private AutomationElement Find(string id) =>
-        TryFind(id) ?? throw new StepFailure($"control {id} not found");
+    /// <summary>
+    /// The test PC has one 1280x720 screen, so the projection (topmost) would cover the operator
+    /// window and catch the mouse. A church has a second screen: put the projection where that
+    /// screen would be, to the right of the main one. Its content and state are not touched.
+    /// </summary>
+    private void MoveProjectionToSecondScreen()
+    {
+        if (app is null || window is null)
+        {
+            return;
+        }
+
+        try
+        {
+            var mainHandle = window.Properties.NativeWindowHandle.ValueOrDefault;
+            foreach (var other in app.GetAllTopLevelWindows(automation))
+            {
+                var handle = other.Properties.NativeWindowHandle.ValueOrDefault;
+                if (handle == IntPtr.Zero || handle == mainHandle)
+                {
+                    continue;
+                }
+
+                var bounds = other.BoundingRectangle;
+                var screenWidth = System.Windows.Forms.Screen.PrimaryScreen!.Bounds.Width;
+                if (bounds.Left < screenWidth)
+                {
+                    NativeMethods.SetWindowPos(handle, IntPtr.Zero, screenWidth + 10, 0, 0, 0, 0x0001 | 0x0004 | 0x0010);
+                }
+            }
+        }
+        catch
+        {
+            // The window list changes while the app works; next call tries again.
+        }
+    }
+
+    private AutomationElement Find(string id)
+    {
+        AutomationElement? found = null;
+        var end = DateTime.UtcNow.AddSeconds(5);
+        while ((found = TryFind(id)) is null && DateTime.UtcNow < end)
+        {
+            Thread.Sleep(100);
+        }
+
+        return found ?? throw new StepFailure($"control {id} not found");
+    }
 
     private AutomationElement? TryFind(string id) =>
         window?.FindFirstDescendant(cf => cf.ByAutomationId(id));
@@ -812,6 +871,13 @@ internal sealed class Runner : IDisposable
         return EnoughMemoryReading(options.MinAvailableMb);
     }
 
+    public void Abort(Exception ex)
+    {
+        Log($"ABORT: {ex}");
+        failures.Add($"bench aborted: {ex.Message}");
+        WriteSummary(stoppedForMemory: false);
+    }
+
     private void Log(string message)
     {
         var line = $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} {message}";
@@ -868,8 +934,26 @@ internal sealed class Runner : IDisposable
 
     public void Dispose()
     {
+        try
+        {
+            if (app is { HasExited: false })
+            {
+                app.Kill();
+            }
+        }
+        catch
+        {
+        }
+
         log.Dispose();
         steps.Dispose();
         automation.Dispose();
     }
+}
+
+internal static class NativeMethods
+{
+    [System.Runtime.InteropServices.DllImport("user32.dll", SetLastError = true)]
+    [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]
+    public static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int x, int y, int cx, int cy, uint flags);
 }

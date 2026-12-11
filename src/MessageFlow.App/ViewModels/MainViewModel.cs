@@ -4110,6 +4110,7 @@ public sealed partial class MainViewModel : ObservableObject
             StatusText = Loc.T("Status_Searching");
 
             var resultViewModels = await LoadSearchResultsAsync(snapshot, cancellationToken);
+            var queryMilliseconds = stopwatch.ElapsedMilliseconds;
             cancellationToken.ThrowIfCancellationRequested();
             if (!IsCurrentSearch(snapshot))
             {
@@ -4121,6 +4122,7 @@ public sealed partial class MainViewModel : ObservableObject
             // Every new browse or search starts capped again; "Show all" lasts for one listing.
             showAllBrowseResults = false;
             SetResults(resultViewModels, preferredParagraphId, snapshot.IsFilterOnlyBrowse);
+            App.LogStartupMessage($"Sermon search: {resultViewModels.Count} results, query {queryMilliseconds} ms, listed {stopwatch.ElapsedMilliseconds} ms.");
 
             if (snapshot.ProjectBestResult)
             {
