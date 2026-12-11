@@ -42,6 +42,7 @@ public partial class MainWindow : Window
         viewModel.ProjectionPreviewRequested += ShowWindowedProjectionPreview;
         viewModel.PropertyChanged += ViewModel_PropertyChanged;
         viewModel.BibleScrollRequested += ViewModel_BibleScrollRequested;
+        InitializeFreePage();
         SystemEvents.DisplaySettingsChanged += SystemEvents_DisplaySettingsChanged;
     }
 
@@ -439,7 +440,7 @@ public partial class MainWindow : Window
             // 1.0.12: inside an open Bible chapter, Ctrl+F finds words in that chapter.
             if (ReferenceEquals(LibraryTabs.SelectedItem, BibleTab) && viewModel.OpenBibleFindBar())
             {
-                Dispatcher.BeginInvoke(DispatcherPriority.Input, () =>
+                _ = Dispatcher.BeginInvoke(DispatcherPriority.Input, () =>
                 {
                     BibleFindBox.Focus();
                     BibleFindBox.SelectAll();
@@ -470,6 +471,12 @@ public partial class MainWindow : Window
                 e.Handled = true;
                 return;
             }
+        }
+
+        if (TryHandleFreePageKey(e))
+        {
+            e.Handled = true;
+            return;
         }
 
         if (Keyboard.Modifiers == ModifierKeys.Control && TrySelectLibraryTab(e.Key))
@@ -674,6 +681,7 @@ public partial class MainWindow : Window
             Key.D3 or Key.NumPad3 => SongsTab,
             Key.D4 or Key.NumPad4 => FavoritesTab,
             Key.D5 or Key.NumPad5 => HistoryTab,
+            Key.D6 or Key.NumPad6 => FreePageTab,
             _ => null
         };
 
@@ -807,6 +815,7 @@ public partial class MainWindow : Window
         viewModel.SetSermonWorkspaceActive(sermonsSelected);
         viewModel.SetBibleMode(bibleSelected);
         viewModel.SetSongsMode(songsSelected);
+        SetFreePageTabActive(ReferenceEquals(LibraryTabs.SelectedItem, FreePageTab));
 
         UpdateNavigationRail();
         AnimateLibraryTabChange();
@@ -843,6 +852,7 @@ public partial class MainWindow : Window
         (NavSongsButton, SongsTab),
         (NavFavoritesButton, FavoritesTab),
         (NavHistoryButton, HistoryTab),
+        (NavFreePageButton, FreePageTab),
     ];
 
     /// <summary>

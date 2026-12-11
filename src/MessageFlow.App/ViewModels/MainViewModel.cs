@@ -5109,6 +5109,7 @@ public sealed partial class MainViewModel : ObservableObject
         if (!isOpen)
         {
             ActiveProjectionContent = null;
+            EndFreePageProjectionForLibraryContent();
             ClearProjectionPageState();
             if (StatusText.StartsWith("Projecting ", StringComparison.Ordinal))
             {
@@ -5493,6 +5494,7 @@ public sealed partial class MainViewModel : ObservableObject
             return false;
         }
 
+        EndFreePageProjectionForLibraryContent();
         ActiveProjectionContent = snapshot;
         return true;
     }

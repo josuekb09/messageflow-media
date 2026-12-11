@@ -98,6 +98,8 @@ public sealed class ProjectionAutoFitWindowTests : IDisposable
             // at the monitor, so the window's own content tree is hosted in a grid of the exact
             // projector size. Same XAML, same UpdateProjectionLayout, no window re-layout in between.
             window.Content = null;
+            // 1.0.12: the stage sits in an outer grid beside the free-page and black/logo layers.
+            ((Grid)window.FindName("ProjectionOuter")).Children.Remove(projectionRoot);
             var root = new Grid { Width = windowWidth, Height = windowHeight };
             root.Children.Add(projectionRoot);
 

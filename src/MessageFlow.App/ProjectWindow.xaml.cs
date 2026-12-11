@@ -5,6 +5,7 @@ using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
+using MessageFlow.App.FreePages;
 using MessageFlow.App.Services;
 using MessageFlow.App.ViewModels;
 using MessageFlow.Core.Localization;
@@ -54,7 +55,12 @@ public partial class ProjectWindow : Window
         viewModel.PropertyChanged += ViewModel_PropertyChanged;
         viewModel.PreviousProjectionPageRequested += ShowPreviousProjectionPage;
         viewModel.NextProjectionPageRequested += ShowNextProjectionPage;
+        LiveFreeStage.IsLive = !isTestProjection;
+        LiveFreeStage.VideoFailed += (_, detail) => viewModel.ReportFreePageVideoFailed(detail);
     }
+
+    /// <summary>The stage that shows the live free page (the operator's video controls drive it).</summary>
+    public FreePageStage FreeStage => LiveFreeStage;
 
     public static ProjectWindow CreateTestWindow(MainViewModel viewModel)
     {
@@ -65,6 +71,88 @@ public partial class ProjectWindow : Window
     {
         currentPageIndex = 0;
         UpdateProjectionLayout();
+        if (!isTestProjection)
+        {
+            UpdateFreePageLayers();
+        }
+    }
+
+    /// <summary>B, L and Esc for the black and logo screens; arrows page a long free text.</summary>
+    private bool TryHandleFreePageKey(Key key)
+    {
+        if (Keyboard.Modifiers != ModifierKeys.None)
+        {
+            return false;
+        }
+
+        switch (key)
+        {
+            case Key.B:
+                viewModel.ToggleBlackScreen();
+                return true;
+            case Key.L:
+                viewModel.ToggleLogoScreen();
+                return true;
+            case Key.Escape:
+                return viewModel.ReturnFromProjectorOverlay();
+        }
+
+        if (viewModel.LiveFreePage is not { Kind: FreePageKind.Text } || viewModel.IsBlackScreen || viewModel.IsLogoScreen)
+        {
+            return false;
+        }
+
+        if (key is Key.Right or Key.Down or Key.Space or Key.PageDown)
+        {
+            LiveFreeStage.ShowPage(LiveFreeStage.PageIndex + 1);
+            return true;
+        }
+
+        if (key is Key.Left or Key.Up or Key.Back or Key.PageUp)
+        {
+            LiveFreeStage.ShowPage(LiveFreeStage.PageIndex - 1);
+            return true;
+        }
+
+        return false;
+    }
+
+    private string? shownLogoPath;
+
+    private void UpdateFreePageLayers()
+    {
+        var page = viewModel.LiveFreePage;
+        if (page is null ? LiveFreeStage.Page is not null : !page.SameContent(LiveFreeStage.Page))
+        {
+            LiveFreeStage.Show(page);
+        }
+
+        if (page is { Kind: FreePageKind.Video } && viewModel.TakeLiveVideoAutoPlay())
+        {
+            LiveFreeStage.Play();
+        }
+
+        LiveFreeStage.Visibility = page is null ? Visibility.Collapsed : Visibility.Visible;
+        ProjectionRoot.Visibility = page is null ? Visibility.Visible : Visibility.Hidden;
+
+        var overlay = viewModel.ProjectorOverlayState;
+        if (overlay == ProjectorOverlay.Logo)
+        {
+            var path = viewModel.HasChurchLogo ? viewModel.ChurchLogoPath : null;
+            if (path != shownLogoPath)
+            {
+                LogoImage.Source = path is null ? null : FreePageStage.LoadImage(path);
+                shownLogoPath = path;
+            }
+        }
+
+        LogoImage.Visibility = overlay == ProjectorOverlay.Logo ? Visibility.Visible : Visibility.Collapsed;
+        OverlayLayer.Visibility = overlay == ProjectorOverlay.None ? Visibility.Collapsed : Visibility.Visible;
+        if (overlay != ProjectorOverlay.None && LiveFreeStage.VideoState.IsPlaying)
+        {
+            // A black or logo screen also silences a playing video; Play starts it again.
+            LiveFreeStage.Pause();
+        }
     }
 
     private void Window_SizeChanged(object sender, SizeChangedEventArgs e)
@@ -79,6 +167,12 @@ public partial class ProjectWindow : Window
 
     private void Window_KeyDown(object sender, WpfKeyEventArgs e)
     {
+        if (!isTestProjection && TryHandleFreePageKey(e.Key))
+        {
+            e.Handled = true;
+            return;
+        }
+
         if (e.Key == Key.Escape)
         {
             Close();
@@ -166,6 +260,15 @@ public partial class ProjectWindow : Window
 
     private void ViewModel_PropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (!isTestProjection &&
+            (e.PropertyName == nameof(MainViewModel.LiveFreePage) ||
+             e.PropertyName == nameof(MainViewModel.ProjectorOverlayState) ||
+             e.PropertyName == nameof(MainViewModel.ChurchLogoPath)))
+        {
+            UpdateFreePageLayers();
+            return;
+        }
+
         if (e.PropertyName == nameof(MainViewModel.ActiveProjectionContent))
         {
             currentPageIndex = 0;
@@ -465,6 +568,7 @@ public partial class ProjectWindow : Window
     protected override void OnClosed(EventArgs e)
     {
         viewModel.PropertyChanged -= ViewModel_PropertyChanged;
+        LiveFreeStage.CloseVideo();
         viewModel.PreviousProjectionPageRequested -= ShowPreviousProjectionPage;
         viewModel.NextProjectionPageRequested -= ShowNextProjectionPage;
         viewModel.ClearProjectionPageState();

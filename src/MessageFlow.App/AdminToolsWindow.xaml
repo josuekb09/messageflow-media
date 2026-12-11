@@ -37,6 +37,10 @@
                         <Button Content="{loc:Tr Admin_TestProjection}" Margin="0,10,0,0" Command="{Binding TestProjectionDisplayCommand}" ToolTip="{loc:Tr Admin_TestProjectionTooltip}" />
                         <Button Content="{loc:Tr Admin_OpenProjectionPreview}" Margin="0,10,0,0" Command="{Binding OpenProjectionPreviewCommand}" ToolTip="{loc:Tr Admin_OpenProjectionPreviewTooltip}" />
                         <Button Content="{loc:Tr Admin_RefreshDisplays}" Margin="0,10,0,0" Command="{Binding RefreshProjectionDisplaysCommand}" ToolTip="{loc:Tr Admin_RefreshDisplaysTooltip}" />
+                        <TextBlock Text="{loc:Tr Logo_Section}" Margin="0,18,0,4" FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding ChurchLogoName}" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="13" TextTrimming="CharacterEllipsis" />
+                        <Button Content="{loc:Tr Logo_Choose}" Margin="0,8,0,0" Command="{Binding ChooseChurchLogoCommand}" />
+                        <Button Content="{loc:Tr Logo_Remove}" Margin="0,10,0,0" Command="{Binding RemoveChurchLogoCommand}" />
                     </StackPanel>
                 </Border>
 

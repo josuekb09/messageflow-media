@@ -3,6 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:controls="clr-namespace:MessageFlow.App.Controls"
         xmlns:loc="clr-namespace:MessageFlow.App.Localization"
+        xmlns:free="clr-namespace:MessageFlow.App.FreePages"
         xmlns:coreloc="clr-namespace:MessageFlow.Core.Localization;assembly=MessageFlow.Core"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -436,6 +437,23 @@
                                   StrokeStartLineCap="Round"
                                   StrokeEndLineCap="Round" />
                         </Canvas>
+                    </ToggleButton>
+                    <ToggleButton x:Name="NavFreePageButton"
+                                  Style="{StaticResource NavigationRailButtonStyle}"
+                                  AutomationProperties.Name="{loc:Tr Nav_FreePage}"
+                                  ToolTip="{loc:Tr Tip_FreePage}"
+                                  Checked="NavigationRailButton_Checked">
+                        <Path Data="M5,3 L15,3 L19,7 L19,21 L5,21 Z M15,3 L15,7 L19,7 M8,12 L16,12 M8,16 L14,16"
+                              Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}"
+                              StrokeThickness="2"
+                              StrokeLineJoin="Round"
+                              StrokeStartLineCap="Round"
+                              StrokeEndLineCap="Round"
+                              Width="24"
+                              Height="24"
+                              Stretch="None"
+                              HorizontalAlignment="Center"
+                              VerticalAlignment="Center" />
                     </ToggleButton>
                 </StackPanel>
             </Border>
@@ -1531,6 +1549,72 @@
                                 </Border>
                             </Grid>
                         </TabItem>
+                        <TabItem x:Name="FreePageTab"
+                                 Header="{loc:Tr Nav_FreePage}">
+                            <Grid Margin="0,10,0,0" MinHeight="0">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="*" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <Button Grid.Row="0"
+                                        Style="{StaticResource PrimaryButtonStyle}"
+                                        Command="{Binding NewFreePageCommand}"
+                                        Content="{loc:Tr FreePage_New}"
+                                        HorizontalAlignment="Left"
+                                        Margin="0,0,0,12" />
+                                <TextBlock Grid.Row="1"
+                                           Text="{loc:Tr FreePage_SavedPages}"
+                                           FontWeight="SemiBold"
+                                           Margin="0,0,0,6" />
+                                <ListBox x:Name="SavedFreePagesList"
+                                         Grid.Row="2"
+                                         ItemsSource="{Binding SavedFreePages}"
+                                         SelectedItem="{Binding SelectedSavedFreePage}"
+                                         BorderThickness="0"
+                                         Background="Transparent"
+                                         ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Margin="4,6">
+                                                <TextBlock Text="{Binding Name}"
+                                                           FontSize="14"
+                                                           FontWeight="SemiBold"
+                                                           TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Text="{Binding Summary}"
+                                                           FontSize="12"
+                                                           Foreground="{DynamicResource MutedTextBrush}"
+                                                           TextTrimming="CharacterEllipsis" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                                <TextBlock Grid.Row="2"
+                                           Text="{loc:Tr FreePage_NoSavedPages}"
+                                           Foreground="{DynamicResource MutedTextBrush}"
+                                           TextWrapping="Wrap"
+                                           Margin="4,8,0,0"
+                                           IsHitTestVisible="False">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding HasSavedFreePages}" Value="False">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <Button Grid.Row="3"
+                                        Style="{StaticResource GhostButtonStyle}"
+                                        Command="{Binding DeleteFreePageCommand}"
+                                        Content="{loc:Tr FreePage_Delete}"
+                                        HorizontalAlignment="Left"
+                                        Margin="0,8,0,0" />
+                            </Grid>
+                        </TabItem>
                     </TabControl>
                 </Grid>
             </Border>
@@ -2074,6 +2158,207 @@
                                        TextWrapping="Wrap" />
                         </Button>
                     </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- 1.0.12 free page workspace: covers the reader and the projection panel while
+                 the Free page tab is open. Nothing reaches the projector before Project. -->
+            <Border x:Name="FreePageWorkspace"
+                    Grid.Column="2"
+                    Grid.ColumnSpan="3"
+                    Background="{DynamicResource PanelBackgroundBrush}"
+                    BorderBrush="{DynamicResource BorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="{StaticResource BorderRadius}"
+                    AllowDrop="True"
+                    DragOver="FreePageWorkspace_DragOver"
+                    Drop="FreePageWorkspace_Drop"
+                    Visibility="{Binding IsFreePageMode, Converter={StaticResource BooleanToVisibilityConverter}}">
+                <Grid Margin="18,14">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="1*" MinWidth="280" />
+                        <ColumnDefinition Width="18" />
+                        <ColumnDefinition Width="1.25*" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Header: name, kind and the screen buttons. -->
+                    <Grid Grid.Row="0" Grid.ColumnSpan="3" Margin="0,0,0,12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="{loc:Tr FreePage_Title}"
+                                   FontSize="16"
+                                   FontWeight="SemiBold"
+                                   VerticalAlignment="Center" />
+                        <WrapPanel Grid.Column="1" Margin="18,0,0,0" VerticalAlignment="Center">
+                            <RadioButton Style="{StaticResource ScopeChipStyle}" GroupName="FreePageKind"
+                                         Content="{loc:Tr FreePage_KindText}" IsChecked="{Binding IsFreePageText, Mode=TwoWay}" />
+                            <RadioButton Style="{StaticResource ScopeChipStyle}" GroupName="FreePageKind"
+                                         Content="{loc:Tr FreePage_KindImage}" IsChecked="{Binding IsFreePageImage, Mode=TwoWay}" />
+                            <RadioButton Style="{StaticResource ScopeChipStyle}" GroupName="FreePageKind"
+                                         Content="{loc:Tr FreePage_KindVideo}" IsChecked="{Binding IsFreePageVideo, Mode=TwoWay}" />
+                        </WrapPanel>
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button Style="{StaticResource GhostButtonStyle}" Command="{Binding BlackScreenCommand}"
+                                    Content="{loc:Tr Screen_Black}" ToolTip="{loc:Tr Tip_ScreenBlack}" Margin="0,0,6,0" />
+                            <Button Style="{StaticResource GhostButtonStyle}" Command="{Binding LogoScreenCommand}"
+                                    Content="{loc:Tr Screen_Logo}" ToolTip="{loc:Tr Tip_ScreenLogo}" Margin="0,0,6,0" />
+                            <Button Style="{StaticResource GhostButtonStyle}" Command="{Binding BackToContentCommand}"
+                                    Content="{loc:Tr Screen_Back}" ToolTip="{loc:Tr Tip_ScreenBack}" />
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- Editor -->
+                    <ScrollViewer Grid.Row="1" Grid.Column="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel>
+                            <TextBlock Text="{loc:Tr FreePage_Name}" Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,0,0,4" />
+                            <TextBox x:Name="FreePageNameBox" Text="{Binding FreePageName, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,12" />
+
+                            <StackPanel Visibility="{Binding IsFreePageText, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                <TextBlock Text="{loc:Tr FreePage_Text}" Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,0,0,4" />
+                                <TextBox x:Name="FreePageTextBox"
+                                         Text="{Binding FreePageText, UpdateSourceTrigger=PropertyChanged, Delay=250}"
+                                         AcceptsReturn="True"
+                                         AcceptsTab="False"
+                                         TextWrapping="Wrap"
+                                         VerticalScrollBarVisibility="Auto"
+                                         MinHeight="160"
+                                         MaxHeight="320"
+                                         VerticalContentAlignment="Top"
+                                         FontSize="15"
+                                         Margin="0,0,0,12" />
+                                <WrapPanel Margin="0,0,0,8">
+                                    <TextBlock Text="{loc:Tr FreePage_Size}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                    <ComboBox ItemsSource="{Binding FreePageSizeOptions}"
+                                              SelectedItem="{Binding SelectedFreePageSize}"
+                                              DisplayMemberPath="Label"
+                                              MinWidth="170"
+                                              Margin="0,0,14,0" />
+                                    <CheckBox Content="{loc:Tr FreePage_Bold}" IsChecked="{Binding FreePageIsBold}" VerticalAlignment="Center" />
+                                </WrapPanel>
+                                <WrapPanel Margin="0,0,0,8">
+                                    <RadioButton Style="{StaticResource ScopeChipStyle}" GroupName="FreePageAlign"
+                                                 Content="{loc:Tr FreePage_AlignLeft}" IsChecked="{Binding IsFreePageAlignLeft, Mode=TwoWay}" />
+                                    <RadioButton Style="{StaticResource ScopeChipStyle}" GroupName="FreePageAlign"
+                                                 Content="{loc:Tr FreePage_AlignCenter}" IsChecked="{Binding IsFreePageAlignCenter, Mode=TwoWay}" />
+                                    <RadioButton Style="{StaticResource ScopeChipStyle}" GroupName="FreePageAlign"
+                                                 Content="{loc:Tr FreePage_AlignRight}" IsChecked="{Binding IsFreePageAlignRight, Mode=TwoWay}" />
+                                </WrapPanel>
+                            </StackPanel>
+
+                            <StackPanel Visibility="{Binding IsFreePageMediaKind, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                <Border BorderBrush="{DynamicResource BorderBrush}"
+                                        BorderThickness="1.5"
+                                        CornerRadius="8"
+                                        Background="{DynamicResource SecondaryPanelBrush}"
+                                        Padding="14"
+                                        Margin="0,0,0,10">
+                                    <StackPanel>
+                                        <TextBlock Text="{loc:Tr FreePage_DropHint}" TextWrapping="Wrap" TextAlignment="Center" Foreground="{DynamicResource SecondaryTextBrush}" />
+                                        <TextBlock Text="{Binding FreePageMediaName}" TextAlignment="Center" FontWeight="SemiBold" Margin="0,8,0,8" TextTrimming="CharacterEllipsis" />
+                                        <WrapPanel HorizontalAlignment="Center">
+                                            <Button Style="{StaticResource GhostButtonStyle}" Command="{Binding PasteFreePageImageCommand}" Content="{loc:Tr FreePage_Paste}" Margin="0,0,8,0" />
+                                            <Button Style="{StaticResource GhostButtonStyle}" Command="{Binding ChooseFreePageMediaCommand}" Content="{loc:Tr FreePage_ChooseFile}" />
+                                        </WrapPanel>
+                                    </StackPanel>
+                                </Border>
+                                <WrapPanel Margin="0,0,0,8">
+                                    <RadioButton Style="{StaticResource ScopeChipStyle}" GroupName="FreePageImageMode"
+                                                 Content="{loc:Tr FreePage_ImageFit}" IsChecked="{Binding IsFreePageImageFit, Mode=TwoWay}" />
+                                    <RadioButton Style="{StaticResource ScopeChipStyle}" GroupName="FreePageImageMode"
+                                                 Content="{loc:Tr FreePage_ImageFill}" IsChecked="{Binding IsFreePageImageFill, Mode=TwoWay}" />
+                                </WrapPanel>
+                            </StackPanel>
+
+                            <TextBlock Text="{Binding FreePageMessage}"
+                                       TextWrapping="Wrap"
+                                       Foreground="{DynamicResource WarningBrush}"
+                                       Margin="0,4,0,8"
+                                       Visibility="{Binding HasFreePageMessage, Converter={StaticResource BooleanToVisibilityConverter}}" />
+
+                            <WrapPanel Margin="0,6,0,0">
+                                <Button Style="{StaticResource GhostButtonStyle}" Command="{Binding SaveFreePageCommand}" Content="{loc:Tr FreePage_Save}" Margin="0,0,8,0" />
+                                <Button x:Name="ProjectFreePageButton" Style="{StaticResource PrimaryButtonStyle}" Command="{Binding ProjectFreePageCommand}" Content="{loc:Tr FreePage_Project}" ToolTip="{loc:Tr Tip_FreePageProject}" MinWidth="130" />
+                            </WrapPanel>
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <!-- Preview: the same stage as the projector, at the projector's size. -->
+                    <Grid Grid.Row="1" Grid.Column="2">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <TextBlock Text="{loc:Tr FreePage_Preview}" FontWeight="SemiBold" Margin="0,0,0,6" />
+                        <Border Grid.Row="1" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" Background="Black">
+                            <Viewbox Stretch="Uniform">
+                                <free:FreePageStage x:Name="FreePreviewStage" Width="1920" Height="1080" />
+                            </Viewbox>
+                        </Border>
+                        <TextBlock Grid.Row="1"
+                                   Text="{loc:Tr FreePage_VideoOnProjector}"
+                                   Foreground="White"
+                                   FontSize="15"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center"
+                                   TextWrapping="Wrap"
+                                   Visibility="{Binding IsPreviewVideoOnProjector, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                        <Grid Grid.Row="2" Margin="0,6,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="{loc:Tr FreePage_PreviewHint}" Foreground="{DynamicResource MutedTextBrush}" TextWrapping="Wrap" FontSize="12" />
+                            <TextBlock x:Name="FreePreviewPageText" Grid.Column="1" Foreground="{DynamicResource MutedTextBrush}" FontSize="12" Margin="10,0,0,0" />
+                        </Grid>
+                        <Border Grid.Row="3"
+                                Margin="0,10,0,0"
+                                Padding="10"
+                                CornerRadius="8"
+                                Background="{DynamicResource SecondaryPanelBrush}"
+                                Visibility="{Binding IsFreePageVideo, Converter={StaticResource BooleanToVisibilityConverter}}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <Button Style="{StaticResource GhostButtonStyle}" Command="{Binding FreePagePlayPauseCommand}" Content="{Binding FreePagePlayPauseText}" MinWidth="90" />
+                                <Slider x:Name="FreePageVideoSlider"
+                                        Grid.Column="1"
+                                        Margin="10,0"
+                                        VerticalAlignment="Center"
+                                        Minimum="0"
+                                        Maximum="{Binding FreePageVideoDurationSeconds}"
+                                        Value="{Binding FreePageVideoPositionSeconds, Mode=TwoWay}"
+                                        IsMoveToPointEnabled="True" />
+                                <TextBlock Grid.Column="2" Text="{Binding FreePageVideoTimeText}" VerticalAlignment="Center" FontFamily="Consolas" />
+                                <StackPanel Grid.Row="1" Grid.ColumnSpan="3" Orientation="Horizontal" Margin="0,8,0,0">
+                                    <CheckBox Content="{loc:Tr Video_Loop}" IsChecked="{Binding FreePageVideoLoop}" VerticalAlignment="Center" Margin="0,0,18,0" />
+                                    <TextBlock Text="{loc:Tr Video_Volume}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                    <Slider Width="140" Minimum="0" Maximum="1" Value="{Binding FreePageVideoVolume, Mode=TwoWay}" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                        <TextBlock Grid.Row="4"
+                                   Text="{Binding FreePageLiveText}"
+                                   Foreground="{DynamicResource SecondaryTextBrush}"
+                                   Margin="0,10,0,0"
+                                   TextWrapping="Wrap" />
+                    </Grid>
                 </Grid>
             </Border>
             </Grid>
