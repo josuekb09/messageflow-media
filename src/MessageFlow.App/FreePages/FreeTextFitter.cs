@@ -12,7 +12,17 @@ public sealed record FreeTextLayout(
     double LineHeight,
     Thickness Margin,
     double AvailableWidth,
-    double AvailableHeight);
+    double AvailableHeight)
+{
+    /// <summary>Size of the reference line above the text; 0 when the page has none.</summary>
+    public double ReferenceFontSize { get; init; }
+
+    /// <summary>Space between the reference and the text.</summary>
+    public double ReferenceGap { get; init; }
+
+    /// <summary>Height of the reference (all its lines) at <see cref="ReferenceFontSize"/>.</summary>
+    public double ReferenceHeight { get; init; }
+}
 
 /// <summary>
 /// Fits free-page text on the projection stage with the same rules as the library auto-fit:
@@ -46,17 +56,44 @@ public static class FreeTextFitter
         FontWeight fontWeight,
         TextAlignment alignment,
         double sizeFactor = 1.0,
-        Thickness? margin = null)
+        Thickness? margin = null,
+        string? reference = null)
     {
         var appliedMargin = margin ?? DefaultMargin(stageWidth, stageHeight);
         var width = Math.Max(50, stageWidth - appliedMargin.Left - appliedMargin.Right - SafetyBuffer);
-        var height = Math.Max(50, stageHeight - appliedMargin.Top - appliedMargin.Bottom - SafetyBuffer);
+        var fullHeight = Math.Max(50, stageHeight - appliedMargin.Top - appliedMargin.Bottom - SafetyBuffer);
         var body = NormalizeLineEndings(text ?? string.Empty);
         var factor = Math.Clamp(sizeFactor, 0.3, 1.0);
 
+        // The reference sits above the words, smaller, with clear space below it (as the Bible
+        // projection shows a verse's reference); the words get the height that is left.
+        var hasReference = !string.IsNullOrWhiteSpace(reference);
+        var referenceSize = hasReference ? ReferenceFontSize(stageHeight) : 0;
+        var referenceHeight = hasReference ? MeasureHeight(reference!, width, fontFamily, fontWeight, alignment, referenceSize) : 0;
+        var referenceGap = hasReference ? ReferenceGapFor(referenceSize) : 0;
+        var height = Math.Max(50, fullHeight - referenceHeight - referenceGap);
+
+        FreeTextLayout Result(IReadOnlyList<string> pages, double size)
+        {
+            if (hasReference && referenceSize > size * MaxReferenceShare)
+            {
+                // Never as large as the words: a short reference above long text shrinks with it.
+                referenceSize = Math.Max(12, Math.Floor(size * MaxReferenceShare / Step) * Step);
+                referenceHeight = MeasureHeight(reference!, width, fontFamily, fontWeight, alignment, referenceSize);
+                referenceGap = ReferenceGapFor(referenceSize);
+            }
+
+            return new FreeTextLayout(pages, size, size * LineHeightFactor, appliedMargin, width, height)
+            {
+                ReferenceFontSize = referenceSize,
+                ReferenceGap = referenceGap,
+                ReferenceHeight = referenceHeight
+            };
+        }
+
         if (string.IsNullOrWhiteSpace(body))
         {
-            return new FreeTextLayout([body], 40, 40 * LineHeightFactor, appliedMargin, width, height);
+            return Result([body], 40);
         }
 
         var minimum = Math.Max(14, stageHeight * 0.022);
@@ -65,7 +102,7 @@ public static class FreeTextFitter
         if (single >= minimum)
         {
             var size = Math.Max(Math.Min(single, minimum), Math.Floor(single * factor / Step) * Step);
-            return new FreeTextLayout([body], size, size * LineHeightFactor, appliedMargin, width, height);
+            return Result([body], size);
         }
 
         // Too long for one screen at a readable size: pages at line breaks, then at words.
@@ -73,7 +110,32 @@ public static class FreeTextFitter
         pageSize = Math.Max(minimum, pageSize);
         var pages = Paginate(body, width, height, fontFamily, fontWeight, alignment, pageSize);
         var fitted = LargestFit(pages, width, height, fontFamily, fontWeight, alignment, 6, pageSize);
-        return new FreeTextLayout(pages, fitted, fitted * LineHeightFactor, appliedMargin, width, height);
+        return Result(pages, fitted);
+    }
+
+    /// <summary>The reference is at most this share of the words' size.</summary>
+    public const double MaxReferenceShare = 0.8;
+
+    /// <summary>Reference size before it is compared with the words: about 7% of the screen height.</summary>
+    public static double ReferenceFontSize(double stageHeight) => Math.Clamp(stageHeight * 0.068, 18, 72);
+
+    public static double ReferenceGapFor(double referenceSize) => Math.Round(referenceSize * 0.8);
+
+    private static double MeasureHeight(string text, double width, FontFamily fontFamily, FontWeight fontWeight, TextAlignment alignment, double fontSize)
+    {
+        var block = new TextBlock
+        {
+            Text = NormalizeLineEndings(text),
+            FontFamily = fontFamily,
+            FontWeight = fontWeight,
+            FontSize = fontSize,
+            LineHeight = fontSize * LineHeightFactor,
+            LineStackingStrategy = LineStackingStrategy.BlockLineHeight,
+            TextAlignment = alignment,
+            TextWrapping = TextWrapping.Wrap
+        };
+        block.Measure(new Size(width, double.PositiveInfinity));
+        return block.DesiredSize.Height;
     }
 
     /// <summary>True when the text and each of its words fit whole inside the area.</summary>

@@ -14,19 +14,7 @@ public sealed class FrankRetransmissionImportTests
     private const string ImportedFilter =
         "(s.SermonCode LIKE 'EF-%-RETR-%' OR s.SermonCode LIKE 'EF-%-REUN-%' OR s.SermonCode LIKE 'EF-%-RETR-BR-%' OR s.SermonCode LIKE 'EF-%-REUN-BR-%')";
 
-    private static string? FindDatabase()
-    {
-        for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
-        {
-            var candidate = Path.Combine(directory.FullName, "database", "messageflow.db");
-            if (File.Exists(candidate))
-            {
-                return candidate;
-            }
-        }
-
-        return null;
-    }
+    private static string? FindDatabase() => TestLibrary.Find();
 
     private static SqliteConnection? Open()
     {

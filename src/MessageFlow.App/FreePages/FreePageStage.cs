@@ -29,6 +29,20 @@ public sealed class FreePageStage : Grid
     private readonly TextBlock text = new()
     {
         TextWrapping = TextWrapping.Wrap,
+        HorizontalAlignment = HorizontalAlignment.Stretch
+    };
+
+    /// <summary>The optional reference, above the words, smaller, with space below it.</summary>
+    private readonly TextBlock reference = new()
+    {
+        TextWrapping = TextWrapping.Wrap,
+        HorizontalAlignment = HorizontalAlignment.Stretch,
+        Visibility = Visibility.Collapsed
+    };
+
+    /// <summary>Reference and words as one block, centred vertically on the stage.</summary>
+    private readonly StackPanel words = new()
+    {
         VerticalAlignment = VerticalAlignment.Center,
         HorizontalAlignment = HorizontalAlignment.Stretch
     };
@@ -46,9 +60,12 @@ public sealed class FreePageStage : Grid
         Children.Add(backdrop);
         Children.Add(image);
         Children.Add(video);
-        Children.Add(text);
+        words.Children.Add(reference);
+        words.Children.Add(text);
+        Children.Add(words);
         Background = Brushes.Black;
         text.Foreground = Brushes.White;
+        reference.Foreground = Brushes.White;
         video.MediaOpened += (_, _) => VideoOpened?.Invoke(this, EventArgs.Empty);
         video.MediaFailed += (_, args) =>
         {
@@ -107,6 +124,12 @@ public sealed class FreePageStage : Grid
 
     public FreeTextLayout? TextLayout => layout;
 
+    /// <summary>Where the reference and the words are drawn (stage coordinates), or null.</summary>
+    public Rect? WordsArea => backdrop.TextArea;
+
+    /// <summary>Where the theme drawings are, for checks.</summary>
+    public IReadOnlyList<Rect> MotifBounds => backdrop.MotifBounds;
+
     public MediaElement VideoElement => video;
 
     public void Show(FreePage? newPage)
@@ -139,7 +162,7 @@ public sealed class FreePageStage : Grid
     {
         image.Visibility = Visibility.Collapsed;
         video.Visibility = Visibility.Collapsed;
-        text.Visibility = Visibility.Collapsed;
+        words.Visibility = Visibility.Collapsed;
         backdrop.TextArea = null;
         layout = null;
         if (page is null || ActualWidth < 20 || ActualHeight < 20)
@@ -159,7 +182,8 @@ public sealed class FreePageStage : Grid
                 var weight = page.IsBold ? FontWeights.Bold : FontWeights.Normal;
                 var fontFamily = ReferenceEquals(look, ThemeLook.Default) ? TextFontFamily : look.FontFamily;
                 text.Foreground = look.TextBrush;
-                layout = FreeTextFitter.Fit(page.Text, ActualWidth, ActualHeight, fontFamily, weight, page.Alignment, page.SizeFactor, margin);
+                reference.Foreground = look.TextBrush;
+                layout = FitWithRoomForMotifs(look, margin, fontFamily, weight);
                 pageIndex = Math.Clamp(pageIndex, 0, layout.Pages.Count - 1);
                 text.FontFamily = fontFamily;
 
@@ -168,10 +192,30 @@ public sealed class FreePageStage : Grid
                 text.LineHeight = layout.LineHeight;
                 text.LineStackingStrategy = LineStackingStrategy.BlockLineHeight;
                 text.TextAlignment = page.Alignment;
-                text.Margin = new Thickness(layout.Margin.Left + 4, layout.Margin.Top + 4, layout.Margin.Right + 4, layout.Margin.Bottom + 4);
+
+                if (page.HasReference)
+                {
+                    // Same face and colour as the words, smaller, with space below (Bible projection style).
+                    reference.Text = FreeTextFitter.NormalizeLineEndings(page.Reference.Trim());
+                    reference.FontFamily = fontFamily;
+                    reference.FontWeight = weight;
+                    reference.FontSize = layout.ReferenceFontSize;
+                    reference.LineHeight = layout.ReferenceFontSize * FreeTextFitter.LineHeightFactor;
+                    reference.LineStackingStrategy = LineStackingStrategy.BlockLineHeight;
+                    reference.TextAlignment = page.Alignment;
+                    reference.Margin = new Thickness(0, 0, 0, layout.ReferenceGap);
+                    reference.Visibility = Visibility.Visible;
+                }
+                else
+                {
+                    reference.Text = string.Empty;
+                    reference.Visibility = Visibility.Collapsed;
+                }
+
+                words.Margin = new Thickness(layout.Margin.Left + 4, layout.Margin.Top + 4, layout.Margin.Right + 4, layout.Margin.Bottom + 4);
                 text.Text = DisplayText(pageIndex);
                 UpdateTextArea();
-                text.Visibility = Visibility.Visible;
+                words.Visibility = Visibility.Visible;
                 break;
             case FreePageKind.Image:
                 image.Stretch = page.ImageMode == FreePageImageMode.Fill ? Stretch.UniformToFill : Stretch.Uniform;
@@ -187,8 +231,40 @@ public sealed class FreePageStage : Grid
     }
 
     /// <summary>
-    /// Tells the backdrop where the words really are (the widest line by the text height, placed
-    /// as the text is aligned), so theme drawings use the free corners and never pass behind them.
+    /// Fits the text. With a theme drawing, the words leave the drawing its full size in the
+    /// corners: either a band at the left and right or a band at the top and bottom is kept free,
+    /// whichever leaves the words larger (fewer pages first). The words stay centred either way.
+    /// </summary>
+    private FreeTextLayout FitWithRoomForMotifs(ThemeLook look, Thickness? margin, FontFamily fontFamily, FontWeight weight)
+    {
+        var width = ActualWidth;
+        var height = ActualHeight;
+        FreeTextLayout FitIn(Thickness? area) =>
+            FreeTextFitter.Fit(page!.Text, width, height, fontFamily, weight, page.Alignment, page.SizeFactor, area, page.HasReference ? page.Reference.Trim() : null);
+
+        if (look.Motif is null)
+        {
+            return FitIn(margin);
+        }
+
+        var basis = margin ?? FreeTextFitter.DefaultMargin(width, height);
+        var band = ThemeBackdrop.MotifBand(look.Placement, width, height);
+        var acrossBands = new Thickness(Math.Max(basis.Left, band), basis.Top, Math.Max(basis.Right, band), basis.Bottom);
+        var downBands = new Thickness(basis.Left, Math.Max(basis.Top, band), basis.Right, Math.Max(basis.Bottom, band));
+        var across = FitIn(acrossBands);
+        var down = FitIn(downBands);
+        if (across.Pages.Count != down.Pages.Count)
+        {
+            return across.Pages.Count < down.Pages.Count ? across : down;
+        }
+
+        return down.FontSize > across.FontSize ? down : across;
+    }
+
+    /// <summary>
+    /// Tells the backdrop where the words really are (the widest line by the height of the
+    /// reference, its space and the text, placed as the text is aligned and centred down), so
+    /// theme drawings use the free corners and never pass behind them.
     /// </summary>
     private void UpdateTextArea()
     {
@@ -198,24 +274,19 @@ public sealed class FreePageStage : Grid
             return;
         }
 
-        var left = text.Margin.Left;
-        var top = text.Margin.Top;
-        var width = Math.Max(0, ActualWidth - text.Margin.Left - text.Margin.Right);
-        var height = Math.Max(0, ActualHeight - text.Margin.Top - text.Margin.Bottom);
-        var probe = new TextBlock
+        var left = words.Margin.Left;
+        var top = words.Margin.Top;
+        var width = Math.Max(0, ActualWidth - words.Margin.Left - words.Margin.Right);
+        var height = Math.Max(0, ActualHeight - words.Margin.Top - words.Margin.Bottom);
+        var (textWidth, textHeight) = Measure(text, width);
+        if (reference.Visibility == Visibility.Visible)
         {
-            Text = text.Text,
-            FontFamily = text.FontFamily,
-            FontWeight = text.FontWeight,
-            FontSize = text.FontSize,
-            LineHeight = text.LineHeight,
-            LineStackingStrategy = text.LineStackingStrategy,
-            TextAlignment = text.TextAlignment,
-            TextWrapping = TextWrapping.Wrap
-        };
-        probe.Measure(new Size(width, double.PositiveInfinity));
-        var textWidth = Math.Min(width, probe.DesiredSize.Width);
-        var textHeight = Math.Min(height, probe.DesiredSize.Height);
+            var (referenceWidth, referenceHeight) = Measure(reference, width);
+            textWidth = Math.Max(textWidth, referenceWidth);
+            textHeight += referenceHeight + reference.Margin.Bottom;
+        }
+
+        textHeight = Math.Min(height, textHeight);
         var x = text.TextAlignment switch
         {
             TextAlignment.Left => left,
@@ -223,6 +294,23 @@ public sealed class FreePageStage : Grid
             _ => left + ((width - textWidth) / 2)
         };
         backdrop.TextArea = new Rect(x, top + ((height - textHeight) / 2), textWidth, textHeight);
+    }
+
+    private static (double Width, double Height) Measure(TextBlock block, double width)
+    {
+        var probe = new TextBlock
+        {
+            Text = block.Text,
+            FontFamily = block.FontFamily,
+            FontWeight = block.FontWeight,
+            FontSize = block.FontSize,
+            LineHeight = block.LineHeight,
+            LineStackingStrategy = block.LineStackingStrategy,
+            TextAlignment = block.TextAlignment,
+            TextWrapping = TextWrapping.Wrap
+        };
+        probe.Measure(new Size(width, double.PositiveInfinity));
+        return (Math.Min(width, probe.DesiredSize.Width), probe.DesiredSize.Height);
     }
 
     /// <summary>

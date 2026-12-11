@@ -2234,6 +2234,11 @@
                                          VerticalContentAlignment="Top"
                                          FontSize="15"
                                          Margin="0,0,0,12" />
+                                <TextBlock Text="{loc:Tr FreePage_Reference}" Foreground="{DynamicResource SecondaryTextBrush}" TextWrapping="Wrap" Margin="0,0,0,4" />
+                                <TextBox x:Name="FreePageReferenceBox"
+                                         Text="{Binding FreePageReference, UpdateSourceTrigger=PropertyChanged, Delay=250}"
+                                         FontSize="15"
+                                         Margin="0,0,0,12" />
                                 <WrapPanel Margin="0,0,0,8">
                                     <TextBlock Text="{loc:Tr FreePage_Size}" VerticalAlignment="Center" Margin="0,0,8,0" />
                                     <ComboBox ItemsSource="{Binding FreePageSizeOptions}"

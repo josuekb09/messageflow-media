@@ -169,6 +169,29 @@ public sealed class ThemeBackdrop : Grid
 
     public ThemeLook Look => look;
 
+    /// <summary>Where the drawings were placed by the last layout (for checks and tests).</summary>
+    public IReadOnlyList<Rect> MotifBounds => motifBounds;
+
+    private readonly List<Rect> motifBounds = [];
+
+    /// <summary>
+    /// Size of one drawing: large enough to be seen from the back of the hall (a fifth of the
+    /// short side in the corners, a quarter as a watermark), yet light enough to stay discreet.
+    /// </summary>
+    public static double MotifSize(MotifPlacement placement, double width, double height) =>
+        Math.Min(width, height) * (placement == MotifPlacement.Watermark ? 0.26 : 0.20);
+
+    private static double Inset(double width, double height) => Math.Min(width, height) * 0.035;
+
+    private static double Gap(double width, double height) => Math.Min(width, height) * 0.02;
+
+    /// <summary>
+    /// Space the text must leave from the edge (across or down) so a drawing of full size fits in
+    /// its corner without touching the words.
+    /// </summary>
+    public static double MotifBand(MotifPlacement placement, double width, double height) =>
+        Inset(width, height) + MotifSize(placement, width, height) + Gap(width, height);
+
     /// <summary>Where text is drawn, in this control's coordinates; motifs stay out of it.</summary>
     public Rect? TextArea
     {
@@ -195,6 +218,7 @@ public sealed class ThemeBackdrop : Grid
     private void DrawMotifs()
     {
         motifs.Children.Clear();
+        motifBounds.Clear();
         motifs.Clip = null;
         if (look.Motif is null || ActualWidth < 20 || ActualHeight < 20)
         {
@@ -203,9 +227,13 @@ public sealed class ThemeBackdrop : Grid
 
         var shortSide = Math.Min(ActualWidth, ActualHeight);
         var stroke = ThemeColors.Frozen(new SolidColorBrush(look.TextColor));
-        var inset = shortSide * 0.035;
-        var gap = shortSide * 0.02;
-        var minimum = shortSide * 0.09;
+        var inset = Inset(ActualWidth, ActualHeight);
+        var gap = Gap(ActualWidth, ActualHeight);
+        var target = MotifSize(look.Placement, ActualWidth, ActualHeight);
+
+        // Below this a drawing is too small to be recognised on a projector: it is left out
+        // rather than shown as a speck (sermons, Bible and songs keep their own fit).
+        var minimum = shortSide * 0.12;
 
         // Room left in a corner: the square must end before the text starts, across or down.
         var area = textArea is { IsEmpty: false } known ? known : new Rect(ActualWidth / 2, ActualHeight / 2, 0, 0);
@@ -214,24 +242,24 @@ public sealed class ThemeBackdrop : Grid
 
         if (look.Placement == MotifPlacement.Watermark)
         {
-            var size = Math.Min(shortSide * 0.42, bottomRightRoom);
+            var size = Math.Min(target, bottomRightRoom);
             if (size >= minimum)
             {
-                AddMotif(ActualWidth - size - inset, ActualHeight - size - inset, size, 0.24, mirror: false, stroke);
+                AddMotif(ActualWidth - size - inset, ActualHeight - size - inset, size, WatermarkOpacity, mirror: false, stroke);
             }
         }
         else
         {
-            var first = Math.Min(shortSide * 0.24, topLeftRoom);
+            var first = Math.Min(target, topLeftRoom);
             if (first >= minimum)
             {
-                AddMotif(inset, inset, first, 0.22, mirror: false, stroke);
+                AddMotif(inset, inset, first, CornerOpacity, mirror: false, stroke);
             }
 
-            var second = Math.Min(shortSide * 0.24, bottomRightRoom);
+            var second = Math.Min(target, bottomRightRoom);
             if (second >= minimum)
             {
-                AddMotif(ActualWidth - second - inset, ActualHeight - second - inset, second, 0.22, mirror: true, stroke);
+                AddMotif(ActualWidth - second - inset, ActualHeight - second - inset, second, CornerOpacity, mirror: true, stroke);
             }
         }
 
@@ -244,14 +272,20 @@ public sealed class ThemeBackdrop : Grid
         }
     }
 
+    /// <summary>Strokes in the text colour at this opacity: clearly seen, never competing with the words.</summary>
+    public const double CornerOpacity = 0.38;
+
+    public const double WatermarkOpacity = 0.30;
+
     /// <summary>The second corner shows the drawing mirrored, so wheat, grapes and doves stay upright.</summary>
     private void AddMotif(double left, double top, double size, double opacity, bool mirror, Brush stroke)
     {
+        motifBounds.Add(new Rect(left, top, size, size));
         var path = new System.Windows.Shapes.Path
         {
             Data = look.Motif!.Geometry,
             Stroke = stroke,
-            StrokeThickness = Math.Max(1.5, size / 50),
+            StrokeThickness = Math.Max(2, size / 40),
             StrokeLineJoin = PenLineJoin.Round,
             StrokeStartLineCap = PenLineCap.Round,
             StrokeEndLineCap = PenLineCap.Round,

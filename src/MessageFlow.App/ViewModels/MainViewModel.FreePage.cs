@@ -36,6 +36,7 @@ public sealed partial class MainViewModel
     private string freePageName = string.Empty;
     private FreePageKind freePageKind = FreePageKind.Text;
     private string freePageText = string.Empty;
+    private string freePageReference = string.Empty;
     private FreePageSizeOption? selectedFreePageSize;
     private bool freePageIsBold = true;
     private TextAlignment freePageAlignment = TextAlignment.Center;
@@ -173,6 +174,19 @@ public sealed partial class MainViewModel
         }
     }
 
+    /// <summary>Optional reference shown above the text, smaller (for example "John 1:5").</summary>
+    public string FreePageReference
+    {
+        get => freePageReference;
+        set
+        {
+            if (SetProperty(ref freePageReference, value ?? string.Empty))
+            {
+                RaiseFreePageDraftChanged();
+            }
+        }
+    }
+
     public FreePageSizeOption? SelectedFreePageSize
     {
         get => selectedFreePageSize ?? FreePageSizeOptions[0];
@@ -296,6 +310,7 @@ public sealed partial class MainViewModel
         Name = string.IsNullOrWhiteSpace(FreePageName) ? Loc.T("FreePage_DefaultName") : FreePageName.Trim(),
         Kind = FreePageKind,
         Text = FreePageText,
+        Reference = FreePageReference,
         SizeFactor = SelectedFreePageSize?.Factor ?? 1.0,
         IsBold = FreePageIsBold,
         Alignment = freePageAlignment,
@@ -375,6 +390,7 @@ public sealed partial class MainViewModel
         freePageAlignment = page.Alignment;
         freePageThemeId = page.ThemeId;
         freePageText = page.Text;
+        freePageReference = page.Reference;
         freePageIsBold = page.IsBold;
         freePageVideoLoop = page.VideoLoop;
         freePageVideoVolume = page.VideoVolume;
@@ -391,7 +407,7 @@ public sealed partial class MainViewModel
         foreach (var name in new[]
                  {
                      nameof(FreePageName), nameof(FreePageKind), nameof(IsFreePageText), nameof(IsFreePageImage),
-                     nameof(IsFreePageVideo), nameof(IsFreePageMediaKind), nameof(FreePageText), nameof(SelectedFreePageSize),
+                     nameof(IsFreePageVideo), nameof(IsFreePageMediaKind), nameof(FreePageText), nameof(FreePageReference), nameof(SelectedFreePageSize),
                      nameof(FreePageIsBold), nameof(IsFreePageAlignLeft), nameof(IsFreePageAlignCenter), nameof(IsFreePageAlignRight),
                      nameof(IsFreePageImageFit), nameof(IsFreePageImageFill), nameof(FreePageVideoLoop), nameof(FreePageVideoVolume),
                      nameof(FreePageMediaName), nameof(HasFreePageMedia), nameof(FreePageThemeId)

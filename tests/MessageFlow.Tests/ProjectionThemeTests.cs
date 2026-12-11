@@ -12,7 +12,9 @@ namespace MessageFlow.Tests;
 public sealed class ProjectionThemeTests : IDisposable
 {
     /// <summary>John 1:5 exactly as in the King James Version of the library.</summary>
-    private const string SampleVerse = "And the light shineth in darkness; and the darkness comprehended it not.\nJohn 1:5";
+    private const string SampleVerse = "And the light shineth in darkness; and the darkness comprehended it not.";
+
+    private const string SampleReference = "John 1:5";
 
     private readonly string root = Path.Combine(Path.GetTempPath(), $"mf-themes-{Guid.NewGuid():N}");
 
@@ -194,7 +196,7 @@ public sealed class ProjectionThemeTests : IDisposable
                 {
                     var stage = new FreePageStage { Width = width, Height = height };
                     stage.Look = ThemeLook.Resolve(theme);
-                    stage.Show(new FreePage { Text = SampleVerse, ThemeId = theme.Id });
+                    stage.Show(new FreePage { Text = SampleVerse, Reference = SampleReference, ThemeId = theme.Id });
                     Layout(stage, width, height);
                     stage.Refresh();
                     Layout(stage, width, height);
@@ -211,6 +213,102 @@ public sealed class ProjectionThemeTests : IDisposable
         });
 
         Assert.Equal(ProjectionThemeService.BuiltIn.Count * 2, Directory.GetFiles(folder, "*.png").Length);
+    }
+
+    private static FreePageStage Stage(ProjectionTheme? theme, int width, int height, FreePage page)
+    {
+        var stage = new FreePageStage { Width = width, Height = height };
+        stage.Look = ThemeLook.Resolve(theme);
+        stage.Show(page);
+        Layout(stage, width, height);
+        stage.Refresh();
+        Layout(stage, width, height);
+        return stage;
+    }
+
+    /// <summary>
+    /// Josué's review of the 1.0.12 screenshots: the reference stands apart from the verse (above
+    /// it, smaller, with space between, as on the black Bible projection) and the verse is unchanged.
+    /// </summary>
+    [Theory]
+    [InlineData(1280, 720)]
+    [InlineData(1920, 1080)]
+    public void The_reference_is_above_the_verse_smaller_and_apart(int width, int height)
+    {
+        Sta.Run(() =>
+        {
+            foreach (var theme in ProjectionThemeService.BuiltIn.Prepend(null))
+            {
+                var stage = Stage(theme, width, height, new FreePage { Text = SampleVerse, Reference = SampleReference, ThemeId = theme?.Id });
+                var layout = stage.TextLayout!;
+                Assert.Equal(SampleVerse, layout.Pages.Single());
+                Assert.True(layout.ReferenceFontSize > 0);
+                Assert.True(layout.ReferenceFontSize <= layout.FontSize * FreeTextFitter.MaxReferenceShare + 0.01,
+                    $"{theme?.Id}: reference {layout.ReferenceFontSize} vs verse {layout.FontSize}");
+                Assert.True(layout.ReferenceGap >= layout.ReferenceFontSize * 0.5, $"{theme?.Id}: gap {layout.ReferenceGap}");
+
+                // Without a reference, the verse alone: never smaller than with one.
+                var alone = Stage(theme, width, height, new FreePage { Text = SampleVerse, ThemeId = theme?.Id });
+                Assert.Equal(0, alone.TextLayout!.ReferenceFontSize);
+                Assert.True(alone.TextLayout.FontSize >= layout.FontSize);
+            }
+        });
+    }
+
+    /// <summary>The reference, the space and the verse form one block centred down the screen.</summary>
+    [Theory]
+    [InlineData(1280, 720)]
+    [InlineData(1920, 1080)]
+    public void The_text_block_is_centred_vertically(int width, int height)
+    {
+        Sta.Run(() =>
+        {
+            foreach (var theme in ProjectionThemeService.BuiltIn.Prepend(null))
+            {
+                foreach (var reference in new[] { SampleReference, string.Empty })
+                {
+                    var stage = Stage(theme, width, height, new FreePage { Text = SampleVerse, Reference = reference, ThemeId = theme?.Id });
+                    var area = stage.WordsArea!.Value;
+                    var above = area.Top;
+                    var below = height - area.Bottom;
+                    Assert.True(Math.Abs(above - below) <= 2, $"{theme?.Id} '{reference}': {above:0.0} above, {below:0.0} below");
+                }
+            }
+        });
+    }
+
+    /// <summary>
+    /// Drawings are large enough to be seen (a fifth of the short side, a quarter as watermark),
+    /// every corner drawing is shown, and none touches the words.
+    /// </summary>
+    [Theory]
+    [InlineData(1280, 720)]
+    [InlineData(1920, 1080)]
+    public void Drawings_are_clearly_visible_and_stay_out_of_the_words(int width, int height)
+    {
+        Sta.Run(() =>
+        {
+            foreach (var theme in ProjectionThemeService.BuiltIn.Where(theme => theme.HasMotif))
+            {
+                var stage = Stage(theme, width, height, new FreePage { Text = SampleVerse, Reference = SampleReference, ThemeId = theme.Id });
+                var look = ThemeLook.Resolve(theme);
+                var expected = ThemeBackdrop.MotifSize(look.Placement, width, height);
+                Assert.Equal(look.Placement == MotifPlacement.Watermark ? 1 : 2, stage.MotifBounds.Count);
+                var words = stage.WordsArea!.Value;
+                foreach (var bounds in stage.MotifBounds)
+                {
+                    Assert.True(bounds.Width >= expected - 0.5, $"{theme.Id}: drawing {bounds.Width:0} px, expected {expected:0}");
+                    Assert.True(bounds.Width >= Math.Min(width, height) * 0.18, $"{theme.Id}: drawing too small");
+                    Assert.False(bounds.IntersectsWith(words), $"{theme.Id}: drawing {bounds} touches the words {words}");
+                }
+
+                // The verse keeps a readable size: room for the drawings costs at most a third of it.
+                var plain = Stage(theme with { MotifId = null }, width, height, new FreePage { Text = SampleVerse, Reference = SampleReference, ThemeId = theme.Id });
+                Assert.Equal(SampleVerse, stage.TextLayout!.Pages.Single());
+                Assert.True(stage.TextLayout.FontSize >= plain.TextLayout!.FontSize * 0.66,
+                    $"{theme.Id}: verse {stage.TextLayout.FontSize} with drawings, {plain.TextLayout.FontSize} without");
+            }
+        });
     }
 
     private static void Layout(FrameworkElement element, int width, int height)

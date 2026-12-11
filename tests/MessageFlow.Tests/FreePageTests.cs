@@ -93,7 +93,7 @@ public sealed class FreePageTests : IDisposable
 
         var mediaName = store.ImportMediaFile(source);
         var video = new FreePage { Name = "Video", Kind = FreePageKind.Video, MediaFileName = mediaName, VideoLoop = true, VideoVolume = 0.4 };
-        var text = new FreePage { Name = "Annonce", Text = "  Ligne 1\n\nLigne 3 ", Alignment = TextAlignment.Left, SizeFactor = 0.7, IsBold = false };
+        var text = new FreePage { Name = "Annonce", Text = "  Ligne 1\n\nLigne 3 ", Reference = "Jean 1:5", Alignment = TextAlignment.Left, SizeFactor = 0.7, IsBold = false };
         store.SaveAll([video, text]);
 
         var loaded = new FreePageStore(root).Load();

@@ -34,6 +34,15 @@ public sealed record FreePage
 
     public string Text { get; init; } = string.Empty;
 
+    /// <summary>
+    /// Optional reference (for example "John 1:5"), shown above the text in a smaller size with
+    /// space below it, as the Bible projection shows a verse's reference. Empty = none.
+    /// </summary>
+    public string Reference { get; init; } = string.Empty;
+
+    [JsonIgnore]
+    public bool HasReference => !string.IsNullOrWhiteSpace(Reference);
+
     /// <summary>Share of the largest size that fits, 0.5 to 1 (1 = Auto, the largest).</summary>
     public double SizeFactor { get; init; } = 1.0;
 

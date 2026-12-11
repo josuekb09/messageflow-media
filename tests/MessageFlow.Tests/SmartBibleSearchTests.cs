@@ -226,22 +226,7 @@ public class SmartBibleSearchLibraryTests(ITestOutputHelper output)
         (3, "Njoni kwangu mnaosumbuka mzigo", "Matthew 11:28")
     ];
 
-    private static string? FindLibrary()
-    {
-        var directory = new DirectoryInfo(AppContext.BaseDirectory);
-        while (directory is not null)
-        {
-            var candidate = Path.Combine(directory.FullName, "database", "messageflow.db");
-            if (File.Exists(candidate))
-            {
-                return candidate;
-            }
-
-            directory = directory.Parent;
-        }
-
-        return null;
-    }
+    private static string? FindLibrary() => TestLibrary.Find();
 
     private static (MessageFlowDbContext Context, SmartBibleSearchService Service)? Open()
     {

@@ -23,7 +23,7 @@ public partial class ThemeEditorWindow : Window
     private void UpdatePreview()
     {
         PreviewStage.Look = ThemeLook.Resolve(viewModel.EditedTheme);
-        PreviewStage.Show(new FreePage { Text = Loc.T("Theme_SampleText"), ThemeId = viewModel.EditedTheme.Id });
+        PreviewStage.Show(new FreePage { Text = Loc.T("Theme_SampleText"), Reference = Loc.T("Theme_SampleReference"), ThemeId = viewModel.EditedTheme.Id });
     }
 
     private void Close_Click(object sender, RoutedEventArgs e) => Close();
