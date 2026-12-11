@@ -6,7 +6,7 @@ namespace MessageFlow.Core.Localization;
 /// </summary>
 public static class UiStringsEnglish
 {
-    public static IReadOnlyDictionary<string, string> Values { get; } = new Dictionary<string, string>(StringComparer.Ordinal)
+    public static IReadOnlyDictionary<string, string> Values { get; } = UiStrings1012.Merge(new Dictionary<string, string>(StringComparer.Ordinal)
     {
         // ---- Common ----
         ["Common_Close"] = "Close",
@@ -527,5 +527,5 @@ public static class UiStringsEnglish
         // ---- Tooltips for every operator control ----
         ["Tip_YearFilter"] = "Show only sermons preached in the chosen year",
         ["Tip_BibleTranslation"] = "Choose the Bible translation to search and project"
-    };
+    }, UiStrings1012.English);
 }

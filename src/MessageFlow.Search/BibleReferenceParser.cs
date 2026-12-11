@@ -62,6 +62,46 @@ public static partial class BibleReferenceParser
         return true;
     }
 
+    /// <summary>
+    /// Like <see cref="TryParse"/>, and when the book name is not an exact alias, accepts a name
+    /// that <see cref="BibleBookResolver"/> recognises as exactly one book: "1 thes 4:16", "1 Co 15".
+    /// </summary>
+    public static bool TryParseLoose(string value, out BibleReference reference)
+    {
+        if (TryParse(value, out reference) && reference.IsValid)
+        {
+            return true;
+        }
+
+        var match = ReferenceRegex().Match(NormalizeSpaces(value));
+        if (!match.Success)
+        {
+            return false;
+        }
+
+        var books = BibleBookResolver.Resolve(match.Groups["book"].Value);
+        if (books.Books.Count != 1 ||
+            !int.TryParse(match.Groups["chapter"].Value, out var chapter) ||
+            chapter <= 0)
+        {
+            return false;
+        }
+
+        int? verse = null;
+        if (match.Groups["verse"].Success)
+        {
+            if (!int.TryParse(match.Groups["verse"].Value, out var parsedVerse) || parsedVerse <= 0)
+            {
+                return false;
+            }
+
+            verse = parsedVerse;
+        }
+
+        reference = new BibleReference(books.Books[0].Name, chapter, verse, true, string.Empty);
+        return true;
+    }
+
     /// <summary>Every known book alias (normalized key) with its canonical English book name.</summary>
     public static IEnumerable<KeyValuePair<string, string>> KnownAliases => BookAliases;
 

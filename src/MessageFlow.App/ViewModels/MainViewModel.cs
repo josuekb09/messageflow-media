@@ -1195,7 +1195,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     public string LibraryCountText =>
         IsBibleMode
-            ? Loc.Count(BibleNavigationItems.Count, "Count_BibleResult_One", "Count_BibleResult_Many")
+            ? Loc.Count(BibleNavigationItems.Count(item => !item.IsGroupHeader), "Count_BibleResult_One", "Count_BibleResult_Many")
             : IsSongsMode
                 ? Loc.Count(SongResults.Count, "Count_Song_One", "Count_Song_Many")
             : isSermonBrowseMode
@@ -1467,6 +1467,12 @@ public sealed partial class MainViewModel : ObservableObject
         StatusText = startupMessages.Count == 0
             ? Loc.T("Sermon_SearchHint")
             : string.Join(' ', startupMessages);
+
+        if (IsBibleAvailable)
+        {
+            // After the window is interactive, so startup time is unchanged.
+            _ = Task.Delay(TimeSpan.FromSeconds(3)).ContinueWith(_ => WarmSmartBibleSearchAsync(), TaskScheduler.Default).Unwrap();
+        }
     }
 
     public Task RefreshFavoritesAsync()
@@ -3430,7 +3436,7 @@ public sealed partial class MainViewModel : ObservableObject
             return await BuildReferenceNavigationAsync(selectedBookReference, cancellationToken);
         }
 
-        if (BibleReferenceParser.TryParse(queryText, out var reference) && reference.IsValid)
+        if (BibleReferenceParser.TryParseLoose(queryText, out var reference) && reference.IsValid)
         {
             return await BuildReferenceNavigationAsync(reference, cancellationToken);
         }
@@ -3444,8 +3450,28 @@ public sealed partial class MainViewModel : ObservableObject
                     .ToList(),
                 [],
                 Loc.F("Status_BooksFound", Loc.Count(bookMatches.Count, "Count_BibleBook_One", "Count_BibleBook_Many")),
-                AutoPreviewFirstVerse: false);
+                AutoPreviewFirstVerse: false,
+                Kind: BibleListKind.Books);
         }
+
+        var looseBooks = FindLooseBookItems(queryText);
+        if (looseBooks.Count > 0)
+        {
+            return new BibleNavigationResult(
+                looseBooks,
+                [],
+                Loc.F("Status_BooksFound", Loc.Count(looseBooks.Count, "Count_BibleBook_One", "Count_BibleBook_Many")),
+                AutoPreviewFirstVerse: false,
+                Kind: BibleListKind.Books);
+        }
+
+        var smartResult = await BuildSmartBibleNavigationAsync(queryText, cancellationToken);
+        if (smartResult is not null)
+        {
+            return smartResult with { Kind = BibleListKind.SearchResults };
+        }
+
+        BibleDidYouMean = string.Empty;
 
         await using var scope = scopeFactory.CreateAsyncScope();
         var bibleSearchService = scope.ServiceProvider.GetRequiredService<IBibleSearchService>();
@@ -3479,7 +3505,10 @@ public sealed partial class MainViewModel : ObservableObject
                         "Status_SelectedInChapterContext",
                         Localizer.Instance.BookReference(reference.BookName, reference.Chapter, reference.Verse)),
             AutoPreviewFirstVerse: reference.Verse is null,
-            SelectedVerseNumber: reference.Verse);
+            SelectedVerseNumber: reference.Verse,
+            Kind: BibleListKind.ChapterVerses,
+            OpenBook: reference.BookName,
+            OpenChapter: reference.Chapter);
     }
 
     private async Task<IReadOnlyList<BibleVerseResultViewModel>> LoadBibleVersesForReferenceAsync(
@@ -3520,6 +3549,7 @@ public sealed partial class MainViewModel : ObservableObject
 
         SelectedBibleNavigationItem = null;
         SelectedBibleVerse = null;
+        SetBibleListKind(BibleListKind.Chapters, item.BookName);
         StatusText = Loc.F(
             "Status_ChaptersFound",
             Loc.Count(chapters.Count, "Count_Chapter_One", "Count_Chapter_Many"),
@@ -3548,7 +3578,10 @@ public sealed partial class MainViewModel : ObservableObject
                     "Status_VersesFoundIn",
                     Loc.Count(verses.Count, "Count_Verse_One", "Count_Verse_Many"),
                     Localizer.Instance.BookReference(item.BookName, item.Chapter.Value)),
-                AutoPreviewFirstVerse: false),
+                AutoPreviewFirstVerse: false,
+                Kind: BibleListKind.ChapterVerses,
+                OpenBook: item.BookName,
+                OpenChapter: item.Chapter.Value),
             selectExactOrKeywordVerse: false);
     }
 
@@ -3629,6 +3662,7 @@ public sealed partial class MainViewModel : ObservableObject
         // screen until the new ones are ready, and the UI thread rebuilds each list once.
         BibleResults.ReplaceAll(result.Verses);
         BibleNavigationItems.ReplaceAll(result.Items);
+        SetBibleListKind(result.Kind, result.OpenBook, result.OpenChapter);
 
         var selectedVerseItem = result.SelectedVerseNumber is null
             ? null
@@ -3654,6 +3688,10 @@ public sealed partial class MainViewModel : ObservableObject
     {
         BibleResults.Clear();
         BibleNavigationItems.Clear();
+        queryBibleBooks = [];
+        queryBibleChapter = null;
+        SetBibleListKind(BibleListKind.None);
+        RaiseBibleScopeProperties();
         SelectedBibleNavigationItem = null;
         if (clearSelectedVerse)
         {
@@ -3690,6 +3728,16 @@ public sealed partial class MainViewModel : ObservableObject
             await SearchBibleAsync();
             if (SelectedBibleNavigationItem is null && BibleNavigationItems.Count > 0)
             {
+                // Word-search results start with a chapter heading: Enter first selects the best
+                // verse (shown in the preview); a second Enter projects it.
+                var firstHit = BibleNavigationItems.FirstOrDefault(candidate => candidate.IsSearchHit);
+                if (firstHit is not null)
+                {
+                    SelectedBibleNavigationItem = firstHit;
+                    BibleScrollRequested?.Invoke(firstHit);
+                    return;
+                }
+
                 SelectedBibleNavigationItem = BibleNavigationItems[0];
             }
         }
@@ -3709,6 +3757,12 @@ public sealed partial class MainViewModel : ObservableObject
         if (item.IsChapter)
         {
             await ShowBibleChapterVersesAsync(item);
+            return;
+        }
+
+        if (item.IsSearchHit)
+        {
+            await OpenBibleSearchHitAsync(item);
             return;
         }
 
@@ -3749,6 +3803,7 @@ public sealed partial class MainViewModel : ObservableObject
             suppressBibleSearchQueue = false;
             BibleResults.Clear();
             BibleNavigationItems.Clear();
+            SetBibleListKind(BibleListKind.None);
             var verse = new BibleVerseResultViewModel(result);
             BibleResults.Add(verse);
             var navigationItem = BibleNavigationItemViewModel.ForVerse(verse);
@@ -7647,7 +7702,10 @@ public sealed partial class MainViewModel : ObservableObject
         IReadOnlyList<BibleVerseResultViewModel> Verses,
         string StatusText,
         bool AutoPreviewFirstVerse,
-        int? SelectedVerseNumber = null);
+        int? SelectedVerseNumber = null,
+        BibleListKind Kind = BibleListKind.None,
+        string? OpenBook = null,
+        int? OpenChapter = null);
 
     private sealed record PdfSourceScanResult(
         List<string> PdfFilePaths,

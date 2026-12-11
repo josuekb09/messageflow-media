@@ -3,6 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:controls="clr-namespace:MessageFlow.App.Controls"
         xmlns:loc="clr-namespace:MessageFlow.App.Localization"
+        xmlns:coreloc="clr-namespace:MessageFlow.Core.Localization;assembly=MessageFlow.Core"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         mc:Ignorable="d"
@@ -751,6 +752,119 @@
                                              Text="{Binding BibleSearchText, UpdateSourceTrigger=PropertyChanged}"
                                              ToolTip="{loc:Tr Bible_SearchTooltip}"
                                              VerticalContentAlignment="Center" />
+
+                                    <!-- 1.0.12: where to look for the words. Follows what is open; one click changes it. -->
+                                    <WrapPanel x:Name="BibleScopeChips" Margin="0,10,0,0">
+                                        <RadioButton GroupName="BibleScope"
+                                                     Style="{StaticResource ScopeChipStyle}"
+                                                     ToolTip="{loc:Tr Tip_BibleScope}"
+                                                     Content="{loc:Tr BibleScope_All}"
+                                                     IsChecked="{Binding IsBibleScopeAll, Mode=TwoWay}" />
+                                        <RadioButton GroupName="BibleScope"
+                                                     Style="{StaticResource ScopeChipStyle}"
+                                                     ToolTip="{loc:Tr Tip_BibleScope}"
+                                                     Content="{loc:Tr BibleScope_OT}"
+                                                     IsChecked="{Binding IsBibleScopeOldTestament, Mode=TwoWay}" />
+                                        <RadioButton GroupName="BibleScope"
+                                                     Style="{StaticResource ScopeChipStyle}"
+                                                     ToolTip="{loc:Tr Tip_BibleScope}"
+                                                     Content="{loc:Tr BibleScope_NT}"
+                                                     IsChecked="{Binding IsBibleScopeNewTestament, Mode=TwoWay}" />
+                                        <RadioButton GroupName="BibleScope"
+                                                     ToolTip="{loc:Tr Tip_BibleScope}"
+                                                     Content="{Binding BibleScopeBookLabel}"
+                                                     IsChecked="{Binding IsBibleScopeBook, Mode=TwoWay}">
+                                            <RadioButton.Style>
+                                                <Style TargetType="RadioButton" BasedOn="{StaticResource ScopeChipStyle}">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding HasBibleScopeBook}" Value="True">
+                                                            <Setter Property="Visibility" Value="Visible" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </RadioButton.Style>
+                                        </RadioButton>
+                                        <RadioButton GroupName="BibleScope"
+                                                     ToolTip="{loc:Tr Tip_BibleScope}"
+                                                     Content="{Binding BibleScopeChapterLabel}"
+                                                     IsChecked="{Binding IsBibleScopeChapter, Mode=TwoWay}">
+                                            <RadioButton.Style>
+                                                <Style TargetType="RadioButton" BasedOn="{StaticResource ScopeChipStyle}">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding HasBibleScopeChapter}" Value="True">
+                                                            <Setter Property="Visibility" Value="Visible" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </RadioButton.Style>
+                                        </RadioButton>
+                                    </WrapPanel>
+
+                                    <Button Margin="2,2,0,0"
+                                            Style="{StaticResource LinkButtonStyle}"
+                                            Content="{Binding BibleDidYouMeanText}"
+                                            ToolTip="{loc:Tr Tip_BibleDidYouMean}"
+                                            Command="{Binding AcceptBibleDidYouMeanCommand}"
+                                            Visibility="{Binding HasBibleDidYouMean, Converter={StaticResource BooleanToVisibilityConverter}}" />
+
+                                    <Button Margin="0,4,0,0"
+                                            HorizontalAlignment="Left"
+                                            Style="{StaticResource CompactGhostButtonStyle}"
+                                            ToolTip="{loc:Tr Tip_BibleBackToResults}"
+                                            Command="{Binding BackToBibleResultsCommand}"
+                                            Visibility="{Binding CanGoBackToBibleResults, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="&#x2190; " />
+                                            <TextBlock Text="{loc:Tr Bible_BackToResults}" />
+                                        </StackPanel>
+                                    </Button>
+
+                                    <!-- 1.0.12: Ctrl+F inside the open chapter. -->
+                                    <Border Margin="0,8,0,0"
+                                            Padding="8,6"
+                                            Background="{DynamicResource CardBackgroundBrush}"
+                                            BorderBrush="{DynamicResource AccentBrush}"
+                                            BorderThickness="1"
+                                            CornerRadius="6"
+                                            ToolTip="{loc:Tr Tip_BibleFind}"
+                                            Visibility="{Binding IsBibleFindBarOpen, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                        <DockPanel LastChildFill="True">
+                                            <Button DockPanel.Dock="Right"
+                                                    Margin="4,0,0,0"
+                                                    Style="{StaticResource CompactGhostButtonStyle}"
+                                                    Content="&#x2715;"
+                                                    ToolTip="{loc:Tr Tip_BibleFindClose}"
+                                                    AutomationProperties.Name="{loc:Tr Tip_BibleFindClose}"
+                                                    Command="{Binding CloseBibleFindBarCommand}" />
+                                            <Button DockPanel.Dock="Right"
+                                                    Margin="4,0,0,0"
+                                                    Style="{StaticResource CompactGhostButtonStyle}"
+                                                    Content="&#x2193;"
+                                                    ToolTip="{loc:Tr Tip_BibleFindNext}"
+                                                    AutomationProperties.Name="{loc:Tr Tip_BibleFindNext}"
+                                                    Command="{Binding BibleFindNextCommand}" />
+                                            <Button DockPanel.Dock="Right"
+                                                    Margin="4,0,0,0"
+                                                    Style="{StaticResource CompactGhostButtonStyle}"
+                                                    Content="&#x2191;"
+                                                    ToolTip="{loc:Tr Tip_BibleFindPrevious}"
+                                                    AutomationProperties.Name="{loc:Tr Tip_BibleFindPrevious}"
+                                                    Command="{Binding BibleFindPreviousCommand}" />
+                                            <TextBlock DockPanel.Dock="Right"
+                                                       Margin="8,0,4,0"
+                                                       VerticalAlignment="Center"
+                                                       Foreground="{DynamicResource MutedTextBrush}"
+                                                       FontSize="12.5"
+                                                       Text="{Binding BibleFindStatus}" />
+                                            <TextBox x:Name="BibleFindBox"
+                                                     MinHeight="32"
+                                                     VerticalContentAlignment="Center"
+                                                     AutomationProperties.Name="{loc:Tr BibleFind_Label}"
+                                                     Text="{Binding BibleFindText, UpdateSourceTrigger=PropertyChanged}" />
+                                        </DockPanel>
+                                    </Border>
                                     <TextBlock Text="{loc:Tr Bible_NotAvailable}"
                                                Margin="4,8,4,0"
                                                Foreground="{DynamicResource MutedTextBrush}"
@@ -780,12 +894,31 @@
                                              MouseLeftButtonUp="BibleNavigationList_MouseLeftButtonUp">
                                         <ListBox.ItemTemplate>
                                             <DataTemplate>
-                                                <Border Padding="18,15"
-                                                        MinHeight="96"
-                                                        Background="{Binding Background, RelativeSource={RelativeSource AncestorType=ListBoxItem}}"
-                                                        BorderBrush="{Binding BorderBrush, RelativeSource={RelativeSource AncestorType=ListBoxItem}}"
-                                                        BorderThickness="1"
-                                                        CornerRadius="{StaticResource BorderRadius}">
+                                                <Border CornerRadius="{StaticResource BorderRadius}">
+                                                    <Border.Style>
+                                                        <Style TargetType="Border">
+                                                            <Setter Property="Padding" Value="18,15" />
+                                                            <Setter Property="MinHeight" Value="96" />
+                                                            <Setter Property="BorderThickness" Value="1" />
+                                                            <Setter Property="Background" Value="{Binding Background, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" />
+                                                            <Setter Property="BorderBrush" Value="{Binding BorderBrush, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" />
+                                                            <Style.Triggers>
+                                                                <!-- Search results: one heading per chapter, then its verses. -->
+                                                                <DataTrigger Binding="{Binding IsGroupHeader}" Value="True">
+                                                                    <Setter Property="Padding" Value="10,10,10,4" />
+                                                                    <Setter Property="MinHeight" Value="0" />
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding IsSearchHit}" Value="True">
+                                                                    <Setter Property="MinHeight" Value="0" />
+                                                                    <Setter Property="Padding" Value="18,11" />
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding IsFindMatch}" Value="True">
+                                                                    <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                                                                    <Setter Property="BorderThickness" Value="2" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Border.Style>
                                                     <Grid>
                                                         <Grid.RowDefinitions>
                                                             <RowDefinition Height="Auto" />
@@ -793,24 +926,72 @@
                                                             <RowDefinition Height="Auto" />
                                                         </Grid.RowDefinitions>
                                                         <TextBlock Text="{Binding PrimaryText}"
-                                                                   FontSize="16"
-                                                                   FontWeight="SemiBold"
                                                                    TextWrapping="Wrap"
-                                                                   LineHeight="22" />
+                                                                   LineHeight="22">
+                                                            <TextBlock.Style>
+                                                                <Style TargetType="TextBlock">
+                                                                    <Setter Property="FontSize" Value="16" />
+                                                                    <Setter Property="FontWeight" Value="SemiBold" />
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding IsGroupHeader}" Value="True">
+                                                                            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+                                                                            <Setter Property="FontWeight" Value="Bold" />
+                                                                        </DataTrigger>
+                                                                        <DataTrigger Binding="{Binding IsSearchHit}" Value="True">
+                                                                            <Setter Property="FontSize" Value="14" />
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </TextBlock.Style>
+                                                        </TextBlock>
                                                         <TextBlock Grid.Row="1"
-                                                                   Margin="0,7,0,0"
                                                                    Text="{Binding SecondaryText}"
                                                                    Foreground="{DynamicResource AccentBrush}"
-                                                                   FontSize="14"
-                                                                   FontWeight="SemiBold" />
-                                                        <TextBlock Grid.Row="2"
-                                                                   Margin="0,9,0,0"
-                                                                   Text="{Binding PreviewText}"
+                                                                   FontWeight="SemiBold">
+                                                            <TextBlock.Style>
+                                                                <Style TargetType="TextBlock">
+                                                                    <Setter Property="Margin" Value="0,7,0,0" />
+                                                                    <Setter Property="FontSize" Value="14" />
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding IsGroupHeader}" Value="True">
+                                                                            <Setter Property="Margin" Value="0,2,0,0" />
+                                                                            <Setter Property="FontSize" Value="12" />
+                                                                            <Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}" />
+                                                                        </DataTrigger>
+                                                                        <DataTrigger Binding="{Binding IsSearchHit}" Value="True">
+                                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </TextBlock.Style>
+                                                        </TextBlock>
+                                                        <controls:HighlightedTextBlock Grid.Row="2"
+                                                                   SourceText="{Binding PreviewText}"
+                                                                   MatchStems="{Binding HighlightStems}"
                                                                    Foreground="{DynamicResource SecondaryTextBrush}"
                                                                    FontSize="14"
                                                                    LineHeight="21"
-                                                                   MaxHeight="84"
-                                                                   TextWrapping="Wrap" />
+                                                                   TextWrapping="Wrap">
+                                                            <controls:HighlightedTextBlock.Style>
+                                                                <Style TargetType="controls:HighlightedTextBlock">
+                                                                    <Setter Property="Margin" Value="0,9,0,0" />
+                                                                    <Setter Property="MaxHeight" Value="84" />
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding IsSearchHit}" Value="True">
+                                                                            <Setter Property="Margin" Value="0,5,0,0" />
+                                                                            <Setter Property="MaxHeight" Value="10000" />
+                                                                            <Setter Property="ToolTip" Value="{Binding [Bible_SearchHitHint], Source={x:Static coreloc:Localizer.Instance}}" />
+                                                                        </DataTrigger>
+                                                                        <DataTrigger Binding="{Binding IsFindMatch}" Value="True">
+                                                                            <Setter Property="MaxHeight" Value="10000" />
+                                                                        </DataTrigger>
+                                                                        <DataTrigger Binding="{Binding IsGroupHeader}" Value="True">
+                                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </controls:HighlightedTextBlock.Style>
+                                                        </controls:HighlightedTextBlock>
                                                     </Grid>
                                                 </Border>
                                             </DataTemplate>
@@ -823,7 +1004,7 @@
                                             BorderBrush="{DynamicResource BorderBrush}"
                                             BorderThickness="1"
                                             CornerRadius="{StaticResource BorderRadius}"
-                                            IsHitTestVisible="False">
+                                            VerticalAlignment="Top">
                                         <Border.Style>
                                             <Style TargetType="Border">
                                                 <Setter Property="Visibility" Value="Collapsed" />
@@ -849,6 +1030,24 @@
                                                        Foreground="{DynamicResource MutedTextBrush}"
                                                        FontSize="13"
                                                        TextWrapping="Wrap" />
+                                            <!-- 1.0.12: this session's word searches. -->
+                                            <StackPanel Margin="0,14,0,0"
+                                                        Visibility="{Binding HasRecentBibleSearches, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                                <TextBlock Text="{loc:Tr Bible_RecentSearches}"
+                                                           Foreground="{DynamicResource SecondaryTextBrush}"
+                                                           FontSize="13"
+                                                           FontWeight="SemiBold" />
+                                                <ItemsControl Margin="0,4,0,0" ItemsSource="{Binding RecentBibleSearches}">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <Button Style="{StaticResource LinkButtonStyle}"
+                                                                    Content="{Binding}"
+                                                                    Command="{Binding DataContext.RunRecentBibleSearchCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                                    CommandParameter="{Binding}" />
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </StackPanel>
                                         </StackPanel>
                                     </Border>
                                 </Grid>

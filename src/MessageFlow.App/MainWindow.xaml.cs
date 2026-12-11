@@ -436,9 +436,40 @@ public partial class MainWindow : Window
 
         if (Keyboard.Modifiers == ModifierKeys.Control && e.Key == Key.F)
         {
-            FocusActiveSearchBox();
+            // 1.0.12: inside an open Bible chapter, Ctrl+F finds words in that chapter.
+            if (ReferenceEquals(LibraryTabs.SelectedItem, BibleTab) && viewModel.OpenBibleFindBar())
+            {
+                Dispatcher.BeginInvoke(DispatcherPriority.Input, () =>
+                {
+                    BibleFindBox.Focus();
+                    BibleFindBox.SelectAll();
+                });
+            }
+            else
+            {
+                FocusActiveSearchBox();
+            }
+
             e.Handled = true;
             return;
+        }
+
+        if (BibleFindBox.IsKeyboardFocusWithin)
+        {
+            if (e.Key is Key.Enter or Key.Return)
+            {
+                viewModel.MoveBibleFind((Keyboard.Modifiers & ModifierKeys.Shift) == ModifierKeys.Shift ? -1 : 1);
+                e.Handled = true;
+                return;
+            }
+
+            if (e.Key == Key.Escape)
+            {
+                viewModel.CloseBibleFindBar();
+                BibleNavigationList.Focus();
+                e.Handled = true;
+                return;
+            }
         }
 
         if (Keyboard.Modifiers == ModifierKeys.Control && TrySelectLibraryTab(e.Key))
@@ -466,6 +497,14 @@ public partial class MainWindow : Window
             if (e.Key == Key.Enter || e.Key == Key.Return)
             {
                 e.Handled = true;
+                // 1.0.12: Enter on a verse found by a word search projects it.
+                if (viewModel.SelectedBibleNavigationItem is { IsSearchHit: true } hit)
+                {
+                    await viewModel.ProjectBibleSearchHitAsync(hit);
+                    return;
+                }
+
+                viewModel.RememberBibleSearch(viewModel.BibleSearchText);
                 await viewModel.ActivateSelectedBibleNavigationItemAsync();
                 return;
             }
