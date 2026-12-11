@@ -85,6 +85,15 @@ public sealed record FreePage
     }
 
     /// <summary>Same page content (the save time is ignored).</summary>
+    /// <summary>
+    /// True when the projector plays the video of the page being edited: same page and same file.
+    /// A new video pasted into the page on the projector stays in the preview (and the controls
+    /// drive the preview) until the operator projects it.
+    /// </summary>
+    public static bool PlaysSameVideo(FreePage? live, Guid draftId, string? draftMediaFileName) =>
+        live is { Kind: FreePageKind.Video } && live.Id == draftId
+        && string.Equals(live.MediaFileName, draftMediaFileName, StringComparison.OrdinalIgnoreCase);
+
     public bool SameContent(FreePage? other) =>
         other is not null && this with { SavedAt = default } == other with { SavedAt = default };
 }

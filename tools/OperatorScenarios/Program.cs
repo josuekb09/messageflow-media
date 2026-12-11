@@ -65,6 +65,7 @@ internal sealed class Options
     public int SoakMinutes { get; private set; }
     public int MinAvailableMb { get; private set; } = 500;
     public bool Acceptance { get; private set; }
+    public string[] Only { get; private set; } = [];
 
     public static Options Parse(string[] args)
     {
@@ -82,6 +83,7 @@ internal sealed class Options
                 case "--soak-minutes": options.SoakMinutes = int.Parse(value, CultureInfo.InvariantCulture); break;
                 case "--min-ram": options.MinAvailableMb = int.Parse(value, CultureInfo.InvariantCulture); break;
                 case "--acceptance": options.Acceptance = value == "1"; break;
+                case "--only": options.Only = value.Split(',', StringSplitOptions.RemoveEmptyEntries); break;
             }
         }
 
@@ -880,7 +882,26 @@ internal sealed partial class Runner : IDisposable
     private void Click(string id)
     {
         Foreground();
-        Find(id).Click();
+        var element = Find(id);
+        // Not the mouse: on this 1280x720 test screen the Windows taskbar covers the bottom of the
+        // operator window, and a click there hit MessageFlow's taskbar button (it minimised it).
+        if (element.Patterns.SelectionItem.TryGetPattern(out var selection))
+        {
+            selection.Select();
+        }
+        else if (element.Patterns.Invoke.TryGetPattern(out var invoke))
+        {
+            invoke.Invoke();
+        }
+        else if (element.Patterns.Toggle.TryGetPattern(out var toggle))
+        {
+            toggle.Toggle();
+        }
+        else
+        {
+            element.Click();
+        }
+
         Thread.Sleep(150);
     }
 

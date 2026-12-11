@@ -30,6 +30,13 @@ Branche `feature/1.0.12`. Rien n'est publié, rien n'est poussé sur `main`, le 
   `F1b-fit-black` puis `F2-fit-white` (fichiers prêts dans `E:\Cache\mf\jobs\`).
 - Arrêt à 20 h 17 : RAM disponible sous 500 Mo (411/412/471 Mo) ; VS Code tournait encore (~550 Mo).
 
+## Nuit du 11 au 12 décembre (nouvelle règle RAM : départ > 700 Mo, pause < 500, arrêt < 300 Mo pendant 3 min)
+- Porte RAM : `E:\Cache\mf\ramgate.ps1` (journal `E:\Cache\mf\logs\ramgate.log`), lanceur `gated.ps1` / `go.sh`.
+- Fond noir `F1b` et fond blanc `F2` : 0 échec dans toutes les catégories.
+- Banc UI mis au point (fenêtre principale après le splash, projection déplacée à droite car un seul écran).
+- Pause 21 h 3x–21 h 44 : Claude Code a arrêté mes scripts d'attente/enchaînement (mémoire basse) ;
+  le banc FR (fenêtre séparée) a continué sans échec. Suite lancée à la main, sans commandes d'arrière-plan.
+
 ## Reste à faire, dans l'ordre
 1. **Onglet français « Sermons » → « Prédications »** partout dans l'interface française (EN garde « Sermons », SW inchangé sauf erreur) :
    `Nav_Sermons` et tout libellé français qui dit « sermon(s) » (`UiStringsFrench.cs`, `UiStrings1012b.cs`). Vérifier aussi les textes 1.0.11.

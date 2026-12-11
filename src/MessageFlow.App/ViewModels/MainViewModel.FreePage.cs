@@ -683,7 +683,7 @@ public sealed partial class MainViewModel
     /// <summary>The preview does not decode a second copy of a video that plays on the projector.</summary>
     public bool IsPreviewVideoOnProjector => FreePageKind == FreePageKind.Video && IsDraftLiveVideo;
 
-    private bool IsDraftLiveVideo => liveFreePage is { Kind: FreePageKind.Video } live && live.Id == freePageId;
+    private bool IsDraftLiveVideo => FreePage.PlaysSameVideo(liveFreePage, freePageId, freePageMediaFileName);
 
     public string FreePageLiveText =>
         liveFreePage is null ? Loc.T("FreePage_NotLive") : Loc.F("FreePage_Live", liveFreePage.Name);

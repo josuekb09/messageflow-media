@@ -37,13 +37,13 @@ internal sealed partial class Runner
         ["en"] = new(
             "the spokn word is the orignal sed", "Spoken Word Is The Original Seed", "1962-03-18", "62-0318",
             "47-1123", "63-0728", "62-0318", "seed",
-            "were does god stil get his due", "Where does God still get his due", "EF-1992-02-23-ZURICH-RETR-EN066", "Christ is the Mystery of God",
+            "were does god stil get his due", "Where does God still get his due", "1992-02-23", "Christ is the Mystery of God",
             ["light shineth in darknes", "trump of god archangel"], ["darkness", "archangel"],
             "I remember Calvary", "learned to trust Him so"),
         ["fr"] = new(
             "la parole parlee est la semance originelle", "Semence Originelle", "18/03/1962", "FRN62-0318",
             "FRN58-1007", "FRN63-0728", "FRN62-0318", "semence",
-            "la desobeisance pire que la sorcelerie", "sobéissance pire que la sorcellerie", "EF-1983-12-03-KREFELD-RETR-FR003", "Les voies des hommes de Dieu",
+            "la desobeisance pire que la sorcelerie", "sobéissance pire que la sorcellerie", "03/12/1983", "Les voies des hommes de Dieu",
             ["1 th trompete archange", "jean lumiere tenebres"], ["archange", "ténèbres"],
             "jamais vieillir", "parler d'un pays si lointain"),
         ["sw"] = new(
@@ -154,8 +154,19 @@ internal sealed partial class Runner
 
     private void Check(LanguageCase language, string name, Action body)
     {
+        if (options.Only.Length > 0 && !options.Only.Any(prefix => name.StartsWith(prefix, StringComparison.Ordinal)))
+        {
+            return;
+        }
+
         var before = failures.Count;
         Step(language, 0, name, body);
+        if (options.Only.Length > 0)
+        {
+            Log($"after {name}: main window {MainWindowState()}, keyboard on '{ForegroundTitle()}'");
+            Screenshot($"after-{name}");
+        }
+
         acceptanceLines.Add($"{name}\t{(failures.Count == before ? "OK" : "FAIL\t" + failures[^1])}");
     }
 
@@ -186,6 +197,13 @@ internal sealed partial class Runner
             ?? throw new StepFailure("no result to open");
         var watch = System.Diagnostics.Stopwatch.StartNew();
         first.Patterns.SelectionItem.Pattern.Select();
+        // A document found by its words shows the matching paragraphs first: "Open the sermon"
+        // (the button on the result) opens it whole, which is what the arrows walk through.
+        if (first.FindFirstDescendant(cf => cf.ByControlType(ControlType.Button)) is { } open && open.IsEnabled)
+        {
+            open.AsButton().Invoke();
+        }
+
         WaitUntil(() => ItemCount("ParagraphResultsList") > 0, TimeSpan.FromSeconds(15), "the paragraphs did not appear");
         Record(timing, watch.ElapsedMilliseconds);
     }
@@ -239,9 +257,10 @@ internal sealed partial class Runner
         var listId = new[] { "SongSectionsList", "BibleNavigationList", "ParagraphResultsList" }
             .FirstOrDefault(id => TryFind(id) is { IsOffscreen: false } && ItemCount(id) > 0)
             ?? throw new StepFailure("no list on screen to project from");
-        var item = Find(listId).FindAllChildren(cf => cf.ByControlType(ControlType.ListItem))
-            .FirstOrDefault(candidate => candidate.Patterns.SelectionItem.Pattern.IsSelected.Value)
-            ?? Find(listId).FindFirstChild(cf => cf.ByControlType(ControlType.ListItem))!;
+        var items = Find(listId).FindAllChildren(cf => cf.ByControlType(ControlType.ListItem));
+        // Start from the selected item, unless it is the last one (nothing comes after it).
+        var item = items.Take(items.Length - 1).FirstOrDefault(candidate => candidate.Patterns.SelectionItem.Pattern.IsSelected.Value)
+            ?? items[0];
         item.Patterns.SelectionItem.Pattern.Select();
         Thread.Sleep(300);
         Foreground();
@@ -555,6 +574,25 @@ internal sealed partial class Runner
     }
 
     // ---------- reading the screen ----------
+
+    private string MainWindowState()
+    {
+        try
+        {
+            if (window is null)
+            {
+                return "none";
+            }
+
+            var pattern = window.Patterns.Window.PatternOrDefault;
+            var bounds = window.BoundingRectangle;
+            return $"{pattern?.WindowVisualState.ValueOrDefault} at {bounds.Left},{bounds.Top} {bounds.Width}x{bounds.Height} offscreen={window.IsOffscreen}";
+        }
+        catch (Exception ex)
+        {
+            return ex.Message;
+        }
+    }
 
     private AutomationElement? ProjectionWindow()
     {
