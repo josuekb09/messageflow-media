@@ -827,10 +827,23 @@ public partial class MainWindow : Window
 
     private void ParagraphResultsList_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (ParagraphResultsList.SelectedItem is not null)
+        if (ParagraphResultsList.SelectedItem is not { } selected)
         {
-            ParagraphResultsList.ScrollIntoView(ParagraphResultsList.SelectedItem);
+            return;
         }
+
+        // After the pending layout, not now: a ScrollIntoView here forced a full layout of the new
+        // results before the preview and the other bindings changed, which then needed a second
+        // one (about 0.7 s when a search selects its first result).
+        Dispatcher.BeginInvoke(
+            () =>
+            {
+                if (ReferenceEquals(ParagraphResultsList.SelectedItem, selected))
+                {
+                    ParagraphResultsList.ScrollIntoView(selected);
+                }
+            },
+            System.Windows.Threading.DispatcherPriority.Loaded);
     }
 
     private async void FavoritesList_MouseDoubleClick(object sender, MouseButtonEventArgs e)

@@ -321,7 +321,7 @@ public sealed partial class MainViewModel : ObservableObject
     // contents in one notification rather than adding item by item. See SetResults.
     public BulkObservableCollection<SermonResultViewModel> SermonResults { get; } = [];
 
-    public ObservableCollection<ParagraphResultViewModel> ParagraphResults { get; } = [];
+    public BulkObservableCollection<ParagraphResultViewModel> ParagraphResults { get; } = [];
 
     public ObservableCollection<SavedParagraphViewModel> FavoriteParagraphs { get; } = [];
 
@@ -4122,7 +4122,13 @@ public sealed partial class MainViewModel : ObservableObject
             // Every new browse or search starts capped again; "Show all" lasts for one listing.
             showAllBrowseResults = false;
             SetResults(resultViewModels, preferredParagraphId, snapshot.IsFilterOnlyBrowse);
-            App.LogStartupMessage($"Sermon search: {resultViewModels.Count} results, query {queryMilliseconds} ms, listed {stopwatch.ElapsedMilliseconds} ms.");
+            var listedMilliseconds = stopwatch.ElapsedMilliseconds;
+            var resultCount = resultViewModels.Count;
+
+            // "shown" = after the new results are laid out and drawn: what the operator waits for.
+            _ = System.Windows.Application.Current.Dispatcher.BeginInvoke(
+                () => App.LogStartupMessage($"Sermon search: {resultCount} results, query {queryMilliseconds} ms, listed {listedMilliseconds} ms, shown {stopwatch.ElapsedMilliseconds} ms."),
+                System.Windows.Threading.DispatcherPriority.ContextIdle);
 
             if (snapshot.ProjectBestResult)
             {
@@ -4233,6 +4239,7 @@ public sealed partial class MainViewModel : ObservableObject
             return;
         }
 
+        var timing = Stopwatch.StartNew();
         IsSermonReadingMode = false;
         var browseModeChanged = this.isSermonBrowseMode != isSermonBrowseMode;
         this.isSermonBrowseMode = isSermonBrowseMode;
@@ -4280,6 +4287,7 @@ public sealed partial class MainViewModel : ObservableObject
         // SelectedSermon = null back through the two-way binding. Refreshing paragraphs for a null
         // selection would load every paragraph of the whole library one at a time, only to be
         // replaced moments later when the real next selection is applied below.
+        var groupedMs = timing.ElapsedMilliseconds;
         suppressSermonSelectionRefresh = true;
         try
         {
@@ -4289,6 +4297,8 @@ public sealed partial class MainViewModel : ObservableObject
         {
             suppressSermonSelectionRefresh = false;
         }
+
+        var listedMs = timing.ElapsedMilliseconds;
 
         OnPropertyChanged(nameof(IsSermonBrowseCapped));
         OnPropertyChanged(nameof(SermonBrowseCapNotice));
@@ -4301,13 +4311,19 @@ public sealed partial class MainViewModel : ObservableObject
         if (SelectedSermon == nextSermon)
         {
             RefreshParagraphResultsForSelectedSermon(preferredParagraphId);
-            return;
+        }
+        else
+        {
+            SelectedSermon = nextSermon;
+            if (preferredParagraphId is not null)
+            {
+                RefreshParagraphResultsForSelectedSermon(preferredParagraphId);
+            }
         }
 
-        SelectedSermon = nextSermon;
-        if (preferredParagraphId is not null)
+        if (timing.ElapsedMilliseconds > 300)
         {
-            RefreshParagraphResultsForSelectedSermon(preferredParagraphId);
+            App.LogStartupMessage($"Result list slow: {sermons.Count} documents, {ParagraphResults.Count} paragraphs; grouped {groupedMs} ms, list {listedMs - groupedMs} ms, selection {timing.ElapsedMilliseconds - listedMs} ms.");
         }
     }
 
@@ -4396,16 +4412,13 @@ public sealed partial class MainViewModel : ObservableObject
 
     private void RefreshParagraphResultsForSelectedSermon(int? preferredParagraphId = null)
     {
-        ParagraphResults.Clear();
-
         var paragraphs = SelectedSermon is null
             ? allParagraphResults
             : allParagraphResults.Where(paragraph => paragraph.SermonId == SelectedSermon.SermonId);
 
-        foreach (var paragraph in paragraphs.OrderBy(paragraph => paragraph.ParagraphNumber))
-        {
-            ParagraphResults.Add(paragraph);
-        }
+        // One Reset for the whole list: adding the paragraphs one by one made the list run its
+        // selection bookkeeping for each of them (1.2 to 1.7 s for 75 to 189 paragraphs).
+        ParagraphResults.ReplaceAll(paragraphs.OrderBy(paragraph => paragraph.ParagraphNumber));
 
         SelectedParagraph = preferredParagraphId is null
             ? ParagraphResults.FirstOrDefault()
@@ -4417,6 +4430,7 @@ public sealed partial class MainViewModel : ObservableObject
             QueueSermonWithinSearch();
         }
     }
+
 
     private void QueueSermonWithinSearch()
     {
@@ -4612,11 +4626,7 @@ public sealed partial class MainViewModel : ObservableObject
         IReadOnlyList<ParagraphResultViewModel> paragraphs,
         int? preferredParagraphId)
     {
-        ParagraphResults.Clear();
-        foreach (var paragraph in paragraphs.OrderBy(paragraph => paragraph.ParagraphNumber))
-        {
-            ParagraphResults.Add(paragraph);
-        }
+        ParagraphResults.ReplaceAll(paragraphs.OrderBy(paragraph => paragraph.ParagraphNumber));
 
         if (ParagraphResults.Count == 0)
         {

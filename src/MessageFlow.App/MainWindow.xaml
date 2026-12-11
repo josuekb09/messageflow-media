@@ -1725,12 +1725,19 @@
                                    TextWrapping="Wrap" />
                     </Grid>
 
+                    <!-- An open sermon puts all its paragraphs here (up to 911): virtualize, as for
+                         SermonResultsList. With the app-wide CanContentScroll="False" every card was
+                         built, and selecting a search result took about one second. -->
                     <ListBox x:Name="ParagraphResultsList"
                              Grid.Row="1"
                              Margin="10,0,10,10"
                              MinHeight="0"
                              ScrollViewer.VerticalScrollBarVisibility="Visible"
                              ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                             ScrollViewer.CanContentScroll="True"
+                             VirtualizingPanel.IsVirtualizing="True"
+                             VirtualizingPanel.VirtualizationMode="Recycling"
+                             VirtualizingPanel.ScrollUnit="Pixel"
                              ItemsSource="{Binding ParagraphResults}"
                              SelectedItem="{Binding SelectedParagraph}"
                              SelectionChanged="ParagraphResultsList_SelectionChanged">

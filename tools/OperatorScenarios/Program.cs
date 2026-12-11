@@ -222,6 +222,15 @@ internal sealed class Runner : IDisposable
             detail = ex.Message.Replace('\n', ' ').Replace('\r', ' ').Replace(',', ';');
             failures.Add($"{language.Code} run {run} {name}: {detail}");
             Log($"FAIL {language.Code} run {run} {name}: {ex.Message}");
+            Screenshot($"fail-{language.Code}-{run}-{name}");
+            try
+            {
+                CloseUnexpectedWindows();
+            }
+            catch
+            {
+            }
+
             RecoverAfterFailure(language, run);
         }
 
@@ -238,13 +247,25 @@ internal sealed class Runner : IDisposable
         }
 
         DismissModalDialogs();
+        CloseUnexpectedWindows();
 
         var ui = ComboText("UiLanguageBox");
         var content = ComboText("ContentLanguageBox");
         if (ui != expectedUi || content != expectedContent)
         {
             languageChanges++;
-            var message = $"unintended language change: menus '{ui}' (expected '{expectedUi}'), content '{content}' (expected '{expectedContent}')";
+            string focused;
+            try
+            {
+                var element = automation.FocusedElement();
+                focused = $"{element.ControlType}/{element.AutomationId}/{element.Name}";
+            }
+            catch
+            {
+                focused = "?";
+            }
+
+            var message = $"unintended language change: menus '{ui}' (expected '{expectedUi}'), content '{content}' (expected '{expectedContent}'); keyboard on {focused}";
             expectedUi = ui;
             expectedContent = content;
             throw new StepFailure(message);
@@ -317,6 +338,15 @@ internal sealed class Runner : IDisposable
         string[] targets = ["UiLanguageBox", "ContentLanguageBox", "TextSizeBox", "ParagraphResultsList", "ThisSermonChip", "LiveBackgroundBlack"];
         var focusTarget = targets[random.Next(targets.Length)];
         Foreground();
+        foreach (var comboId in new[] { "UiLanguageBox", "ContentLanguageBox", "TextSizeBox" })
+        {
+            if (TryFind(comboId) is { } open && open.Patterns.ExpandCollapse.TryGetPattern(out var expand) &&
+                expand.ExpandCollapseState.Value != FlaUI.Core.Definitions.ExpandCollapseState.Collapsed)
+            {
+                throw new StepFailure($"bench state: {comboId} drop-down was open before the keys");
+            }
+        }
+
         TryFind(focusTarget)?.Focus();
         var sizeBefore = ComboText("TextSizeBox");
         VirtualKeyShort[] keys = [VirtualKeyShort.RIGHT, VirtualKeyShort.DOWN, VirtualKeyShort.NEXT, VirtualKeyShort.SPACE, VirtualKeyShort.LEFT, VirtualKeyShort.PRIOR, VirtualKeyShort.UP];
@@ -635,7 +665,7 @@ internal sealed class Runner : IDisposable
             foreach (var other in app.GetAllTopLevelWindows(automation))
             {
                 var handle = other.Properties.NativeWindowHandle.ValueOrDefault;
-                if (handle == IntPtr.Zero || handle == mainHandle)
+                if (handle == IntPtr.Zero || handle == mainHandle || !IsProjectionWindow(other))
                 {
                     continue;
                 }
@@ -651,6 +681,64 @@ internal sealed class Runner : IDisposable
         catch
         {
             // The window list changes while the app works; next call tries again.
+        }
+    }
+
+    private static bool IsProjectionWindow(AutomationElement candidate)
+    {
+        try
+        {
+            // The projection window's title in the three languages (Projection_Title).
+            var title = candidate.Name ?? string.Empty;
+            return title.Contains("Projection", StringComparison.OrdinalIgnoreCase) ||
+                   title.Contains("Projekta", StringComparison.OrdinalIgnoreCase) ||
+                   title.Contains("Onyesho", StringComparison.OrdinalIgnoreCase);
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    /// <summary>Any window that is neither the operator window nor the projection: report and close it.</summary>
+    private void CloseUnexpectedWindows()
+    {
+        if (app is null || window is null)
+        {
+            return;
+        }
+
+        var mainHandle = window.Properties.NativeWindowHandle.ValueOrDefault;
+        foreach (var other in app.GetAllTopLevelWindows(automation))
+        {
+            if (other.Properties.NativeWindowHandle.ValueOrDefault == mainHandle || IsProjectionWindow(other))
+            {
+                continue;
+            }
+
+            var title = other.Title;
+            modalDialogs++;
+            Log($"unexpected window '{title}'");
+            Screenshot($"window-{modalDialogs}");
+            failures.Add($"unexpected window appeared: {title}");
+            try
+            {
+                other.Close();
+            }
+            catch
+            {
+            }
+        }
+    }
+
+    private void Screenshot(string name)
+    {
+        try
+        {
+            FlaUI.Core.Capturing.Capture.Screen().ToFile(Path.Combine(options.Out, $"{DateTime.Now:HHmmss}-{name}.png"));
+        }
+        catch
+        {
         }
     }
 
@@ -718,19 +806,29 @@ internal sealed class Runner : IDisposable
             return "(missing)";
         }
 
+        // Never expand the drop-down to read it (FlaUI's SelectedItem may expand a WPF combo box):
+        // the Value pattern gives the shown text while the list stays closed.
         try
         {
-            var selected = combo.SelectedItem;
-            if (selected is not null)
+            if (combo.Patterns.Value.TryGetPattern(out var value) && !string.IsNullOrEmpty(value.Value.Value))
             {
-                return selected.Text;
+                return value.Value.Value;
+            }
+
+            if (combo.Patterns.Selection.TryGetPattern(out var selection))
+            {
+                var selected = selection.Selection.Value;
+                if (selected.Length > 0)
+                {
+                    return selected[0].Name;
+                }
             }
         }
         catch
         {
         }
 
-        return combo.Patterns.Value.TryGetPattern(out var value) ? value.Value.Value : combo.Name;
+        return combo.Name;
     }
 
     private void SelectComboItem(string id, string text)

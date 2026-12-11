@@ -63,7 +63,7 @@ public sealed class NoHardCodedStringsTests
         @"Loc\.(?:T|F|Count)\(\s*(?:[^,()""]+,\s*)?""(?<key>[A-Za-z0-9_]+)""|""(?<key>(?:Msg|Box|Cap|Word)_[A-Za-z0-9_]+)""",
         RegexOptions.Compiled);
 
-    private static string Root()
+    internal static string Root()
     {
         for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
         {
