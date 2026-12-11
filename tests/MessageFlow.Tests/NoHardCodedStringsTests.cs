@@ -43,6 +43,7 @@ public sealed class NoHardCodedStringsTests
     {
         "MessageFlow", "OK", "KJV", "LSG", "SWHULB", "A-", "A+", "Menus", "Bible", "Ctrl+F", "Esc",
         "Sermons", "Sermons > {0}", "sermon", "document", "Centre", "Volume", "Logo (L)", "Auto", "Video",
+        "Page {0}",
     };
 
     private static readonly Regex StatusAssignment = new(
@@ -217,6 +218,41 @@ public sealed class NoHardCodedStringsTests
 
         Assert.True(keys.Count > 300, $"only {keys.Count} keys found; the scan is broken");
         Assert.True(problems.Count == 0, $"{problems.Count} untranslated keys:\n" + string.Join('\n', problems));
+    }
+
+    /// <summary>
+    /// 1.0.12 night check: the paragraph and song cards said "Paragraph 12", "Page 3",
+    /// "Author: …", "Source: …" and "Section 2" in English whatever the menu language, because
+    /// the words were in a StringFormat or an interpolated string instead of the tables.
+    /// </summary>
+    [Fact]
+    public void Cards_never_write_english_words_around_numbers_or_names()
+    {
+        var formatWithWords = new Regex(@"StringFormat=['""]?(?<format>[^,}'""]*[A-Za-z]{2}[^,}'""]*)", RegexOptions.Compiled);
+        var problems = new List<string>();
+        foreach (var file in OperatorXaml)
+        {
+            var text = File.ReadAllText(Path.Combine(Root(), file));
+            problems.AddRange(formatWithWords.Matches(text).Select(match => $"{file}: StringFormat={match.Groups["format"].Value}"));
+        }
+
+        var labelInCode = new Regex(@"\$""(Author|Source|Page|Paragraph|Section)\b", RegexOptions.Compiled);
+        foreach (var file in new[] { @"src\MessageFlow.App\ViewModels\ParagraphResultViewModel.cs", @"src\MessageFlow.App\ViewModels\SongSectionViewModel.cs" })
+        {
+            var text = File.ReadAllText(Path.Combine(Root(), file));
+            problems.AddRange(labelInCode.Matches(text).Select(match => $"{file}: {match.Value}"));
+        }
+
+        Assert.True(problems.Count == 0, string.Join('\n', problems));
+        foreach (var key in new[] { "Card_Author", "Card_Source", "Card_Page", "Card_Section", "Sermon_ParagraphLabel" })
+        {
+            Assert.Contains("{0}", UiStringsFrench.Values[key]);
+            Assert.Contains("{0}", UiStringsSwahili.Values[key]);
+        }
+
+        Assert.Equal("Auteur : {0}", UiStringsFrench.Values["Card_Author"]);
+        Assert.Equal("Mwandishi: {0}", UiStringsSwahili.Values["Card_Author"]);
+        Assert.Equal("Ukurasa {0}", UiStringsSwahili.Values["Card_Page"]);
     }
 
     [Fact]

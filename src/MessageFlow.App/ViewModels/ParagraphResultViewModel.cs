@@ -1,4 +1,5 @@
 using MessageFlow.App.Infrastructure;
+using MessageFlow.App.Localization;
 using MessageFlow.Search;
 
 namespace MessageFlow.App.ViewModels;
@@ -82,6 +83,12 @@ public sealed class ParagraphResultViewModel : ObservableObject
 
     public int? PageNumber { get; }
 
+    /// <summary>"Paragraph 12" in the menu language (it was always English before 1.0.12).</summary>
+    public string ParagraphLabel => Loc.F("Sermon_ParagraphLabel", ParagraphNumber);
+
+    /// <summary>"Page 3" in the menu language; empty when the page is not known.</summary>
+    public string PageLabel => PageNumber is { } page ? Loc.F("Card_Page", page) : string.Empty;
+
     public string AuthorDisplayName { get; }
 
     public string SourceDisplayName { get; }
@@ -161,12 +168,12 @@ public sealed class ParagraphResultViewModel : ObservableObject
 
             if (!string.IsNullOrWhiteSpace(AuthorDisplayName))
             {
-                parts.Add($"Author: {AuthorDisplayName}");
+                parts.Add(Loc.F("Card_Author", AuthorDisplayName));
             }
 
             if (!string.IsNullOrWhiteSpace(SourceDisplayName))
             {
-                parts.Add($"Source: {SourceDisplayName}");
+                parts.Add(Loc.F("Card_Source", SourceDisplayName));
             }
 
             return string.Join(" | ", parts);

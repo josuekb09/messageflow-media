@@ -10,6 +10,10 @@ public static class UiStrings1012b
     public static IReadOnlyDictionary<string, string> English { get; } = new Dictionary<string, string>(StringComparer.Ordinal)
     {
         ["Msg_ProjectionDisplaySet"] = "Projection display set to {0}.",
+        ["Card_Author"] = "Author: {0}",
+        ["Card_Source"] = "Source: {0}",
+        ["Card_Page"] = "Page {0}",
+        ["Card_Section"] = "Section {0}",
         ["Msg_SelectedItem"] = "Selected {0}.",
         ["Msg_SelectedParagraph"] = "Selected paragraph {0}.",
         ["Msg_ProjectingParagraph"] = "Projecting paragraph {0}.",
@@ -267,6 +271,10 @@ public static class UiStrings1012b
     public static IReadOnlyDictionary<string, string> French { get; } = new Dictionary<string, string>(StringComparer.Ordinal)
     {
         ["Msg_ProjectionDisplaySet"] = "Écran de projection choisi : {0}.",
+        ["Card_Author"] = "Auteur : {0}",
+        ["Card_Source"] = "Source : {0}",
+        ["Card_Page"] = "Page {0}",
+        ["Card_Section"] = "Partie {0}",
         ["Msg_SelectedItem"] = "Sélectionné : {0}.",
         ["Msg_SelectedParagraph"] = "Paragraphe {0} sélectionné.",
         ["Msg_ProjectingParagraph"] = "Projection du paragraphe {0}.",
@@ -524,6 +532,10 @@ public static class UiStrings1012b
     public static IReadOnlyDictionary<string, string> Swahili { get; } = new Dictionary<string, string>(StringComparer.Ordinal)
     {
         ["Msg_ProjectionDisplaySet"] = "Skrini ya projekta imewekwa: {0}.",
+        ["Card_Author"] = "Mwandishi: {0}",
+        ["Card_Source"] = "Chanzo: {0}",
+        ["Card_Page"] = "Ukurasa {0}",
+        ["Card_Section"] = "Sehemu {0}",
         ["Msg_SelectedItem"] = "Umechagua {0}.",
         ["Msg_SelectedParagraph"] = "Umechagua aya {0}.",
         ["Msg_ProjectingParagraph"] = "Inaonyesha aya {0}.",

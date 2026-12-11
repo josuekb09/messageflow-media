@@ -64,6 +64,7 @@ internal sealed class Options
     public int Seed { get; private set; } = Environment.TickCount;
     public int SoakMinutes { get; private set; }
     public int MinAvailableMb { get; private set; } = 500;
+    public bool Acceptance { get; private set; }
 
     public static Options Parse(string[] args)
     {
@@ -80,6 +81,7 @@ internal sealed class Options
                 case "--seed": options.Seed = int.Parse(value, CultureInfo.InvariantCulture); break;
                 case "--soak-minutes": options.SoakMinutes = int.Parse(value, CultureInfo.InvariantCulture); break;
                 case "--min-ram": options.MinAvailableMb = int.Parse(value, CultureInfo.InvariantCulture); break;
+                case "--acceptance": options.Acceptance = value == "1"; break;
             }
         }
 
@@ -89,7 +91,7 @@ internal sealed class Options
 
 internal sealed class StepFailure(string message) : Exception(message);
 
-internal sealed class Runner : IDisposable
+internal sealed partial class Runner : IDisposable
 {
     private static readonly Dictionary<string, LanguageCase> Cases = new()
     {
@@ -142,6 +144,12 @@ internal sealed class Runner : IDisposable
         {
             var language = Cases[code];
             PrepareLanguage(language);
+            if (options.Acceptance)
+            {
+                RunAcceptance(language);
+                continue;
+            }
+
             if (options.SoakMinutes > 0)
             {
                 Soak(language, TimeSpan.FromMinutes(options.SoakMinutes));
@@ -221,7 +229,7 @@ internal sealed class Runner : IDisposable
             result = "FAIL";
             detail = ex.Message.Replace('\n', ' ').Replace('\r', ' ').Replace(',', ';');
             failures.Add($"{language.Code} run {run} {name}: {detail}");
-            Log($"FAIL {language.Code} run {run} {name}: {ex.Message}");
+            Log($"FAIL {language.Code} run {run} {name}: {ex.Message} [window with the keyboard: '{ForegroundTitle()}']");
             Screenshot($"fail-{language.Code}-{run}-{name}");
             try
             {
@@ -408,11 +416,8 @@ internal sealed class Runner : IDisposable
         // as the operator would. It is the first choice of the free page workspace.
         if (TryFind("FreePageTextBox") is null)
         {
-            Foreground();
-            Find("FreePageWorkspace")
-                .FindFirstDescendant(cf => cf.ByControlType(FlaUI.Core.Definitions.ControlType.RadioButton))
-                ?.Click();
-            Thread.Sleep(200);
+            Find("FreePageKindText").Patterns.SelectionItem.Pattern.Select();
+            WaitUntil(() => TryFind("FreePageTextBox") is not null, TimeSpan.FromSeconds(5), "the Text choice did not show the text box");
         }
 
         var text = Find("FreePageTextBox");
@@ -609,9 +614,18 @@ internal sealed class Runner : IDisposable
                 return;
             }
 
+            // No Esc here: in the operator window Esc closes the live projection when nothing
+            // else uses it, and that would turn the next step into a false "projection lost".
             DismissModalDialogs();
             Foreground();
-            Keyboard.Type(VirtualKeyShort.ESCAPE);
+            foreach (var comboId in new[] { "UiLanguageBox", "ContentLanguageBox", "TextSizeBox" })
+            {
+                if (TryFind(comboId) is { } combo && combo.Patterns.ExpandCollapse.TryGetPattern(out var expand) &&
+                    expand.ExpandCollapseState.Value != FlaUI.Core.Definitions.ExpandCollapseState.Collapsed)
+                {
+                    expand.Collapse();
+                }
+            }
         }
         catch (Exception ex)
         {
@@ -683,19 +697,16 @@ internal sealed class Runner : IDisposable
 
             window.SetForeground();
             Thread.Sleep(60 + attempt * 40);
-            if (ForegroundProcessId() == app.ProcessId)
+            // Compare the window, not the process: the projection window belongs to the app too,
+            // and on one screen it takes the keyboard after each projection (Ctrl+1 is lost there,
+            // Esc closes it).
+            if (NativeMethods.GetForegroundWindow() == window.Properties.NativeWindowHandle.ValueOrDefault)
             {
                 return;
             }
         }
 
         throw new StepFailure($"focus: another program kept the foreground ({ForegroundTitle()})");
-    }
-
-    private static int ForegroundProcessId()
-    {
-        NativeMethods.GetWindowThreadProcessId(NativeMethods.GetForegroundWindow(), out var pid);
-        return (int)pid;
     }
 
     private static string ForegroundTitle()
@@ -792,6 +803,14 @@ internal sealed class Runner : IDisposable
         foreach (var other in app.GetAllTopLevelWindows(automation))
         {
             if (other.Properties.NativeWindowHandle.ValueOrDefault == mainHandle || IsProjectionWindow(other))
+            {
+                continue;
+            }
+
+            // Tool tips and drop-down popups are top-level windows without a title: not dialogs.
+            var className = other.Properties.ClassName.ValueOrDefault ?? "";
+            if (other.Properties.ControlType.ValueOrDefault == FlaUI.Core.Definitions.ControlType.ToolTip ||
+                (string.IsNullOrEmpty(other.Name) && className.Contains("Popup", StringComparison.OrdinalIgnoreCase)))
             {
                 continue;
             }
@@ -1100,7 +1119,7 @@ internal sealed class Runner : IDisposable
                 Samples = memory.Count
             }
         };
-        var name = options.SoakMinutes > 0 ? $"summary-soak-{string.Join('-', options.Languages)}.json" : $"summary-{string.Join('-', options.Languages)}.json";
+        var name = options.Acceptance ? $"summary-acceptance-{string.Join('-', options.Languages)}.json" : options.SoakMinutes > 0 ? $"summary-soak-{string.Join('-', options.Languages)}.json" : $"summary-{string.Join('-', options.Languages)}.json";
         File.WriteAllText(Path.Combine(options.Out, name), JsonSerializer.Serialize(summary, new JsonSerializerOptions { WriteIndented = true }));
         File.WriteAllLines(Path.Combine(options.Out, name.Replace(".json", "-memory.csv")), memory.Select(sample => $"{sample.When:HH:mm:ss},{sample.PrivateMb},{sample.WorkingMb}"));
         Log($"=== summary: crashes={crashes} languageChanges={languageChanges} lostProjections={lostProjections} modal={modalDialogs} logErrors={logErrorsSeen} failures={failures.Count}");
@@ -1135,9 +1154,6 @@ internal static class NativeMethods
 {
     [System.Runtime.InteropServices.DllImport("user32.dll")]
     public static extern IntPtr GetForegroundWindow();
-
-    [System.Runtime.InteropServices.DllImport("user32.dll")]
-    public static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
 
     [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
     public static extern int GetWindowText(IntPtr hWnd, StringBuilder text, int count);

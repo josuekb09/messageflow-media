@@ -75,6 +75,7 @@ paragraphes qui contiennent vos mots.
 - Onglet « Page libre » (**Ctrl+6**) : choisissez « Texte », « Image » ou « Vidéo », puis « Projeter ».
 - Le texte est projeté exactement comme vous l'avez tapé.
 - Vous pouvez glisser un fichier dans la page, ou le copier dans l'Explorateur puis faire **Ctrl+V**.
+  Cliquez d'abord en dehors de la zone de texte : quand vous êtes en train d'écrire, **Ctrl+V** colle du texte.
 - Vidéo : utilisez un fichier **MP4 (H.264)**. Si Windows ne peut pas lire une vidéo, un message le dit ;
   si cela arrive pendant la projection, le projecteur revient tout seul au contenu précédent
   (jamais d'écran vide).
