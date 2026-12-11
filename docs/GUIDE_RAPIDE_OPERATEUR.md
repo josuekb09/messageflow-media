@@ -8,7 +8,7 @@ Une page pour le culte. Les mots entre « » sont ceux de l'écran.
 - **Fond** (panneau de droite) : « Noir », « Blanc » ou « Thème… ». Un clic suffit ; le choix est gardé pour la prochaine fois. Le texte garde sa taille.
 
 ## Trouver une prédication (Frère Branham ou Frère Frank)
-- Onglet « Sermons » (**Ctrl+1**). Tapez ce dont vous vous souvenez, puis Entrée :
+- Onglet « Prédications » (**Ctrl+1**). Tapez ce dont vous vous souvenez, puis Entrée :
   - un bout du titre, même avec une faute ou sans accent : `septieme sceau`, `jezabel religon`, `muhri wa sita` ;
   - une date : `28/11/1965`, `28 novembre 1965`, `1965-11-28` ;
   - un code : `65-1128M`, `FRN63-0324E` ;

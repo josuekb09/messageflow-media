@@ -40,4 +40,16 @@ public class Localization1012Tests
             Assert.Equal(UiStrings1012.Swahili[key], UiStringsSwahili.Values[key]);
         }
     }
+
+    [Fact]
+    public void French_interface_says_predications_not_sermons()
+    {
+        Assert.Equal("Prédications", UiStringsFrench.Values["Nav_Sermons"]);
+        Assert.Equal("Sermons", UiStringsEnglish.Values["Nav_Sermons"]);
+        var leftovers = UiStringsFrench.Values
+            .Where(pair => Regex.IsMatch(pair.Value, @"\bsermons?\b", RegexOptions.IgnoreCase))
+            .Select(pair => pair.Key)
+            .ToList();
+        Assert.Empty(leftovers);
+    }
 }
