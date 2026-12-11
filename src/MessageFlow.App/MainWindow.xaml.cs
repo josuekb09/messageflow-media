@@ -44,6 +44,30 @@ public partial class MainWindow : Window
         viewModel.BibleScrollRequested += ViewModel_BibleScrollRequested;
         InitializeFreePage();
         SystemEvents.DisplaySettingsChanged += SystemEvents_DisplaySettingsChanged;
+
+        // 1.0.12 night check: when no control has the keyboard (Esc out of a text box clears it,
+        // and a tab change hides the focused control), WPF gives the keys to nobody, so Ctrl+1..6,
+        // B, L and the arrows did nothing until the operator clicked. Keep the keyboard in the
+        // content instead.
+        AddHandler(Keyboard.LostKeyboardFocusEvent, new KeyboardFocusChangedEventHandler(MainWindow_LostKeyboardFocus), handledEventsToo: true);
+        Activated += (_, _) => KeepKeyboardInWindow();
+    }
+
+    private void MainWindow_LostKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
+    {
+        if (e.NewFocus is null)
+        {
+            Dispatcher.BeginInvoke(DispatcherPriority.Input, KeepKeyboardInWindow);
+        }
+    }
+
+    /// <summary>Gives the keyboard back to the content when the active window has no focused control.</summary>
+    internal void KeepKeyboardInWindow()
+    {
+        if (IsLoaded && IsEnabled && IsActive && Keyboard.FocusedElement is null)
+        {
+            ReturnFocusToContent();
+        }
     }
 
     protected override void OnClosed(EventArgs e)
@@ -631,6 +655,7 @@ public partial class MainWindow : Window
 
         if (viewModel.PreviousParagraphCommand.CanExecute(null))
         {
+            viewModel.PreviousScreen.Mark(DateTime.UtcNow);
             viewModel.PreviousParagraphCommand.Execute(null);
             return true;
         }

@@ -349,6 +349,9 @@ public sealed partial class MainViewModel : ObservableObject
 
     public RelayCommand PreviousParagraphCommand { get; }
 
+    /// <summary>Set by the keyboard "previous" so the projector opens that content on its last screen.</summary>
+    public PreviousScreenRequest PreviousScreen { get; } = new();
+
     public RelayCommand NextParagraphCommand { get; }
 
     public RelayCommand CopyCommand { get; }

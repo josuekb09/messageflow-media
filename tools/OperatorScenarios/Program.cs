@@ -671,7 +671,10 @@ internal sealed partial class Runner : IDisposable
             "1" => VirtualKeyShort.KEY_1,
             "2" => VirtualKeyShort.KEY_2,
             "3" => VirtualKeyShort.KEY_3,
-            _ => VirtualKeyShort.KEY_6
+            "4" => VirtualKeyShort.KEY_4,
+            "5" => VirtualKeyShort.KEY_5,
+            "6" => VirtualKeyShort.KEY_6,
+            _ => throw new ArgumentOutOfRangeException(nameof(digit))
         });
         Thread.Sleep(150);
     }

@@ -6,6 +6,7 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
 using MessageFlow.App.FreePages;
+using MessageFlow.App.Infrastructure;
 using MessageFlow.App.ProjectionThemes;
 using MessageFlow.App.Services;
 using MessageFlow.App.ViewModels;
@@ -26,6 +27,7 @@ public partial class ProjectWindow : Window
     private bool isFullscreen;
     private bool updateQueued;
     private int pendingFirstWord = -1;
+    private bool startOnLastPage;
     private int currentPageIndex;
     private double restoreLeft;
     private double restoreTop;
@@ -308,6 +310,7 @@ public partial class ProjectWindow : Window
             }
             else if (viewModel.PreviousParagraphCommand.CanExecute(null))
             {
+                viewModel.PreviousScreen.Mark(DateTime.UtcNow);
                 viewModel.PreviousParagraphCommand.Execute(null);
             }
 
@@ -362,7 +365,10 @@ public partial class ProjectWindow : Window
 
         if (e.PropertyName == nameof(MainViewModel.ActiveProjectionContent))
         {
+            // Back from the first screen of a paragraph: open the previous one on its last screen
+            // (the layout below clamps the index to the real number of screens).
             currentPageIndex = 0;
+            startOnLastPage = viewModel.PreviousScreen.Consume(DateTime.UtcNow);
             QueueProjectionUpdate();
             return;
         }
@@ -493,6 +499,12 @@ public partial class ProjectWindow : Window
         {
             currentPageIndex = PageContainingWord(pendingFirstWord);
             pendingFirstWord = -1;
+        }
+
+        if (startOnLastPage)
+        {
+            currentPageIndex = PreviousScreenRequest.StartPage(fromPrevious: true, projectionPages.Count);
+            startOnLastPage = false;
         }
 
         currentPageIndex = Math.Clamp(currentPageIndex, 0, projectionPages.Count - 1);
