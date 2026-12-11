@@ -1,4 +1,4 @@
-using System.Collections.Specialized;
+﻿using System.Collections.Specialized;
 using System.Diagnostics;
 using System.Globalization;
 using System.Text;
@@ -403,21 +403,43 @@ internal sealed class Runner : IDisposable
     private void FreePage(LanguageCase language, int run)
     {
         SelectTab("6");
+
+        // The editor keeps the last kind (a video after the previous run): choose Text first,
+        // as the operator would. It is the first choice of the free page workspace.
+        if (TryFind("FreePageTextBox") is null)
+        {
+            Foreground();
+            Find("FreePageWorkspace")
+                .FindFirstDescendant(cf => cf.ByControlType(FlaUI.Core.Definitions.ControlType.RadioButton))
+                ?.Click();
+            Thread.Sleep(200);
+        }
+
         var text = Find("FreePageTextBox");
         text.Focus();
+        Foreground();
         Keyboard.TypeSimultaneously(VirtualKeyShort.CONTROL, VirtualKeyShort.KEY_A);
         Keyboard.Type($"Test {language.Code} {run}: « Dieu est amour » — l’éternel");
+        var mark = AppLogLength();
         Invoke("ProjectFreePageButton");
         projectionExpected = true;
-        Thread.Sleep(400);
+        WaitForAppLog(mark, "Free page projected: Text", "the text page was not projected");
 
+        // Ctrl+V pastes a file only when no text box has the keyboard (in a text box it pastes text).
+        mark = AppLogLength();
         PasteFile(@"E:\Cache\mf\media\picture.png");
         Invoke("ProjectFreePageButton");
-        Thread.Sleep(400);
+        WaitForAppLog(mark, "Free page projected: Image", "the pasted picture was not projected");
 
+        mark = AppLogLength();
         PasteFile(@"E:\Cache\mf\media\h264.mp4");
         Invoke("ProjectFreePageButton");
+        WaitForAppLog(mark, "Free page projected: Video", "the pasted H.264 video was not projected");
         Thread.Sleep(1500);
+        if (AppLogSince(mark).Contains("could not be played", StringComparison.Ordinal))
+        {
+            throw new StepFailure("the H.264 video could not be played");
+        }
 
         // A video Windows cannot play must give a message, never close or blank the window.
         PasteFile(random.Next(2) == 0 ? @"E:\Cache\mf\media\broken.mp4" : @"E:\Cache\mf\media\hevc.mp4");
@@ -643,9 +665,67 @@ internal sealed class Runner : IDisposable
     private void Foreground()
     {
         MoveProjectionToSecondScreen();
-        window?.SetForeground();
-        Thread.Sleep(60);
+        if (window is null || app is null)
+        {
+            return;
+        }
+
+        // Another program (an editor, a notification) can take the foreground; keys typed then
+        // would go to it. Bring the operator window back and check it really has the keyboard.
+        for (var attempt = 0; attempt < 10; attempt++)
+        {
+            if (attempt > 0)
+            {
+                // A lone Alt press lets SetForegroundWindow succeed when Windows refuses it.
+                Keyboard.Press(VirtualKeyShort.ALT);
+                Keyboard.Release(VirtualKeyShort.ALT);
+            }
+
+            window.SetForeground();
+            Thread.Sleep(60 + attempt * 40);
+            if (ForegroundProcessId() == app.ProcessId)
+            {
+                return;
+            }
+        }
+
+        throw new StepFailure($"focus: another program kept the foreground ({ForegroundTitle()})");
     }
+
+    private static int ForegroundProcessId()
+    {
+        NativeMethods.GetWindowThreadProcessId(NativeMethods.GetForegroundWindow(), out var pid);
+        return (int)pid;
+    }
+
+    private static string ForegroundTitle()
+    {
+        var text = new StringBuilder(256);
+        NativeMethods.GetWindowText(NativeMethods.GetForegroundWindow(), text, text.Capacity);
+        return text.ToString();
+    }
+
+    /// <summary>Waits for a line the app writes in its log after this point.</summary>
+    private void WaitForAppLog(long from, string contains, string failure)
+    {
+        WaitUntil(() =>
+        {
+            using var stream = new FileStream(AppLog, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            stream.Seek(from, SeekOrigin.Begin);
+            using var reader = new StreamReader(stream);
+            return reader.ReadToEnd().Contains(contains, StringComparison.Ordinal);
+        }, TimeSpan.FromSeconds(8), failure);
+    }
+
+    private string AppLogSince(long from)
+    {
+        using var stream = new FileStream(AppLog, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        stream.Seek(from, SeekOrigin.Begin);
+        using var reader = new StreamReader(stream);
+        return reader.ReadToEnd();
+    }
+
+    private long AppLogLength() => File.Exists(AppLog) ? new FileInfo(AppLog).Length : 0;
 
     /// <summary>
     /// The test PC has one 1280x720 screen, so the projection (topmost) would cover the operator
@@ -858,8 +938,10 @@ internal sealed class Runner : IDisposable
         }
     }
 
-    private static void PasteFile(string path)
+    private void PasteFile(string path)
     {
+        Foreground();
+        Find("LibraryTabs").Focus();
         var thread = new Thread(() =>
         {
             var files = new StringCollection { path };
@@ -1051,6 +1133,15 @@ internal sealed class Runner : IDisposable
 
 internal static class NativeMethods
 {
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    public static extern IntPtr GetForegroundWindow();
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    public static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
+
+    [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+    public static extern int GetWindowText(IntPtr hWnd, StringBuilder text, int count);
+
     [System.Runtime.InteropServices.DllImport("user32.dll", SetLastError = true)]
     [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]
     public static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int x, int y, int cx, int cy, uint flags);
