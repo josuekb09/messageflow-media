@@ -527,5 +527,5 @@ public static class UiStringsFrench
         // ---- Tooltips for every operator control ----
         ["Tip_YearFilter"] = "Afficher uniquement les prédications de l'année choisie",
         ["Tip_BibleTranslation"] = "Choisir la traduction de la Bible à rechercher et à projeter"
-    }, UiStrings1012.French);
+    }, UiStrings1012.French.Concat(UiStrings1012b.French).ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal));
 }

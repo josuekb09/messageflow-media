@@ -640,11 +640,19 @@ public sealed partial class MainViewModel
     }
 
     /// <summary>The preview or projector could not play the video: say so, never crash.</summary>
-    public void ReportFreePageVideoFailed(string detail)
+    public void ReportFreePageVideoFailed(string detail, bool live = false)
     {
         freePageMediaFailed = true;
         FreePageMessage = Loc.T("FreePage_VideoFailed");
-        App.LogStartupMessage($"Free page video could not be played: {detail}");
+        App.LogStartupMessage($"Free page video could not be played{(live ? " on the projector" : string.Empty)}: {detail}");
+        if (live && liveFreePage is not null)
+        {
+            // Never leave the congregation in front of an empty screen: the projector goes back
+            // to what it showed before the video.
+            EndFreePageProjectionForLibraryContent();
+            StatusText = Loc.T("FreePage_VideoFailedLive");
+        }
+
         OnPropertyChanged(nameof(CanProjectFreePage));
         ProjectFreePageCommand.RaiseCanExecuteChanged();
         SaveFreePageCommand.RaiseCanExecuteChanged();

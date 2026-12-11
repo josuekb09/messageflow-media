@@ -17,8 +17,8 @@ namespace MessageFlow.App;
 
 public partial class ProjectWindow : Window
 {
-    private const string ProjectionTestTitle = "MessageFlow Projection Test";
-    private const string ProjectionTestText = "If you can see this on the TV, projection is ready.";
+    private static string ProjectionTestTitle => Localization.Loc.T("Msg_ProjectionTestTitle");
+    private static string ProjectionTestText => Localization.Loc.T("Msg_ProjectionTestText");
 
     private readonly MainViewModel viewModel;
     private readonly bool isTestProjection;
@@ -57,7 +57,7 @@ public partial class ProjectWindow : Window
         viewModel.PreviousProjectionPageRequested += ShowPreviousProjectionPage;
         viewModel.NextProjectionPageRequested += ShowNextProjectionPage;
         LiveFreeStage.IsLive = !isTestProjection;
-        LiveFreeStage.VideoFailed += (_, detail) => viewModel.ReportFreePageVideoFailed(detail);
+        LiveFreeStage.VideoFailed += (_, detail) => viewModel.ReportFreePageVideoFailed(detail, live: !isTestProjection);
         if (!isTestProjection)
         {
             ProjectionThemeService.Instance.Changed += ThemeService_Changed;

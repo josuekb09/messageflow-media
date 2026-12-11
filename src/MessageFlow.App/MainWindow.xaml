@@ -268,7 +268,8 @@
                      binds the same SelectedSourceFilter and SelectedYear state. Two controls for
                      one filter left the operator unsure which one was in effect. -->
 
-                <ComboBox Grid.Column="5"
+                <ComboBox x:Name="TextSizeBox"
+                          Grid.Column="5"
                           Style="{StaticResource TopToolbarComboBoxStyle}"
                           Margin="0,0,8,6"
                           ItemsSource="{Binding ProjectionFontSizes}"
@@ -310,7 +311,13 @@
                         FontSize="14"
                         ToolTip="{loc:Tr Toolbar_IncreaseTextTooltip}" />
 
-                <ComboBox Style="{StaticResource TopToolbarComboBoxStyle}"
+                <!-- 1.0.12: menus and library each have their own language, saved apart. -->
+                <TextBlock Text="{loc:Tr Lang_InterfaceLabel}"
+                           VerticalAlignment="Center"
+                           Margin="0,0,6,6"
+                           Foreground="{DynamicResource SecondaryTextBrush}" />
+                <ComboBox x:Name="UiLanguageBox"
+                          Style="{StaticResource TopToolbarComboBoxStyle}"
                           Margin="0,0,10,6"
                           ItemsSource="{Binding AvailableUiLanguages}"
                           SelectedItem="{Binding SelectedUiLanguage}"
@@ -318,6 +325,22 @@
                           MinWidth="118"
                           MaxWidth="148"
                           ToolTip="{loc:Tr Lang_SelectorTooltip}"
+                          AutomationProperties.AutomationId="UiLanguageBox"
+                          VerticalContentAlignment="Center" />
+                <TextBlock Text="{loc:Tr Lang_ContentLabel}"
+                           VerticalAlignment="Center"
+                           Margin="0,0,6,6"
+                           Foreground="{DynamicResource SecondaryTextBrush}" />
+                <ComboBox x:Name="ContentLanguageBox"
+                          Style="{StaticResource TopToolbarComboBoxStyle}"
+                          Margin="0,0,10,6"
+                          ItemsSource="{Binding AvailableUiLanguages}"
+                          SelectedItem="{Binding SelectedContentLanguage}"
+                          DisplayMemberPath="NativeName"
+                          MinWidth="118"
+                          MaxWidth="148"
+                          ToolTip="{loc:Tr Lang_ContentTooltip}"
+                          AutomationProperties.AutomationId="ContentLanguageBox"
                           VerticalContentAlignment="Center" />
 
                 <CheckBox Content="{loc:Tr Theme_Light}"
@@ -567,6 +590,23 @@
                                         </UniformGrid>
                                     </Border>
 
+                                    <!-- 1.0.12: search inside the open sermon (also Ctrl+F) and all languages. -->
+                                    <WrapPanel Margin="0,0,0,8">
+                                        <RadioButton x:Name="ThisSermonChip"
+                                                     Style="{StaticResource ScopeChipStyle}"
+                                                     GroupName="ThisSermonScope"
+                                                     Content="{loc:Tr Scope_ThisSermon}"
+                                                     ToolTip="{loc:Tr Tip_ThisSermon}"
+                                                     IsChecked="{Binding IsThisSermonScope, Mode=OneWay}"
+                                                     Click="ThisSermonChip_Click" />
+                                        <CheckBox x:Name="AllLanguagesBox"
+                                                  Content="{loc:Tr Search_AllLanguages}"
+                                                  ToolTip="{loc:Tr Tip_AllLanguages}"
+                                                  IsChecked="{Binding SearchAllLanguages}"
+                                                  VerticalAlignment="Center"
+                                                  Margin="8,0,0,0" />
+                                    </WrapPanel>
+
                                     <!-- Quick Year Filter & Search Hint -->
                                     <DockPanel LastChildFill="True" Margin="0,0,0,6">
                                         <TextBlock Text="{loc:Tr Filter_YearLabel}"
@@ -617,7 +657,7 @@
                                      them exceeds 200 items. ScrollUnit="Pixel" keeps the smooth
                                      per-pixel scrolling (and GentleScroll's pixel wheel step)
                                      that CanContentScroll="False" was providing. -->
-                                <ListBox Grid.Row="1"
+                                <ListBox x:Name="SermonResultsList" Grid.Row="1"
                                          MinHeight="0"
                                          ScrollViewer.VerticalScrollBarVisibility="Visible"
                                          ScrollViewer.HorizontalScrollBarVisibility="Disabled"
@@ -1097,7 +1137,7 @@
                                 </StackPanel>
 
                                 <Grid Grid.Row="1">
-                                    <ListBox MinHeight="0"
+                                    <ListBox x:Name="SongResultsList" MinHeight="0"
                                              Margin="0,12,0,12"
                                              ScrollViewer.VerticalScrollBarVisibility="Visible"
                                              ScrollViewer.HorizontalScrollBarVisibility="Disabled"
@@ -1777,7 +1817,7 @@
                         </ListBox.ItemTemplate>
                     </ListBox>
 
-                    <ListBox Grid.Row="1"
+                    <ListBox x:Name="SongSectionsList" Grid.Row="1"
                              Margin="10,0,10,10"
                              MinHeight="0"
                              ScrollViewer.VerticalScrollBarVisibility="Visible"
@@ -2158,6 +2198,41 @@
                                        TextAlignment="Center"
                                        TextWrapping="Wrap" />
                         </Button>
+
+                        <!-- 1.0.12: projection background in one click, remembered between sessions. -->
+                        <TextBlock Text="{loc:Tr Live_Background}"
+                                   Margin="2,10,2,4"
+                                   Foreground="{DynamicResource MutedTextBrush}"
+                                   FontSize="13"
+                                   FontWeight="SemiBold" />
+                        <WrapPanel x:Name="LiveBackgroundChips">
+                            <RadioButton x:Name="LiveBackgroundBlack"
+                                         Style="{StaticResource ScopeChipStyle}"
+                                         GroupName="LiveBackground"
+                                         Content="{loc:Tr Live_BgBlack}"
+                                         ToolTip="{loc:Tr Tip_BgBlack}"
+                                         IsChecked="{Binding IsLiveBackgroundBlack, Mode=OneWay}"
+                                         Command="{Binding SetLiveBackgroundBlackCommand}" />
+                            <RadioButton x:Name="LiveBackgroundWhite"
+                                         Style="{StaticResource ScopeChipStyle}"
+                                         GroupName="LiveBackground"
+                                         Content="{loc:Tr Live_BgWhite}"
+                                         ToolTip="{loc:Tr Tip_BgWhite}"
+                                         IsChecked="{Binding IsLiveBackgroundWhite, Mode=OneWay}"
+                                         Command="{Binding SetLiveBackgroundWhiteCommand}" />
+                            <RadioButton x:Name="LiveBackgroundTheme"
+                                         Style="{StaticResource ScopeChipStyle}"
+                                         GroupName="LiveBackground"
+                                         Content="{loc:Tr Live_BgTheme}"
+                                         ToolTip="{loc:Tr Tip_BgTheme}"
+                                         IsChecked="{Binding IsLiveBackgroundTheme, Mode=OneWay}"
+                                         Click="LiveBackgroundTheme_Click" />
+                        </WrapPanel>
+                        <TextBlock Text="{Binding LiveBackgroundText}"
+                                   Margin="2,4,2,0"
+                                   Foreground="{DynamicResource MutedTextBrush}"
+                                   FontSize="12"
+                                   TextWrapping="Wrap" />
                     </StackPanel>
                 </Grid>
             </Border>
@@ -2417,7 +2492,8 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
 
-                <TextBlock Grid.Column="0"
+                <TextBlock x:Name="StatusBarText"
+                           Grid.Column="0"
                            Text="{Binding StatusText}"
                            Foreground="{DynamicResource SecondaryTextBrush}"
                            FontSize="13"

@@ -1,0 +1,875 @@
+using System.Collections.Specialized;
+using System.Diagnostics;
+using System.Globalization;
+using System.Text;
+using System.Text.Json;
+using FlaUI.Core;
+using FlaUI.Core.AutomationElements;
+using FlaUI.Core.Input;
+using FlaUI.Core.WindowsAPI;
+using FlaUI.UIA3;
+using Application = FlaUI.Core.Application;
+
+namespace OperatorScenarios;
+
+/// <summary>
+/// Plays real operator scenarios on the real MessageFlow window (UI Automation, keyboard and
+/// mouse), in random order and timing, and checks after every step: the app is alive, no
+/// language changed unless the operator chose it, the projection is still open, memory is stable.
+///
+///   OperatorScenarios --app E:\Cache\mf\uiapp\MessageFlow.App.exe --langs fr,en,sw --runs 100
+///   OperatorScenarios --app ... --soak-minutes 60 --langs fr
+///
+/// The app must run on a COPY of the library (database\messageflow.db next to the exe).
+/// Results: summary.json, steps.csv and run.log in --out.
+/// </summary>
+internal static class Program
+{
+    private static int Main(string[] args)
+    {
+        var options = Options.Parse(args);
+        Directory.CreateDirectory(options.Out);
+        var runner = new Runner(options);
+        try
+        {
+            return runner.Run();
+        }
+        finally
+        {
+            runner.Dispose();
+        }
+    }
+}
+
+internal sealed record LanguageCase(
+    string Code,
+    string NativeName,
+    string SermonQuery,
+    string? FrankQuery,
+    string BiblePhrase,
+    string SongQuery,
+    string LongestSermonCode);
+
+internal sealed class Options
+{
+    public string App { get; private set; } = @"E:\Cache\mf\uiapp\MessageFlow.App.exe";
+    public string Out { get; private set; } = @"E:\Cache\mf\ui";
+    public string[] Languages { get; private set; } = ["fr", "en", "sw"];
+    public int Runs { get; private set; } = 100;
+    public int Seed { get; private set; } = Environment.TickCount;
+    public int SoakMinutes { get; private set; }
+    public int MinAvailableMb { get; private set; } = 500;
+
+    public static Options Parse(string[] args)
+    {
+        var options = new Options();
+        for (var i = 0; i < args.Length - 1; i += 2)
+        {
+            var value = args[i + 1];
+            switch (args[i])
+            {
+                case "--app": options.App = value; break;
+                case "--out": options.Out = value; break;
+                case "--langs": options.Languages = value.Split(',', StringSplitOptions.RemoveEmptyEntries); break;
+                case "--runs": options.Runs = int.Parse(value, CultureInfo.InvariantCulture); break;
+                case "--seed": options.Seed = int.Parse(value, CultureInfo.InvariantCulture); break;
+                case "--soak-minutes": options.SoakMinutes = int.Parse(value, CultureInfo.InvariantCulture); break;
+                case "--min-ram": options.MinAvailableMb = int.Parse(value, CultureInfo.InvariantCulture); break;
+            }
+        }
+
+        return options;
+    }
+}
+
+internal sealed class StepFailure(string message) : Exception(message);
+
+internal sealed class Runner : IDisposable
+{
+    private static readonly Dictionary<string, LanguageCase> Cases = new()
+    {
+        ["en"] = new("en", "English", "seventh seal", "true love of God", "light shineth in darkness", "I remember Calvary", "EF-REVELATION-BOOK-7-SEALS"),
+        ["fr"] = new("fr", "Français", "le septieme sceau", "ouverture des sept sceaux", "la lumière luit dans les ténèbres", "jamais vieillir", "FRN62-0318"),
+        ["sw"] = new("sw", "Kiswahili", "muhuri wa saba", null, "nuru yang'aa gizani", "Yesu rafiki", "SWA62-0318"),
+    };
+
+    private readonly Options options;
+    private readonly Random random;
+    private readonly UIA3Automation automation = new();
+    private readonly StreamWriter log;
+    private readonly StreamWriter steps;
+    private readonly Dictionary<string, List<long>> timings = [];
+    private readonly List<string> failures = [];
+    private readonly List<(DateTime When, long PrivateMb, long WorkingMb)> memory = [];
+    private Application? app;
+    private Window? window;
+    private string expectedUi = "";
+    private string expectedContent = "";
+    private bool projectionExpected;
+    private int crashes;
+    private int languageChanges;
+    private int lostProjections;
+    private int modalDialogs;
+    private int logErrorsSeen;
+    private long logOffset;
+
+    public Runner(Options options)
+    {
+        this.options = options;
+        random = new Random(options.Seed);
+        log = new StreamWriter(Path.Combine(options.Out, "run.log"), append: true, Encoding.UTF8) { AutoFlush = true };
+        steps = new StreamWriter(Path.Combine(options.Out, "steps.csv"), append: true, Encoding.UTF8) { AutoFlush = true };
+        if (new FileInfo(Path.Combine(options.Out, "steps.csv")).Length == 0)
+        {
+            steps.WriteLine("time,language,run,step,ms,result,detail");
+        }
+    }
+
+    private string AppDirectory => Path.GetDirectoryName(options.App)!;
+
+    private string AppLog => Path.Combine(AppDirectory, "logs", "app-startup.log");
+
+    public int Run()
+    {
+        Log($"=== start seed={options.Seed} langs={string.Join(',', options.Languages)} runs={options.Runs} soak={options.SoakMinutes} min");
+        logOffset = File.Exists(AppLog) ? new FileInfo(AppLog).Length : 0;
+        foreach (var code in options.Languages)
+        {
+            var language = Cases[code];
+            PrepareLanguage(language);
+            if (options.SoakMinutes > 0)
+            {
+                Soak(language, TimeSpan.FromMinutes(options.SoakMinutes));
+                continue;
+            }
+
+            for (var run = 1; run <= options.Runs; run++)
+            {
+                if (!EnoughMemory())
+                {
+                    Log("STOP: available memory under the limit.");
+                    WriteSummary(stoppedForMemory: true);
+                    return 3;
+                }
+
+                PlayRun(language, run);
+            }
+        }
+
+        CloseApp();
+        WriteSummary(stoppedForMemory: false);
+        return failures.Count == 0 ? 0 : 1;
+    }
+
+    // ---------- scenario ----------
+
+    private void PlayRun(LanguageCase language, int run)
+    {
+        EnsureRunning(language, run);
+        var plan = new List<(string Name, Action Body)>
+        {
+            ("search-branham", () => SearchSermon(language.SermonQuery, "first-search")),
+            ("open-sermon", OpenFirstSermon),
+            ("project", Project),
+            ("arrows-50", () => Arrows(50)),
+            ("bible-phrase", () => SearchBible(language.BiblePhrase)),
+            ("song", () => SearchSong(language.SongQuery)),
+            ("background", ChangeBackground),
+            ("free-page", () => FreePage(language, run)),
+            ("black-logo", BlackAndLogo),
+            ("switch-language", () => SwitchLanguage(language)),
+            ("longest-sermon", () => { SearchSermon(language.LongestSermonCode, "code-search"); OpenFirstSermon("longest-sermon-open"); }),
+        };
+        if (language.FrankQuery is not null)
+        {
+            plan.Add(("search-frank", () => SearchSermon(language.FrankQuery, "frank-search")));
+        }
+
+        // Random order; close/reopen happens on one run in five, at a random place.
+        plan = plan.OrderBy(_ => random.Next()).ToList();
+        if (run % 5 == 0)
+        {
+            plan.Insert(random.Next(plan.Count + 1), ("close-reopen", () => CloseAndReopen(language, run)));
+        }
+
+        foreach (var (name, body) in plan)
+        {
+            Step(language, run, name, body);
+            Thread.Sleep(random.Next(30, 600));
+        }
+
+        SampleMemory();
+    }
+
+    private void Step(LanguageCase language, int run, string name, Action body)
+    {
+        var watch = Stopwatch.StartNew();
+        string result = "ok";
+        string detail = "";
+        try
+        {
+            body();
+            CheckInvariants();
+        }
+        catch (Exception ex)
+        {
+            result = "FAIL";
+            detail = ex.Message.Replace('\n', ' ').Replace('\r', ' ').Replace(',', ';');
+            failures.Add($"{language.Code} run {run} {name}: {detail}");
+            Log($"FAIL {language.Code} run {run} {name}: {ex.Message}");
+            RecoverAfterFailure(language, run);
+        }
+
+        watch.Stop();
+        steps.WriteLine($"{DateTime.Now:HH:mm:ss},{language.Code},{run},{name},{watch.ElapsedMilliseconds},{result},{detail}");
+    }
+
+    private void CheckInvariants()
+    {
+        if (app is null || app.HasExited)
+        {
+            crashes++;
+            throw new StepFailure("MessageFlow closed by itself");
+        }
+
+        DismissModalDialogs();
+
+        var ui = ComboText("UiLanguageBox");
+        var content = ComboText("ContentLanguageBox");
+        if (ui != expectedUi || content != expectedContent)
+        {
+            languageChanges++;
+            var message = $"unintended language change: menus '{ui}' (expected '{expectedUi}'), content '{content}' (expected '{expectedContent}')";
+            expectedUi = ui;
+            expectedContent = content;
+            throw new StepFailure(message);
+        }
+
+        if (projectionExpected && TopLevelWindowCount() < 2)
+        {
+            lostProjections++;
+            projectionExpected = false;
+            throw new StepFailure("projection window lost");
+        }
+
+        ReadNewLogErrors();
+    }
+
+    private void SearchSermon(string query, string timingName)
+    {
+        SelectTab("1");
+        var box = Find("SearchBox");
+        box.Focus();
+        Keyboard.TypeSimultaneously(VirtualKeyShort.CONTROL, VirtualKeyShort.KEY_A);
+        Keyboard.Type(query);
+        var watch = Stopwatch.StartNew();
+        Keyboard.Type(VirtualKeyShort.RETURN);
+        WaitUntil(() => ItemCount("SermonResultsList") > 0, TimeSpan.FromSeconds(15), $"no sermon found for '{query}'");
+        Record(timingName, watch.ElapsedMilliseconds);
+    }
+
+    private void OpenFirstSermon() => OpenFirstSermon("sermon-open");
+
+    private void OpenFirstSermon(string timingName)
+    {
+        SelectTab("1");
+        if (ItemCount("SermonResultsList") == 0)
+        {
+            SearchSermon(Cases[CurrentContentCode()].SermonQuery, "first-search");
+        }
+
+        var list = Find("SermonResultsList");
+        var items = list.FindAllChildren();
+        var target = items.Length > 1 ? items[random.Next(Math.Min(items.Length, 3))] : items[0];
+        var watch = Stopwatch.StartNew();
+        target.Patterns.SelectionItem.Pattern.Select();
+        WaitUntil(() => ItemCount("ParagraphResultsList") > 0, TimeSpan.FromSeconds(15), "the sermon's paragraphs did not appear");
+        Record(timingName, watch.ElapsedMilliseconds);
+    }
+
+    private void Project()
+    {
+        if (ItemCount("ParagraphResultsList") == 0)
+        {
+            OpenFirstSermon();
+        }
+
+        Foreground();
+        Keyboard.TypeSimultaneously(VirtualKeyShort.CONTROL, VirtualKeyShort.KEY_P);
+        WaitUntil(() => TopLevelWindowCount() >= 2, TimeSpan.FromSeconds(10), "projection window did not open");
+        projectionExpected = true;
+        Foreground();
+    }
+
+    /// <summary>The field bug: keys pressed while a top-bar drop-down or a pill has the keyboard.</summary>
+    private void Arrows(int count)
+    {
+        if (!projectionExpected)
+        {
+            Project();
+        }
+
+        string[] targets = ["UiLanguageBox", "ContentLanguageBox", "TextSizeBox", "ParagraphResultsList", "ThisSermonChip", "LiveBackgroundBlack"];
+        var focusTarget = targets[random.Next(targets.Length)];
+        Foreground();
+        TryFind(focusTarget)?.Focus();
+        var sizeBefore = ComboText("TextSizeBox");
+        VirtualKeyShort[] keys = [VirtualKeyShort.RIGHT, VirtualKeyShort.DOWN, VirtualKeyShort.NEXT, VirtualKeyShort.SPACE, VirtualKeyShort.LEFT, VirtualKeyShort.PRIOR, VirtualKeyShort.UP];
+        for (var i = 0; i < count; i++)
+        {
+            // Mostly forward, like a service.
+            var key = random.NextDouble() < 0.75 ? keys[random.Next(4)] : keys[4 + random.Next(3)];
+            Keyboard.Type(key);
+            Thread.Sleep(random.Next(15, 180));
+        }
+
+        if (ComboText("TextSizeBox") != sizeBefore)
+        {
+            throw new StepFailure($"text size changed by itself after keys on {focusTarget}: '{sizeBefore}' -> '{ComboText("TextSizeBox")}'");
+        }
+    }
+
+    private void SearchBible(string phrase)
+    {
+        SelectTab("2");
+        var box = Find("BibleSearchBox");
+        box.Focus();
+        Keyboard.TypeSimultaneously(VirtualKeyShort.CONTROL, VirtualKeyShort.KEY_A);
+        Keyboard.Type(phrase);
+        var watch = Stopwatch.StartNew();
+        WaitUntil(() => ItemCount("BibleNavigationList") > 0, TimeSpan.FromSeconds(15), $"no verse for '{phrase}'");
+        Record("bible-search", watch.ElapsedMilliseconds);
+        Keyboard.Type(VirtualKeyShort.RETURN);
+    }
+
+    private void SearchSong(string query)
+    {
+        SelectTab("3");
+        var box = Find("SongSearchBox");
+        box.Focus();
+        Keyboard.TypeSimultaneously(VirtualKeyShort.CONTROL, VirtualKeyShort.KEY_A);
+        Keyboard.Type(query);
+        var watch = Stopwatch.StartNew();
+        Keyboard.Type(VirtualKeyShort.RETURN);
+        WaitUntil(() => ItemCount("SongResultsList") > 0, TimeSpan.FromSeconds(15), $"no song for '{query}'");
+        Record("song-search", watch.ElapsedMilliseconds);
+    }
+
+    private void ChangeBackground()
+    {
+        SelectTab("1");
+        Click("LiveBackgroundWhite");
+        WaitUntil(() => IsChecked("LiveBackgroundWhite"), TimeSpan.FromSeconds(5), "white background was not applied");
+        Thread.Sleep(random.Next(100, 700));
+        Click("LiveBackgroundBlack");
+        WaitUntil(() => IsChecked("LiveBackgroundBlack"), TimeSpan.FromSeconds(5), "black background was not applied");
+    }
+
+    private void FreePage(LanguageCase language, int run)
+    {
+        SelectTab("6");
+        var text = Find("FreePageTextBox");
+        text.Focus();
+        Keyboard.TypeSimultaneously(VirtualKeyShort.CONTROL, VirtualKeyShort.KEY_A);
+        Keyboard.Type($"Test {language.Code} {run}: « Dieu est amour » — l’éternel");
+        Invoke("ProjectFreePageButton");
+        projectionExpected = true;
+        Thread.Sleep(400);
+
+        PasteFile(@"E:\Cache\mf\media\picture.png");
+        Invoke("ProjectFreePageButton");
+        Thread.Sleep(400);
+
+        PasteFile(@"E:\Cache\mf\media\h264.mp4");
+        Invoke("ProjectFreePageButton");
+        Thread.Sleep(1500);
+
+        // A video Windows cannot play must give a message, never close or blank the window.
+        PasteFile(random.Next(2) == 0 ? @"E:\Cache\mf\media\broken.mp4" : @"E:\Cache\mf\media\hevc.mp4");
+        Thread.Sleep(1500);
+        TryInvoke("ProjectFreePageButton");
+        Thread.Sleep(800);
+    }
+
+    private void BlackAndLogo()
+    {
+        Foreground();
+        Find("LibraryTabs").Focus();
+        foreach (var key in new[] { VirtualKeyShort.KEY_B, VirtualKeyShort.KEY_B, VirtualKeyShort.KEY_L, VirtualKeyShort.KEY_L })
+        {
+            Keyboard.Type(key);
+            Thread.Sleep(random.Next(150, 600));
+        }
+    }
+
+    private void SwitchLanguage(LanguageCase language)
+    {
+        var others = Cases.Values.Where(other => other.Code != language.Code).ToList();
+        var other = others[random.Next(others.Count)];
+        SelectComboItem("UiLanguageBox", other.NativeName);
+        expectedUi = other.NativeName;
+        Thread.Sleep(random.Next(300, 1200));
+        CheckInvariants();
+        if (ComboText("ContentLanguageBox") != expectedContent)
+        {
+            throw new StepFailure("changing the menu language changed the content language");
+        }
+
+        SelectComboItem("UiLanguageBox", language.NativeName);
+        expectedUi = language.NativeName;
+        Thread.Sleep(300);
+    }
+
+    private void CloseAndReopen(LanguageCase language, int run)
+    {
+        var whiteBefore = IsChecked("LiveBackgroundWhite");
+        CloseApp();
+        Launch(language, run);
+        if (IsChecked("LiveBackgroundWhite") != whiteBefore)
+        {
+            throw new StepFailure("background choice was not kept after reopening");
+        }
+    }
+
+    private void Soak(LanguageCase language, TimeSpan duration)
+    {
+        Log($"--- soak {language.Code} for {duration.TotalMinutes} min");
+        EnsureRunning(language, 0);
+        Step(language, 0, "soak-open", () => { SearchSermon(language.LongestSermonCode, "code-search"); OpenFirstSermon("longest-sermon-open"); Project(); });
+        var end = DateTime.Now + duration;
+        var nextSample = DateTime.Now;
+        var block = 0;
+        while (DateTime.Now < end)
+        {
+            if (!EnoughMemory())
+            {
+                Log("STOP soak: available memory under the limit.");
+                break;
+            }
+
+            block++;
+            Step(language, block, "soak-arrows-100", () => Arrows(100));
+            if (block % 10 == 0)
+            {
+                Step(language, block, "soak-other-sermon", () => { SearchSermon(language.SermonQuery, "first-search"); OpenFirstSermon(); });
+            }
+
+            if (DateTime.Now >= nextSample)
+            {
+                SampleMemory();
+                nextSample = DateTime.Now.AddMinutes(1);
+            }
+        }
+
+        SampleMemory();
+    }
+
+    // ---------- app control ----------
+
+    private void PrepareLanguage(LanguageCase language)
+    {
+        CloseApp();
+        var settings = Path.Combine(AppDirectory, "settings");
+        Directory.CreateDirectory(settings);
+        File.WriteAllText(Path.Combine(settings, "ui-language.txt"), language.Code);
+        File.WriteAllText(Path.Combine(settings, "content-language.txt"), language.Code);
+        expectedUi = language.NativeName;
+        expectedContent = language.NativeName;
+    }
+
+    private void EnsureRunning(LanguageCase language, int run)
+    {
+        if (app is null || app.HasExited)
+        {
+            Launch(language, run);
+        }
+    }
+
+    private void Launch(LanguageCase language, int run)
+    {
+        var watch = Stopwatch.StartNew();
+        app = Application.Launch(new ProcessStartInfo(options.App) { WorkingDirectory = AppDirectory });
+        window = app.GetMainWindow(automation, TimeSpan.FromSeconds(90)) ?? throw new StepFailure("main window did not appear");
+        WaitUntil(() => TryFind("SearchBox") is { IsEnabled: true }, TimeSpan.FromSeconds(60), "search box not ready");
+        Record("startup", watch.ElapsedMilliseconds);
+        projectionExpected = false;
+        window.SetForeground();
+        Thread.Sleep(300);
+        var ui = ComboText("UiLanguageBox");
+        var content = ComboText("ContentLanguageBox");
+        if (ui != expectedUi || content != expectedContent)
+        {
+            failures.Add($"{language.Code} run {run} launch: languages after start were '{ui}'/'{content}', expected '{expectedUi}'/'{expectedContent}'");
+            languageChanges++;
+            expectedUi = ui;
+            expectedContent = content;
+        }
+    }
+
+    private void CloseApp()
+    {
+        if (app is null || app.HasExited)
+        {
+            app = null;
+            return;
+        }
+
+        try
+        {
+            window?.Close();
+            var process = Process.GetProcessById(app.ProcessId);
+            if (!process.WaitForExit(30000))
+            {
+                failures.Add("app did not close within 30 s; killed");
+                process.Kill(entireProcessTree: true);
+            }
+        }
+        catch (ArgumentException)
+        {
+            // Already gone.
+        }
+
+        app.Dispose();
+        app = null;
+        window = null;
+        projectionExpected = false;
+    }
+
+    private void RecoverAfterFailure(LanguageCase language, int run)
+    {
+        try
+        {
+            if (app is null || app.HasExited)
+            {
+                Launch(language, run);
+                return;
+            }
+
+            DismissModalDialogs();
+            Foreground();
+            Keyboard.Type(VirtualKeyShort.ESCAPE);
+        }
+        catch (Exception ex)
+        {
+            Log($"recovery failed: {ex.Message}; restarting the app");
+            try
+            {
+                app?.Kill();
+            }
+            catch
+            {
+            }
+
+            app = null;
+            Launch(language, run);
+        }
+    }
+
+    private void DismissModalDialogs()
+    {
+        if (window is null)
+        {
+            return;
+        }
+
+        foreach (var modal in window.ModalWindows)
+        {
+            modalDialogs++;
+            var title = modal.Title;
+            var text = string.Join(" | ", modal.FindAllDescendants(cf => cf.ByControlType(FlaUI.Core.Definitions.ControlType.Text)).Select(t => t.Name).Take(3));
+            Log($"modal dialog '{title}': {text}");
+            failures.Add($"modal dialog appeared: {title}: {text}");
+            modal.Close();
+        }
+    }
+
+    // ---------- helpers ----------
+
+    private void SelectTab(string digit)
+    {
+        Foreground();
+        Keyboard.TypeSimultaneously(VirtualKeyShort.CONTROL, digit switch
+        {
+            "1" => VirtualKeyShort.KEY_1,
+            "2" => VirtualKeyShort.KEY_2,
+            "3" => VirtualKeyShort.KEY_3,
+            _ => VirtualKeyShort.KEY_6
+        });
+        Thread.Sleep(150);
+    }
+
+    private void Foreground()
+    {
+        window?.SetForeground();
+        Thread.Sleep(60);
+    }
+
+    private AutomationElement Find(string id) =>
+        TryFind(id) ?? throw new StepFailure($"control {id} not found");
+
+    private AutomationElement? TryFind(string id) =>
+        window?.FindFirstDescendant(cf => cf.ByAutomationId(id));
+
+    private int ItemCount(string id) => TryFind(id)?.FindAllChildren(cf => cf.ByControlType(FlaUI.Core.Definitions.ControlType.ListItem)).Length ?? 0;
+
+    private bool IsChecked(string id)
+    {
+        var element = TryFind(id);
+        if (element is null)
+        {
+            return false;
+        }
+
+        if (element.Patterns.SelectionItem.TryGetPattern(out var selection))
+        {
+            return selection.IsSelected.Value;
+        }
+
+        return element.Patterns.Toggle.TryGetPattern(out var toggle) && toggle.ToggleState.Value == FlaUI.Core.Definitions.ToggleState.On;
+    }
+
+    private void Click(string id)
+    {
+        Foreground();
+        Find(id).Click();
+        Thread.Sleep(150);
+    }
+
+    private void Invoke(string id)
+    {
+        var button = Find(id).AsButton();
+        WaitUntil(() => button.IsEnabled, TimeSpan.FromSeconds(10), $"{id} stayed disabled");
+        button.Invoke();
+    }
+
+    private void TryInvoke(string id)
+    {
+        var element = TryFind(id);
+        if (element is { IsEnabled: true })
+        {
+            element.AsButton().Invoke();
+        }
+    }
+
+    private string ComboText(string id)
+    {
+        var combo = TryFind(id)?.AsComboBox();
+        if (combo is null)
+        {
+            return "(missing)";
+        }
+
+        try
+        {
+            var selected = combo.SelectedItem;
+            if (selected is not null)
+            {
+                return selected.Text;
+            }
+        }
+        catch
+        {
+        }
+
+        return combo.Patterns.Value.TryGetPattern(out var value) ? value.Value.Value : combo.Name;
+    }
+
+    private void SelectComboItem(string id, string text)
+    {
+        Foreground();
+        var combo = Find(id).AsComboBox();
+        combo.Expand();
+        Thread.Sleep(200);
+        var item = combo.Items.FirstOrDefault(candidate => candidate.Text == text) ?? throw new StepFailure($"{text} not in {id}");
+        item.Select();
+        Thread.Sleep(100);
+        combo.Collapse();
+        Thread.Sleep(200);
+    }
+
+    private string CurrentContentCode() => Cases.Values.First(language => language.NativeName == expectedContent).Code;
+
+    private int TopLevelWindowCount()
+    {
+        try
+        {
+            return app is null ? 0 : app.GetAllTopLevelWindows(automation).Length;
+        }
+        catch
+        {
+            return 0;
+        }
+    }
+
+    private static void PasteFile(string path)
+    {
+        var thread = new Thread(() =>
+        {
+            var files = new StringCollection { path };
+            System.Windows.Forms.Clipboard.SetFileDropList(files);
+        });
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        thread.Join();
+        Keyboard.TypeSimultaneously(VirtualKeyShort.CONTROL, VirtualKeyShort.KEY_V);
+        Thread.Sleep(500);
+    }
+
+    private static void WaitUntil(Func<bool> condition, TimeSpan timeout, string failure)
+    {
+        var end = DateTime.UtcNow + timeout;
+        while (DateTime.UtcNow < end)
+        {
+            try
+            {
+                if (condition())
+                {
+                    return;
+                }
+            }
+            catch
+            {
+                // The tree is changing; look again.
+            }
+
+            Thread.Sleep(50);
+        }
+
+        throw new StepFailure(failure);
+    }
+
+    private void Record(string name, long milliseconds)
+    {
+        if (!timings.TryGetValue(name, out var list))
+        {
+            timings[name] = list = [];
+        }
+
+        list.Add(milliseconds);
+    }
+
+    private void SampleMemory()
+    {
+        if (app is null || app.HasExited)
+        {
+            return;
+        }
+
+        try
+        {
+            var process = Process.GetProcessById(app.ProcessId);
+            process.Refresh();
+            memory.Add((DateTime.Now, process.PrivateMemorySize64 / 1048576, process.WorkingSet64 / 1048576));
+        }
+        catch
+        {
+        }
+    }
+
+    private void ReadNewLogErrors()
+    {
+        if (!File.Exists(AppLog))
+        {
+            return;
+        }
+
+        using var stream = new FileStream(AppLog, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        if (stream.Length < logOffset)
+        {
+            logOffset = 0;
+        }
+
+        stream.Seek(logOffset, SeekOrigin.Begin);
+        using var reader = new StreamReader(stream);
+        var added = reader.ReadToEnd();
+        logOffset = stream.Length;
+        foreach (var line in added.Split('\n'))
+        {
+            if (line.Contains("Unhandled", StringComparison.OrdinalIgnoreCase) ||
+                line.Contains("Unobserved", StringComparison.OrdinalIgnoreCase))
+            {
+                logErrorsSeen++;
+                failures.Add($"app log: {line.Trim()}");
+            }
+        }
+    }
+
+    private static bool EnoughMemoryReading(int minimum)
+    {
+        using var counter = new PerformanceCounter("Memory", "Available MBytes");
+        return counter.NextValue() >= minimum;
+    }
+
+    private bool EnoughMemory()
+    {
+        if (EnoughMemoryReading(options.MinAvailableMb))
+        {
+            return true;
+        }
+
+        // Two readings 30 s apart before stopping, as Josué's rule asks.
+        Thread.Sleep(30000);
+        return EnoughMemoryReading(options.MinAvailableMb);
+    }
+
+    private void Log(string message)
+    {
+        var line = $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} {message}";
+        Console.WriteLine(line);
+        log.WriteLine(line);
+    }
+
+    private void WriteSummary(bool stoppedForMemory)
+    {
+        var summary = new
+        {
+            options.Seed,
+            Languages = options.Languages,
+            options.Runs,
+            options.SoakMinutes,
+            StoppedForMemory = stoppedForMemory,
+            Crashes = crashes,
+            UnintendedLanguageChanges = languageChanges,
+            LostProjections = lostProjections,
+            ModalDialogs = modalDialogs,
+            LogErrors = logErrorsSeen,
+            FailureCount = failures.Count,
+            Failures = failures.Take(200),
+            Timings = timings.ToDictionary(
+                pair => pair.Key,
+                pair => new
+                {
+                    Count = pair.Value.Count,
+                    MedianMs = Percentile(pair.Value, 0.5),
+                    P95Ms = Percentile(pair.Value, 0.95),
+                    MaxMs = pair.Value.Max()
+                }),
+            Memory = memory.Count == 0 ? null : new
+            {
+                FirstPrivateMb = memory[0].PrivateMb,
+                LastPrivateMb = memory[^1].PrivateMb,
+                MaxPrivateMb = memory.Max(sample => sample.PrivateMb),
+                FirstWorkingMb = memory[0].WorkingMb,
+                LastWorkingMb = memory[^1].WorkingMb,
+                Samples = memory.Count
+            }
+        };
+        var name = options.SoakMinutes > 0 ? $"summary-soak-{string.Join('-', options.Languages)}.json" : $"summary-{string.Join('-', options.Languages)}.json";
+        File.WriteAllText(Path.Combine(options.Out, name), JsonSerializer.Serialize(summary, new JsonSerializerOptions { WriteIndented = true }));
+        File.WriteAllLines(Path.Combine(options.Out, name.Replace(".json", "-memory.csv")), memory.Select(sample => $"{sample.When:HH:mm:ss},{sample.PrivateMb},{sample.WorkingMb}"));
+        Log($"=== summary: crashes={crashes} languageChanges={languageChanges} lostProjections={lostProjections} modal={modalDialogs} logErrors={logErrorsSeen} failures={failures.Count}");
+    }
+
+    private static long Percentile(List<long> values, double percentile)
+    {
+        var sorted = values.Order().ToList();
+        return sorted[Math.Min(sorted.Count - 1, (int)Math.Floor(percentile * sorted.Count))];
+    }
+
+    public void Dispose()
+    {
+        log.Dispose();
+        steps.Dispose();
+        automation.Dispose();
+    }
+}

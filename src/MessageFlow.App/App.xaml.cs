@@ -147,7 +147,7 @@ public partial class App : System.Windows.Application
         {
             splash?.CloseSplash();
             LogStartupError("MessageFlow failed during application startup.", ex);
-            ShowStartupError("MessageFlow could not start.", ex);
+            ShowStartupError(Loc.T("Msg_CouldNotStart"), ex);
             Shutdown(1);
         }
     }
@@ -242,14 +242,28 @@ public partial class App : System.Windows.Application
             return;
         }
 
+        // 1.0.12: once the main window is up, an error never opens a blocking dialog in front of
+        // the operator (it looked like the window "disappeared"). It is logged and told, in the
+        // operator's language, in the status line; the projection is not touched.
+        if (MainWindow is { IsLoaded: true, DataContext: MainViewModel viewModel })
+        {
+            try
+            {
+                viewModel.StatusText = Localization.Loc.F("Error_Recoverable", exception.Message, GetStartupLogPath());
+            }
+            catch
+            {
+                // Already logged.
+            }
+
+            return;
+        }
+
         recoverableErrorShowing = true;
         try
         {
             var owner = MainWindow is { IsLoaded: true, IsVisible: true } ? MainWindow : null;
-            var message =
-                $"Something went wrong, but MessageFlow is still running and the projection screen was not changed.{Environment.NewLine}{Environment.NewLine}" +
-                $"{exception.Message}{Environment.NewLine}{Environment.NewLine}" +
-                $"You can keep working. Details were saved to:{Environment.NewLine}{GetStartupLogPath()}";
+            var message = Loc.F("Box_RecoverableError", exception.Message, GetStartupLogPath());
             if (owner is null)
             {
                 MessageBox.Show(message, "MessageFlow", MessageBoxButton.OK, MessageBoxImage.Warning);
@@ -272,8 +286,8 @@ public partial class App : System.Windows.Application
     private static void ShowStartupError(string heading, Exception exception)
     {
         MessageBox.Show(
-            $"{heading}{Environment.NewLine}{Environment.NewLine}{exception.Message}{Environment.NewLine}{Environment.NewLine}Details were written to:{Environment.NewLine}{GetStartupLogPath()}",
-            "MessageFlow Startup Error",
+            Loc.F("Box_StartupError", heading, exception.Message, GetStartupLogPath()),
+            Loc.T("Msg_StartupFailedTitle"),
             MessageBoxButton.OK,
             MessageBoxImage.Error);
     }

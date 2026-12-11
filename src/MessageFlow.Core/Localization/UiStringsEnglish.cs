@@ -527,5 +527,5 @@ public static class UiStringsEnglish
         // ---- Tooltips for every operator control ----
         ["Tip_YearFilter"] = "Show only sermons preached in the chosen year",
         ["Tip_BibleTranslation"] = "Choose the Bible translation to search and project"
-    }, UiStrings1012.English);
+    }, UiStrings1012.English.Concat(UiStrings1012b.English).ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal));
 }
