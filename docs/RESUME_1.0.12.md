@@ -22,6 +22,14 @@ Branche `feature/1.0.12`. Rien n'est publié, rien n'est poussé sur `main`, le 
 - Relevé de RAM toutes les 30 s : `E:\Cache\mf\ramwatch.ps1` → `E:\Cache\mf\logs\ram.log`.
 - Josué a autorisé la prise en main du clavier et de la souris pour les tests UI (il n'utilise pas le PC pendant ce temps).
 
+## Avancement du 11 décembre au soir
+- Fait : étape 1 (onglet « Prédications », commit `7c74209`), étape 2 (build + 215/215 tests, `E:\Cache\mf\logs\C1-full.log`).
+- Étape 3, fond noir (`F1-fit-black.log`) : 0 débordement, 0 mot coupé, 0 illisible, 0 échec A+/A-/Auto ;
+  72 « SONG LINES MERGED » = fausse alerte du vérificateur (il comparait sans l'espace insécable que
+  l'affichage met avant ? et !). Vérificateur corrigé (commit suivant), recompilé ; à relancer :
+  `F1b-fit-black` puis `F2-fit-white` (fichiers prêts dans `E:\Cache\mf\jobs\`).
+- Arrêt à 20 h 17 : RAM disponible sous 500 Mo (411/412/471 Mo) ; VS Code tournait encore (~550 Mo).
+
 ## Reste à faire, dans l'ordre
 1. **Onglet français « Sermons » → « Prédications »** partout dans l'interface française (EN garde « Sermons », SW inchangé sauf erreur) :
    `Nav_Sermons` et tout libellé français qui dit « sermon(s) » (`UiStringsFrench.cs`, `UiStrings1012b.cs`). Vérifier aussi les textes 1.0.11.

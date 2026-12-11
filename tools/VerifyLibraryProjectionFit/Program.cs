@@ -449,7 +449,7 @@ var staThread = new Thread(() =>
 
                 if (contentType == ProjectionContentType.Song && !SongLinesPreserved(text, layout.Pages))
                 {
-                    Fail(ref textFailures, $"FAIL [{label}] SONG LINES MERGED on {screen.Name}: a projected line joins two source lines.");
+                    Fail(ref textFailures, $"FAIL [{label}] SONG LINES MERGED on {screen.Name}: a projected line joins two source lines: '{FirstMergedSongLine(text, layout.Pages)}'.");
                 }
 
                 // 2. Every page fits the stage the window gives it.
@@ -1036,14 +1036,22 @@ static bool FrenchSpacesCannotBreak(IReadOnlyList<string> pages)
                              !Regex.IsMatch(page, "(?<=«)[ ]"));
 }
 
-static bool SongLinesPreserved(string original, IReadOnlyList<string> pages)
+static bool SongLinesPreserved(string original, IReadOnlyList<string> pages) =>
+    FirstMergedSongLine(original, pages) is null;
+
+// The projected line that is not part of one source line, or null. The source lines get the same
+// display-time French typography as the projection (a no-break space before : ; ! ? » and after
+// «), so a line is compared with what the window really shows; the stored text is not changed.
+static string? FirstMergedSongLine(string original, IReadOnlyList<string> pages)
 {
-    var sourceLines = ProjectionAutoFitEngine.NormalizeSongText(original).Split('\n');
+    var sourceLines = MessageFlow.Core.Text.FrenchTypography
+        .KeepWithNeighbour(ProjectionAutoFitEngine.NormalizeSongText(original))
+        .Split('\n');
     return pages
         .SelectMany(page => page.Split('\n'))
         .Select(line => line.Trim())
         .Where(line => line.Length > 0)
-        .All(line => sourceLines.Any(source => source.Contains(line, StringComparison.Ordinal)));
+        .FirstOrDefault(line => !sourceLines.Any(source => source.Contains(line, StringComparison.Ordinal)));
 }
 
 static string? GetOption(string[] values, string name)
