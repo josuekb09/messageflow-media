@@ -23,6 +23,9 @@ using Microsoft.Extensions.DependencyInjection;
 // Usage: VerifyLibraryProjectionFit [--database <path>] [--quick] [--only <groups>]
 //        [--screens 1280x720,1920x1080,3840x2160] [--dpi 100,125,150] [--frank-top <n>]
 // --screens and --dpi narrow the matrix; --frank-top checks only the n longest Brother Frank paragraphs.
+// --sample <percent>: checks an even sample (every n-th item) of the song and Brother Frank lists;
+//   the longest sermon paragraphs, the longest verses and the synthetic cases stay complete.
+// --theme <id>: sermons, Bible and songs are shown on that theme (1.0.12), set in memory only.
 
 Console.OutputEncoding = System.Text.Encoding.UTF8;
 Console.WriteLine("================================================================================");
@@ -40,6 +43,21 @@ var dpiOption = GetOption(args, "--dpi")?.Split(',', StringSplitOptions.TrimEntr
 // matches (any author or source), e.g. 'EF-%-RE%' for the imported broadcast transcriptions.
 var codeLike = GetOption(args, "--code-like");
 var frankTop = int.TryParse(GetOption(args, "--frank-top"), out var frankTopValue) ? frankTopValue : (int?)null;
+var samplePercent = double.TryParse(GetOption(args, "--sample"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var sampleValue)
+    ? Math.Clamp(sampleValue, 0.1, 100)
+    : (double?)null;
+var themeOption = GetOption(args, "--theme");
+List<T> Sample<T>(IEnumerable<T> items)
+{
+    var list = items.ToList();
+    if (samplePercent is null)
+    {
+        return list;
+    }
+
+    var step = Math.Max(1, (int)Math.Round(100 / samplePercent.Value));
+    return list.Where((_, index) => index % step == 0).ToList();
+}
 if (!File.Exists(dbPath))
 {
     Console.WriteLine($"ERROR: Database not found at '{dbPath}'");
@@ -264,6 +282,20 @@ var staThread = new Thread(() =>
     var provider = new ServiceCollection()
         .AddDbContext<MessageFlowDbContext>(options => options.UseSqlite(connectionString))
         .BuildServiceProvider();
+    if (themeOption is not null)
+    {
+        var themeFolder = Path.Combine(Path.GetTempPath(), $"mf-verify-theme-{Guid.NewGuid():N}");
+        var themes = new MessageFlow.App.ProjectionThemes.ProjectionThemeService(
+            Path.Combine(themeFolder, "themes"), Path.Combine(themeFolder, "projection-theme.json"));
+        if (themes.Find(themeOption) is null)
+        {
+            throw new InvalidOperationException($"Unknown theme '{themeOption}'.");
+        }
+
+        themes.SaveSettings(new MessageFlow.App.ProjectionThemes.ProjectionThemeSettings { ApplyToLibrary = true, LibraryThemeId = themeOption });
+        MessageFlow.App.ProjectionThemes.ProjectionThemeService.UseInstance(themes);
+    }
+
     var viewModel = new MainViewModel(provider.GetRequiredService<IServiceScopeFactory>());
     var window = new ProjectWindow(viewModel)
     {
@@ -280,6 +312,15 @@ var staThread = new Thread(() =>
     var body = (TextBlock)window.FindName("ParagraphTextBlock");
     var indicator = (TextBlock)window.FindName("PageIndicatorTextBlock");
     window.Show();
+    if (themeOption is not null)
+    {
+        var backdrop = (FrameworkElement)window.FindName("LibraryBackdrop");
+        Console.WriteLine($"Theme on sermons, Bible and songs: {themeOption}; backdrop shown: {backdrop.Visibility == Visibility.Visible}; text colour: {body.Foreground}.");
+        if (backdrop.Visibility != Visibility.Visible)
+        {
+            throw new InvalidOperationException("The theme was not applied to the projection window.");
+        }
+    }
 
     void Fail(ref int counter, string message)
     {
@@ -408,7 +449,7 @@ var staThread = new Thread(() =>
 
                 if (contentType == ProjectionContentType.Song && !SongLinesPreserved(text, layout.Pages))
                 {
-                    Fail(ref textFailures, $"FAIL [{label}] SONG LINES MERGED on {screen.Name}: a projected line joins two source lines.");
+                    Fail(ref textFailures, $"FAIL [{label}] SONG LINES MERGED on {screen.Name}: a projected line joins two source lines: '{FirstMergedSongLine(text, layout.Pages)}'.");
                 }
 
                 // 2. Every page fits the stage the window gives it.
@@ -474,7 +515,7 @@ var staThread = new Thread(() =>
     if (Runs("songs"))
     {
         Console.WriteLine("-> Testing All English Song Sections...");
-        foreach (var (title, section, text, isTitleSlide) in englishSongs)
+        foreach (var (title, section, text, isTitleSlide) in Sample(englishSongs))
         {
             VerifyItem(ProjectionContentType.Song, title, section, text, isTitleSlide, $"Song '{title}' - {section}", true, !quick);
         }
@@ -483,7 +524,7 @@ var staThread = new Thread(() =>
     if (Runs("othersongs"))
     {
         Console.WriteLine("-> Testing All Kiswahili and French Song Sections (Auto size)...");
-        foreach (var (title, section, text, isTitleSlide) in otherSongs)
+        foreach (var (title, section, text, isTitleSlide) in Sample(otherSongs))
         {
             VerifyItem(ProjectionContentType.Song, title, section, text, isTitleSlide, $"Song '{title}' - {section}", true, false);
         }
@@ -497,7 +538,7 @@ var staThread = new Thread(() =>
         // Every paragraph at Auto on every screen; the 100 longest also at every operator size.
         var longestFrank = frankParagraphs.OrderByDescending(item => item.Text.Length).Take(100).ToHashSet();
         var frankToTest = frankTop is null
-            ? frankParagraphs
+            ? Sample(frankParagraphs)
             : frankParagraphs.OrderByDescending(item => item.Text.Length).Take(frankTop.Value).ToList();
         foreach (var item in frankToTest)
         {
@@ -995,14 +1036,22 @@ static bool FrenchSpacesCannotBreak(IReadOnlyList<string> pages)
                              !Regex.IsMatch(page, "(?<=«)[ ]"));
 }
 
-static bool SongLinesPreserved(string original, IReadOnlyList<string> pages)
+static bool SongLinesPreserved(string original, IReadOnlyList<string> pages) =>
+    FirstMergedSongLine(original, pages) is null;
+
+// The projected line that is not part of one source line, or null. The source lines get the same
+// display-time French typography as the projection (a no-break space before : ; ! ? » and after
+// «), so a line is compared with what the window really shows; the stored text is not changed.
+static string? FirstMergedSongLine(string original, IReadOnlyList<string> pages)
 {
-    var sourceLines = ProjectionAutoFitEngine.NormalizeSongText(original).Split('\n');
+    var sourceLines = MessageFlow.Core.Text.FrenchTypography
+        .KeepWithNeighbour(ProjectionAutoFitEngine.NormalizeSongText(original))
+        .Split('\n');
     return pages
         .SelectMany(page => page.Split('\n'))
         .Select(line => line.Trim())
         .Where(line => line.Length > 0)
-        .All(line => sourceLines.Any(source => source.Contains(line, StringComparison.Ordinal)));
+        .FirstOrDefault(line => !sourceLines.Any(source => source.Contains(line, StringComparison.Ordinal)));
 }
 
 static string? GetOption(string[] values, string name)

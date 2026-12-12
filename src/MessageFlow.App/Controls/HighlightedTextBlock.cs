@@ -23,6 +23,24 @@ public sealed class HighlightedTextBlock : TextBlock
             typeof(HighlightedTextBlock),
             new PropertyMetadata(string.Empty, OnHighlightPropertyChanged));
 
+    /// <summary>
+    /// Bible search stems separated by spaces. When set, the words of <see cref="SourceText"/>
+    /// whose search stem is in this list are highlighted (accents, case and plurals ignored), and
+    /// <see cref="HighlightQuery"/> is not used.
+    /// </summary>
+    public static readonly DependencyProperty MatchStemsProperty =
+        DependencyProperty.Register(
+            nameof(MatchStems),
+            typeof(string),
+            typeof(HighlightedTextBlock),
+            new PropertyMetadata(string.Empty, OnHighlightPropertyChanged));
+
+    public string MatchStems
+    {
+        get => (string)GetValue(MatchStemsProperty);
+        set => SetValue(MatchStemsProperty, value);
+    }
+
     public string SourceText
     {
         get => (string)GetValue(SourceTextProperty);
@@ -52,7 +70,9 @@ public sealed class HighlightedTextBlock : TextBlock
             return;
         }
 
-        var ranges = FindHighlightRanges(source, HighlightQuery).ToList();
+        var ranges = string.IsNullOrWhiteSpace(MatchStems)
+            ? FindHighlightRanges(source, HighlightQuery).ToList()
+            : FindStemRanges(source, MatchStems).ToList();
         if (ranges.Count == 0)
         {
             Inlines.Add(new Run(source));
@@ -85,6 +105,25 @@ public sealed class HighlightedTextBlock : TextBlock
         {
             Inlines.Add(new Run(source[position..]));
         }
+    }
+
+    internal static IReadOnlyList<(int Start, int Length)> FindStemMatches(string source, string stems)
+    {
+        return FindStemRanges(source, stems).Select(range => (range.Start, range.Length)).ToList();
+    }
+
+    private static IReadOnlyList<TextRange> FindStemRanges(string source, string stems)
+    {
+        var wanted = stems.Split(' ', StringSplitOptions.RemoveEmptyEntries).ToHashSet(StringComparer.Ordinal);
+        if (wanted.Count == 0)
+        {
+            return [];
+        }
+
+        return BibleTextNormalizer.Tokenize(source)
+            .Where(token => wanted.Contains(token.Stem) || wanted.Contains(token.Folded))
+            .Select(token => new TextRange(token.Start, token.Length))
+            .ToList();
     }
 
     private static IReadOnlyList<TextRange> FindHighlightRanges(string source, string? query)

@@ -5,6 +5,9 @@ using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
+using MessageFlow.App.FreePages;
+using MessageFlow.App.Infrastructure;
+using MessageFlow.App.ProjectionThemes;
 using MessageFlow.App.Services;
 using MessageFlow.App.ViewModels;
 using MessageFlow.Core.Localization;
@@ -15,15 +18,17 @@ namespace MessageFlow.App;
 
 public partial class ProjectWindow : Window
 {
-    private const string ProjectionTestTitle = "MessageFlow Projection Test";
-    private const string ProjectionTestText = "If you can see this on the TV, projection is ready.";
+    private static string ProjectionTestTitle => Localization.Loc.T("Msg_ProjectionTestTitle");
+    private static string ProjectionTestText => Localization.Loc.T("Msg_ProjectionTestText");
 
     private readonly MainViewModel viewModel;
     private readonly bool isTestProjection;
+    private readonly DispatcherTimer liveVideoWatchdog = new() { Interval = TimeSpan.FromSeconds(10) };
     private readonly List<string> projectionPages = [];
     private bool isFullscreen;
     private bool updateQueued;
     private int pendingFirstWord = -1;
+    private bool startOnLastPage;
     private int currentPageIndex;
     private double restoreLeft;
     private double restoreTop;
@@ -54,7 +59,111 @@ public partial class ProjectWindow : Window
         viewModel.PropertyChanged += ViewModel_PropertyChanged;
         viewModel.PreviousProjectionPageRequested += ShowPreviousProjectionPage;
         viewModel.NextProjectionPageRequested += ShowNextProjectionPage;
+        LiveFreeStage.IsLive = !isTestProjection;
+        LiveFreeStage.VideoFailed += (_, detail) =>
+        {
+            liveVideoWatchdog.Stop();
+            viewModel.ReportFreePageVideoFailed(detail, live: !isTestProjection);
+        };
+        LiveFreeStage.VideoOpened += (_, _) => liveVideoWatchdog.Stop();
+        liveVideoWatchdog.Tick += (_, _) =>
+        {
+            // Some damaged files never raise a failure: after 10 s without a picture the
+            // projector goes back to what it showed before, as for a failure.
+            liveVideoWatchdog.Stop();
+            if (viewModel.LiveFreePage is { Kind: FreePageKind.Video })
+            {
+                viewModel.ReportFreePageVideoFailed("the video did not open within 10 s", live: !isTestProjection);
+            }
+        };
+        if (!isTestProjection)
+        {
+            ProjectionThemeService.Instance.Changed += ThemeService_Changed;
+            ProjectionRoot.LayoutUpdated += (_, _) => UpdateLibraryBackdropArea();
+        }
     }
+
+    private void ThemeService_Changed()
+    {
+        ApplyLibraryTheme();
+        if (viewModel.LiveFreePage is { } page)
+        {
+            LiveFreeStage.Look = ThemeLook.Resolve(ProjectionThemeService.Instance.Find(page.ThemeId));
+        }
+    }
+
+    /// <summary>
+    /// Sermons, Bible and songs keep the default black screen unless the operator turned on a theme
+    /// for them. Only the background, motifs and text colour change: the measured font and the
+    /// auto-fit stay exactly as they are.
+    /// </summary>
+    private void ApplyLibraryTheme()
+    {
+        var theme = ProjectionThemeService.Instance.LibraryTheme;
+        if (theme is null)
+        {
+            LibraryBackdrop.Visibility = Visibility.Collapsed;
+            ProjectionRoot.SetResourceReference(Panel.BackgroundProperty, "ProjectionBackgroundBrush");
+            Resources.Remove("ProjectionTextBrush");
+            Resources.Remove("ProjectionTitleBrush");
+            Resources.Remove("ProjectionIndicatorBrush");
+            return;
+        }
+
+        var look = ThemeLook.Resolve(theme);
+        LibraryBackdrop.Apply(look);
+        LibraryBackdrop.Visibility = Visibility.Visible;
+        ProjectionRoot.Background = Brushes.Transparent;
+        Resources["ProjectionTextBrush"] = look.TextBrush;
+        Resources["ProjectionTitleBrush"] = look.TextBrush;
+        Resources["ProjectionIndicatorBrush"] = ThemeColors.Frozen(new SolidColorBrush(look.TextColor) { Opacity = 0.75 });
+        UpdateLibraryBackdropArea();
+    }
+
+    /// <summary>Theme drawings keep out of every line of text actually shown (title, number, words, page).</summary>
+    private void UpdateLibraryBackdropArea()
+    {
+        if (LibraryBackdrop.Visibility != Visibility.Visible || !ProjectionRoot.IsLoaded)
+        {
+            return;
+        }
+
+        Rect? union = null;
+        foreach (var block in new[] { TitleTextBlock, ParagraphNumberTextBlock, ParagraphTextBlock, PageIndicatorTextBlock })
+        {
+            if (block.Visibility != Visibility.Visible || string.IsNullOrEmpty(block.Text) || block.ActualWidth <= 0)
+            {
+                continue;
+            }
+
+            var probe = new TextBlock
+            {
+                Text = block.Text,
+                FontFamily = block.FontFamily,
+                FontWeight = block.FontWeight,
+                FontSize = block.FontSize,
+                LineHeight = block.LineHeight,
+                LineStackingStrategy = block.LineStackingStrategy,
+                TextAlignment = block.TextAlignment,
+                TextWrapping = TextWrapping.Wrap
+            };
+            probe.Measure(new Size(block.ActualWidth, double.PositiveInfinity));
+            var width = Math.Min(block.ActualWidth, probe.DesiredSize.Width);
+            var x = block.TextAlignment switch
+            {
+                TextAlignment.Left => 0,
+                TextAlignment.Right => block.ActualWidth - width,
+                _ => (block.ActualWidth - width) / 2
+            };
+            var bounds = block.TransformToAncestor(ProjectionOuter).TransformBounds(new Rect(x, 0, width, block.ActualHeight));
+            union = union is { } current ? Rect.Union(current, bounds) : bounds;
+        }
+
+        LibraryBackdrop.TextArea = union ?? new Rect(ProjectionRoot.Margin.Left, ProjectionRoot.Margin.Top, ProjectionRoot.ActualWidth, ProjectionRoot.ActualHeight);
+    }
+
+    /// <summary>The stage that shows the live free page (the operator's video controls drive it).</summary>
+    public FreePageStage FreeStage => LiveFreeStage;
 
     public static ProjectWindow CreateTestWindow(MainViewModel viewModel)
     {
@@ -65,6 +174,100 @@ public partial class ProjectWindow : Window
     {
         currentPageIndex = 0;
         UpdateProjectionLayout();
+        if (!isTestProjection)
+        {
+            ApplyLibraryTheme();
+            UpdateFreePageLayers();
+        }
+    }
+
+    /// <summary>B, L and Esc for the black and logo screens; arrows page a long free text.</summary>
+    private bool TryHandleFreePageKey(Key key)
+    {
+        if (Keyboard.Modifiers != ModifierKeys.None)
+        {
+            return false;
+        }
+
+        switch (key)
+        {
+            case Key.B:
+                viewModel.ToggleBlackScreen();
+                return true;
+            case Key.L:
+                viewModel.ToggleLogoScreen();
+                return true;
+            case Key.Escape:
+                return viewModel.ReturnFromProjectorOverlay();
+        }
+
+        if (viewModel.LiveFreePage is not { Kind: FreePageKind.Text } || viewModel.IsBlackScreen || viewModel.IsLogoScreen)
+        {
+            return false;
+        }
+
+        if (key is Key.Right or Key.Down or Key.Space or Key.PageDown)
+        {
+            LiveFreeStage.ShowPage(LiveFreeStage.PageIndex + 1);
+            return true;
+        }
+
+        if (key is Key.Left or Key.Up or Key.Back or Key.PageUp)
+        {
+            LiveFreeStage.ShowPage(LiveFreeStage.PageIndex - 1);
+            return true;
+        }
+
+        return false;
+    }
+
+    private string? shownLogoPath;
+
+    private void UpdateFreePageLayers()
+    {
+        var page = viewModel.LiveFreePage;
+        if (page is null ? LiveFreeStage.Page is not null : !page.SameContent(LiveFreeStage.Page))
+        {
+            if (page?.ThemeId != LiveFreeStage.Page?.ThemeId || page is null)
+            {
+                LiveFreeStage.Look = ThemeLook.Resolve(ProjectionThemeService.Instance.Find(page?.ThemeId));
+            }
+
+            LiveFreeStage.Show(page);
+            liveVideoWatchdog.Stop();
+            // A video that has opened knows its length; a new one does not until it opens.
+            if (page is { Kind: FreePageKind.Video } && LiveFreeStage.VideoState.Duration <= TimeSpan.Zero)
+            {
+                liveVideoWatchdog.Start();
+            }
+        }
+
+        if (page is { Kind: FreePageKind.Video } && viewModel.TakeLiveVideoAutoPlay())
+        {
+            LiveFreeStage.Play();
+        }
+
+        LiveFreeStage.Visibility = page is null ? Visibility.Collapsed : Visibility.Visible;
+        ProjectionRoot.Visibility = page is null ? Visibility.Visible : Visibility.Hidden;
+
+        var overlay = viewModel.ProjectorOverlayState;
+        if (overlay == ProjectorOverlay.Logo)
+        {
+            var path = viewModel.HasChurchLogo ? viewModel.ChurchLogoPath : null;
+            if (path != shownLogoPath)
+            {
+                LogoImage.Source = path is null ? null : FreePageStage.LoadImage(path);
+                shownLogoPath = path;
+            }
+        }
+
+        LogoImage.Visibility = overlay == ProjectorOverlay.Logo ? Visibility.Visible : Visibility.Collapsed;
+        OverlayLayer.Visibility = overlay == ProjectorOverlay.None ? Visibility.Collapsed : Visibility.Visible;
+        if (overlay != ProjectorOverlay.None && LiveFreeStage.VideoState.IsPlaying)
+        {
+            // A black or logo screen also silences a playing video; Play starts it again.
+            LiveFreeStage.Pause();
+        }
     }
 
     private void Window_SizeChanged(object sender, SizeChangedEventArgs e)
@@ -79,6 +282,12 @@ public partial class ProjectWindow : Window
 
     private void Window_KeyDown(object sender, WpfKeyEventArgs e)
     {
+        if (!isTestProjection && TryHandleFreePageKey(e.Key))
+        {
+            e.Handled = true;
+            return;
+        }
+
         if (e.Key == Key.Escape)
         {
             Close();
@@ -123,6 +332,7 @@ public partial class ProjectWindow : Window
             }
             else if (viewModel.PreviousParagraphCommand.CanExecute(null))
             {
+                viewModel.PreviousScreen.Mark(DateTime.UtcNow);
                 viewModel.PreviousParagraphCommand.Execute(null);
             }
 
@@ -166,9 +376,21 @@ public partial class ProjectWindow : Window
 
     private void ViewModel_PropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (!isTestProjection &&
+            (e.PropertyName == nameof(MainViewModel.LiveFreePage) ||
+             e.PropertyName == nameof(MainViewModel.ProjectorOverlayState) ||
+             e.PropertyName == nameof(MainViewModel.ChurchLogoPath)))
+        {
+            UpdateFreePageLayers();
+            return;
+        }
+
         if (e.PropertyName == nameof(MainViewModel.ActiveProjectionContent))
         {
+            // Back from the first screen of a paragraph: open the previous one on its last screen
+            // (the layout below clamps the index to the real number of screens).
             currentPageIndex = 0;
+            startOnLastPage = viewModel.PreviousScreen.Consume(DateTime.UtcNow);
             QueueProjectionUpdate();
             return;
         }
@@ -299,6 +521,12 @@ public partial class ProjectWindow : Window
         {
             currentPageIndex = PageContainingWord(pendingFirstWord);
             pendingFirstWord = -1;
+        }
+
+        if (startOnLastPage)
+        {
+            currentPageIndex = PreviousScreenRequest.StartPage(fromPrevious: true, projectionPages.Count);
+            startOnLastPage = false;
         }
 
         currentPageIndex = Math.Clamp(currentPageIndex, 0, projectionPages.Count - 1);
@@ -465,6 +693,9 @@ public partial class ProjectWindow : Window
     protected override void OnClosed(EventArgs e)
     {
         viewModel.PropertyChanged -= ViewModel_PropertyChanged;
+        ProjectionThemeService.Instance.Changed -= ThemeService_Changed;
+        liveVideoWatchdog.Stop();
+        LiveFreeStage.CloseVideo();
         viewModel.PreviousProjectionPageRequested -= ShowPreviousProjectionPage;
         viewModel.NextProjectionPageRequested -= ShowNextProjectionPage;
         viewModel.ClearProjectionPageState();

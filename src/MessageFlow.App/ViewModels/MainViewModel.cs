@@ -321,7 +321,7 @@ public sealed partial class MainViewModel : ObservableObject
     // contents in one notification rather than adding item by item. See SetResults.
     public BulkObservableCollection<SermonResultViewModel> SermonResults { get; } = [];
 
-    public ObservableCollection<ParagraphResultViewModel> ParagraphResults { get; } = [];
+    public BulkObservableCollection<ParagraphResultViewModel> ParagraphResults { get; } = [];
 
     public ObservableCollection<SavedParagraphViewModel> FavoriteParagraphs { get; } = [];
 
@@ -348,6 +348,9 @@ public sealed partial class MainViewModel : ObservableObject
     public ObservableCollection<ProjectionFontSizeOption> ProjectionFontSizes { get; } = [];
 
     public RelayCommand PreviousParagraphCommand { get; }
+
+    /// <summary>Set by the keyboard "previous" so the projector opens that content on its last screen.</summary>
+    public PreviousScreenRequest PreviousScreen { get; } = new();
 
     public RelayCommand NextParagraphCommand { get; }
 
@@ -575,6 +578,7 @@ public sealed partial class MainViewModel : ObservableObject
         {
             if (SetProperty(ref sermonWithinSearchText, value))
             {
+                OnPropertyChanged(nameof(IsThisSermonScope));
                 OnPropertyChanged(nameof(SermonHighlightQuery));
                 OnPropertyChanged(nameof(PreviewHighlightQuery));
                 QueueSermonWithinSearch();
@@ -689,7 +693,7 @@ public sealed partial class MainViewModel : ObservableObject
                 if (!suppressProjectionDisplayPreferenceSave && value is not null)
                 {
                     ProjectionDisplayService.SavePreference(value.PreferenceKey);
-                    StatusText = $"Projection display set to {value.Label}.";
+                    StatusText = Loc.F("Msg_ProjectionDisplaySet", value.Label);
                 }
             }
         }
@@ -717,7 +721,7 @@ public sealed partial class MainViewModel : ObservableObject
             return selectedBibleTranslation.Id;
         }
 
-        return SelectedUiLanguage.Code switch
+        return SelectedContentLanguage.Code switch
         {
             "fr" => 2,
             "sw" => 3,
@@ -820,7 +824,7 @@ public sealed partial class MainViewModel : ObservableObject
             if (SetProperty(ref selectedBibleNavigationItem, value) && value?.Verse is not null)
             {
                 SelectedBibleVerse = value.Verse;
-                StatusText = $"Selected {value.Verse.ReferenceDisplay}.";
+                StatusText = Loc.F("Msg_SelectedItem", value.Verse.ReferenceDisplay);
             }
         }
     }
@@ -899,7 +903,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     public string LatestBackupDisplay =>
         string.IsNullOrWhiteSpace(LatestBackupPath)
-            ? "No backup created this session."
+            ? Loc.T("Msg_NoBackupThisSession")
             : LatestBackupPath;
 
     public bool IsSearching
@@ -1023,7 +1027,7 @@ public sealed partial class MainViewModel : ObservableObject
         CurrentSelectionMatchesActiveProjection();
 
     public string ProjectionPageIndicatorText =>
-        HasProjectionPages ? $"Page {projectionPageIndex + 1} of {projectionPageCount}" : string.Empty;
+        HasProjectionPages ? Loc.F("Msg_PageOf", projectionPageIndex + 1, projectionPageCount) : string.Empty;
 
     public bool IsBibleMode
     {
@@ -1195,7 +1199,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     public string LibraryCountText =>
         IsBibleMode
-            ? Loc.Count(BibleNavigationItems.Count, "Count_BibleResult_One", "Count_BibleResult_Many")
+            ? Loc.Count(BibleNavigationItems.Count(item => !item.IsGroupHeader), "Count_BibleResult_One", "Count_BibleResult_Many")
             : IsSongsMode
                 ? Loc.Count(SongResults.Count, "Count_Song_One", "Count_Song_Many")
             : isSermonBrowseMode
@@ -1467,6 +1471,12 @@ public sealed partial class MainViewModel : ObservableObject
         StatusText = startupMessages.Count == 0
             ? Loc.T("Sermon_SearchHint")
             : string.Join(' ', startupMessages);
+
+        if (IsBibleAvailable)
+        {
+            // After the window is interactive, so startup time is unchanged.
+            _ = Task.Delay(TimeSpan.FromSeconds(3)).ContinueWith(_ => WarmSmartBibleSearchAsync(), TaskScheduler.Default).Unwrap();
+        }
     }
 
     public Task RefreshFavoritesAsync()
@@ -1521,7 +1531,7 @@ public sealed partial class MainViewModel : ObservableObject
         await LoadContentSourcesAsync(SelectedContentSource?.Id);
         QueueSearch();
         QueueSongSearch();
-        StatusText = "Imported library content is searchable now.";
+        StatusText = Loc.T("Msg_ImportedLibraryContentSearchableNow");
     }
 
     private async Task ClearHistoryAsync()
@@ -1535,7 +1545,7 @@ public sealed partial class MainViewModel : ObservableObject
 
         if (confirmation != MessageBoxResult.Yes)
         {
-            StatusText = "History was kept.";
+            StatusText = Loc.T("Msg_HistoryKept");
             return;
         }
 
@@ -1548,15 +1558,15 @@ public sealed partial class MainViewModel : ObservableObject
 
             ProjectionHistoryItems.Clear();
             SelectedHistoryParagraph = null;
-            StatusText = "History cleared.";
+            StatusText = Loc.T("Msg_HistoryCleared");
         }
         catch (Exception ex)
         {
             App.LogStartupError("Clear history failed.", ex);
-            StatusText = $"History could not be cleared: {ex.Message}";
+            StatusText = Loc.F("Msg_HistoryClearFailed", ex.Message);
             MessageBox.Show(
-                $"History could not be cleared:{Environment.NewLine}{Environment.NewLine}{ex.Message}",
-                "Clear History",
+                Loc.F("Box_HistoryClearFailed", ex.Message),
+                Loc.T("Cap_ClearHistory"),
                 MessageBoxButton.OK,
                 MessageBoxImage.Error);
         }
@@ -1571,7 +1581,7 @@ public sealed partial class MainViewModel : ObservableObject
         try
         {
             IsDatabaseOperationRunning = true;
-            StatusText = "Verifying production data...";
+            StatusText = Loc.T("Msg_VerifyingProductionData");
 
             var report = await BuildProductionVerificationReportAsync();
             var window = new MessageFlow.App.ProductionVerificationWindow(report)
@@ -1583,16 +1593,16 @@ public sealed partial class MainViewModel : ObservableObject
             window.ShowDialog();
 
             StatusText = report.All(item => item.Passed)
-                ? "Production data verification passed."
-                : "Production data verification found items to review.";
+                ? Loc.T("Msg_ProductionPassed")
+                : Loc.T("Msg_ProductionToReview");
         }
         catch (Exception ex)
         {
             App.LogStartupError("Production data verification failed.", ex);
-            StatusText = $"Production verification failed: {ex.Message}";
+            StatusText = Loc.F("Msg_ProductionVerificationFailed", ex.Message);
             MessageBox.Show(
-                $"Production verification failed:{Environment.NewLine}{Environment.NewLine}{ex.Message}",
-                "Verify Production Data",
+                Loc.F("Box_ProductionFailed", ex.Message),
+                Loc.T("Cap_VerifyProduction"),
                 MessageBoxButton.OK,
                 MessageBoxImage.Error);
         }
@@ -1738,6 +1748,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     private async Task RebuildSermonSearchIndexAsync()
     {
+        SermonCatalog.Invalidate();
         var confirmation = MessageBox.Show(
             Loc.T("Confirm_RebuildIndex"),
             Loc.T("Confirm_RebuildIndexTitle"),
@@ -1747,24 +1758,24 @@ public sealed partial class MainViewModel : ObservableObject
 
         if (confirmation != MessageBoxResult.Yes)
         {
-            StatusText = "Sermon search index rebuild canceled.";
+            StatusText = Loc.T("Msg_SermonSearchIndexRebuildCanceled");
             return;
         }
 
         try
         {
             IsDatabaseOperationRunning = true;
-            StatusText = "Rebuilding Sermon search index...";
+            StatusText = Loc.T("Msg_RebuildingSermonSearchIndex");
             await MessageFlowDatabaseRepair.RebuildSearchIndexAsync(MessageFlowDatabase.DefaultDatabasePath, App.LogStartupMessage);
-            StatusText = "Sermon search index rebuilt.";
+            StatusText = Loc.T("Msg_SermonSearchIndexRebuilt");
         }
         catch (Exception ex)
         {
             App.LogStartupError("Sermon search index rebuild failed.", ex);
-            StatusText = $"Sermon search index rebuild failed: {ex.Message}";
+            StatusText = Loc.F("Msg_SermonSearchIndexRebuildFailed", ex.Message);
             MessageBox.Show(
-                $"Sermon search index rebuild failed:{Environment.NewLine}{Environment.NewLine}{ex.Message}",
-                "Rebuild Sermon Search Index",
+                Loc.F("Box_IndexRebuildFailed", ex.Message),
+                Loc.T("Cap_RebuildIndex"),
                 MessageBoxButton.OK,
                 MessageBoxImage.Error);
         }
@@ -1779,15 +1790,15 @@ public sealed partial class MainViewModel : ObservableObject
         try
         {
             IsDatabaseOperationRunning = true;
-            StatusText = "Checking for test data...";
+            StatusText = Loc.T("Msg_CheckingTestData");
 
             var preview = await BuildTestDataCleanupPreviewAsync();
             if (preview.SourceCount == 0)
             {
-                StatusText = "No test data was found.";
+                StatusText = Loc.T("Msg_NoTestData");
                 MessageBox.Show(
-                    "No test sources were found.",
-                    "Cleanup Test Data",
+                    Loc.T("Box_NoTestSources"),
+                    Loc.T("Cap_CleanupTestData"),
                     MessageBoxButton.OK,
                     MessageBoxImage.Information);
                 return;
@@ -1801,7 +1812,7 @@ public sealed partial class MainViewModel : ObservableObject
 
             if (confirmationWindow.ShowDialog() != true)
             {
-                StatusText = "Test data cleanup canceled.";
+                StatusText = Loc.T("Msg_TestDataCleanupCanceled");
                 return;
             }
 
@@ -1817,20 +1828,20 @@ public sealed partial class MainViewModel : ObservableObject
             await LoadContentSourcesAsync();
             await RefreshFilterOptionsPreservingSelectionAsync();
 
-            StatusText = "Test data cleanup completed.";
+            StatusText = Loc.T("Msg_TestDataCleanupCompleted");
             MessageBox.Show(
-                $"Test data cleanup completed.{Environment.NewLine}{Environment.NewLine}Backup created:{Environment.NewLine}{backupPath}",
-                "Cleanup Test Data",
+                Loc.F("Box_TestCleanupDone", backupPath),
+                Loc.T("Cap_CleanupTestData"),
                 MessageBoxButton.OK,
                 MessageBoxImage.Information);
         }
         catch (Exception ex)
         {
             App.LogStartupError("Test data cleanup failed.", ex);
-            StatusText = $"Test data cleanup failed: {ex.Message}";
+            StatusText = Loc.F("Msg_TestDataCleanupFailed", ex.Message);
             MessageBox.Show(
-                $"Test data cleanup failed:{Environment.NewLine}{Environment.NewLine}{ex.Message}",
-                "Cleanup Test Data",
+                Loc.F("Box_TestCleanupFailed", ex.Message),
+                Loc.T("Cap_CleanupTestData"),
                 MessageBoxButton.OK,
                 MessageBoxImage.Error);
         }
@@ -1929,16 +1940,16 @@ public sealed partial class MainViewModel : ObservableObject
         try
         {
             IsDatabaseOperationRunning = true;
-            StatusText = "Checking Brother Frank Circular Letter imports...";
+            StatusText = Loc.T("Msg_CheckingFrankLetters");
             preview = await BuildBrotherFrankCircularLetterCleanupPreviewAsync();
         }
         catch (Exception ex)
         {
             App.LogStartupError("Brother Frank cleanup preview failed.", ex);
-            StatusText = $"Brother Frank cleanup preview failed: {ex.Message}";
+            StatusText = Loc.F("Msg_BrotherFrankCleanupPreviewFailed", ex.Message);
             MessageBox.Show(
-                $"Brother Frank cleanup preview failed:{Environment.NewLine}{Environment.NewLine}{ex.Message}",
-                "Cleanup Brother Frank Circular Letters",
+                Loc.F("Box_FrankPreviewFailed", ex.Message),
+                Loc.T("Cap_CleanupFrank"),
                 MessageBoxButton.OK,
                 MessageBoxImage.Error);
             return;
@@ -1950,42 +1961,34 @@ public sealed partial class MainViewModel : ObservableObject
 
         if (preview.DocumentCount == 0)
         {
-            StatusText = "No Brother Frank Circular Letter imports were found.";
+            StatusText = Loc.T("Msg_NoFrankLetters");
             MessageBox.Show(
-                "No Brother Frank Circular Letter imports were found.",
-                "Cleanup Brother Frank Circular Letters",
+                Loc.T("Msg_NoFrankLetters"),
+                Loc.T("Cap_CleanupFrank"),
                 MessageBoxButton.OK,
                 MessageBoxImage.Information);
             return;
         }
 
         var sampleText = preview.SampleTitles.Count == 0
-            ? "No sample titles available."
+            ? Loc.T("Msg_NoSampleTitles")
             : string.Join(Environment.NewLine, preview.SampleTitles.Select(title => $"- {title}"));
         var confirmation = MessageBox.Show(
-            "Preview of Brother Frank Circular Letter data to remove:" +
-            $"{Environment.NewLine}{Environment.NewLine}" +
-            $"Documents: {preview.DocumentCount:N0}{Environment.NewLine}" +
-            $"Paragraphs: {preview.ParagraphCount:N0}{Environment.NewLine}" +
-            $"Linked favorites: {preview.FavoriteCount:N0}{Environment.NewLine}" +
-            $"Linked projection history: {preview.HistoryCount:N0}{Environment.NewLine}{Environment.NewLine}" +
-            "Sample documents:" +
-            $"{Environment.NewLine}{sampleText}{Environment.NewLine}{Environment.NewLine}" +
-            "This will not remove Brother Branham data, KJV Bible data, unrelated favorites, or the content source configuration.",
-            "Confirm Brother Frank Cleanup",
+            Loc.F("Box_FrankCleanupConfirm", preview.DocumentCount, preview.ParagraphCount, preview.FavoriteCount, preview.HistoryCount, sampleText),
+            Loc.T("Cap_ConfirmFrankCleanup"),
             MessageBoxButton.OKCancel,
             MessageBoxImage.Warning);
 
         if (confirmation != MessageBoxResult.OK)
         {
-            StatusText = "Brother Frank cleanup canceled.";
+            StatusText = Loc.T("Msg_BrotherFrankCleanupCanceled");
             return;
         }
 
         try
         {
             IsDatabaseOperationRunning = true;
-            StatusText = "Removing Brother Frank Circular Letter imports...";
+            StatusText = Loc.T("Msg_RemovingFrankLetters");
 
             var databasePath = MessageFlowDatabase.DefaultDatabasePath;
             var backupPath = Path.Combine(
@@ -2007,24 +2010,20 @@ public sealed partial class MainViewModel : ObservableObject
                 SetResults([]);
             }
 
-            StatusText =
-                $"Brother Frank cleanup completed: {removed.DocumentCount:N0} documents and {removed.ParagraphCount:N0} paragraphs removed.";
+            StatusText = Loc.F("Msg_FrankCleanupDone", removed.DocumentCount, removed.ParagraphCount);
             MessageBox.Show(
-                $"Brother Frank cleanup completed.{Environment.NewLine}{Environment.NewLine}" +
-                $"Removed {removed.DocumentCount:N0} document(s), {removed.ParagraphCount:N0} paragraph(s), " +
-                $"{removed.FavoriteCount:N0} linked favorite(s), and {removed.HistoryCount:N0} linked history item(s)." +
-                $"{Environment.NewLine}{Environment.NewLine}Backup created:{Environment.NewLine}{backupPath}",
-                "Cleanup Brother Frank Circular Letters",
+                Loc.F("Box_FrankCleanupDone", removed.DocumentCount, removed.ParagraphCount, removed.FavoriteCount, removed.HistoryCount, backupPath),
+                Loc.T("Cap_CleanupFrank"),
                 MessageBoxButton.OK,
                 MessageBoxImage.Information);
         }
         catch (Exception ex)
         {
             App.LogStartupError("Brother Frank cleanup failed.", ex);
-            StatusText = $"Brother Frank cleanup failed: {ex.Message}";
+            StatusText = Loc.F("Msg_BrotherFrankCleanupFailed", ex.Message);
             MessageBox.Show(
-                $"Brother Frank cleanup failed:{Environment.NewLine}{Environment.NewLine}{ex.Message}",
-                "Cleanup Brother Frank Circular Letters",
+                Loc.F("Box_FrankCleanupFailed", ex.Message),
+                Loc.T("Cap_CleanupFrank"),
                 MessageBoxButton.OK,
                 MessageBoxImage.Error);
         }
@@ -2155,8 +2154,8 @@ public sealed partial class MainViewModel : ObservableObject
         {
             IsSongsMode = false;
             StatusText = SelectedBibleVerse is null
-                ? "Search by book, chapter, verse, or keyword."
-                : $"Selected {SelectedBibleVerse.ReferenceDisplay}.";
+                ? Loc.T("Msg_BibleSearchByBook")
+                : Loc.F("Msg_SelectedItem", SelectedBibleVerse.ReferenceDisplay);
             return;
         }
 
@@ -2231,8 +2230,8 @@ public sealed partial class MainViewModel : ObservableObject
             StatusText = SelectedSongSection is null
                 ? HasSongContentForCurrentLanguage
                     ? Loc.T("Song_SearchHint")
-                    : Loc.F("Song_NoContentForLanguage", SelectedUiLanguage.NativeName)
-                : $"Selected {SelectedSongSection.SectionLabel}.";
+                    : Loc.F("Song_NoContentForLanguage", SelectedContentLanguage.NativeName)
+                : Loc.F("Msg_SelectedItem", SelectedSongSection.SectionLabel);
             return;
         }
 
@@ -2240,7 +2239,7 @@ public sealed partial class MainViewModel : ObservableObject
         {
             StatusText = SelectedBibleVerse is null
                 ? Loc.T("Bible_SearchHint")
-                : $"Selected {SelectedBibleVerse.ReferenceDisplay}.";
+                : Loc.F("Msg_SelectedItem", SelectedBibleVerse.ReferenceDisplay);
             return;
         }
 
@@ -2255,10 +2254,10 @@ public sealed partial class MainViewModel : ObservableObject
         var defaultBackupName = $"messageflow_backup_{DateTime.Now:yyyyMMdd_HHmmss}.db";
         var dialog = new SaveFileDialog
         {
-            Title = "Backup MessageFlow Database",
+            Title = Loc.T("Msg_BackupDialogTitle"),
             AddExtension = true,
             DefaultExt = ".db",
-            Filter = "SQLite database (*.db)|*.db|All files (*.*)|*.*",
+            Filter = Loc.T("Msg_DatabaseFileFilter"),
             FileName = defaultBackupName,
             OverwritePrompt = true
         };
@@ -2271,23 +2270,23 @@ public sealed partial class MainViewModel : ObservableObject
         try
         {
             IsDatabaseOperationRunning = true;
-            StatusText = "Backing up database...";
+            StatusText = Loc.T("Msg_BackingUpDatabase");
 
             await Task.Run(() => BackupDatabaseFile(databasePath, dialog.FileName));
 
             LatestBackupPath = dialog.FileName;
-            StatusText = $"Backup completed successfully:{Environment.NewLine}{dialog.FileName}";
+            StatusText = Loc.F("Msg_BackupCompletedSuccessfully", dialog.FileName);
 
             MessageBox.Show(
-                $"Backup completed successfully{Environment.NewLine}{Environment.NewLine}{dialog.FileName}",
-                "MessageFlow Backup",
+                Loc.F("Box_BackupDone", dialog.FileName),
+                Loc.T("Cap_Backup"),
                 MessageBoxButton.OK,
                 MessageBoxImage.Information);
         }
         catch (Exception ex)
         {
             App.LogStartupError("Database backup failed.", ex);
-            StatusText = $"Backup failed: {ex.Message}";
+            StatusText = Loc.F("Msg_BackupFailed", ex.Message);
         }
         finally
         {
@@ -2299,10 +2298,10 @@ public sealed partial class MainViewModel : ObservableObject
     {
         var dialog = new OpenFileDialog
         {
-            Title = "Restore MessageFlow Database",
+            Title = Loc.T("Msg_RestoreDialogTitle"),
             CheckFileExists = true,
             DefaultExt = ".db",
-            Filter = "SQLite database (*.db)|*.db|All files (*.*)|*.*"
+            Filter = Loc.T("Msg_DatabaseFileFilter")
         };
 
         if (dialog.ShowDialog() != true)
@@ -2325,19 +2324,19 @@ public sealed partial class MainViewModel : ObservableObject
         try
         {
             IsDatabaseOperationRunning = true;
-            StatusText = "Restoring database...";
+            StatusText = Loc.T("Msg_RestoringDatabase");
 
             var databasePath = MessageFlowDatabase.DefaultDatabasePath;
             await Task.Run(() => RestoreDatabaseFile(databasePath, dialog.FileName));
             await MessageFlowDatabaseRepair.RepairAsync(databasePath, App.LogStartupMessage);
             await ReloadAfterDatabaseRestoreAsync();
 
-            StatusText = "Restore completed successfully.";
+            StatusText = Loc.T("Msg_RestoreCompletedSuccessfully");
         }
         catch (Exception ex)
         {
             App.LogStartupError("Database restore failed.", ex);
-            StatusText = $"Restore failed: {ex.Message}";
+            StatusText = Loc.F("Msg_RestoreFailed", ex.Message);
         }
         finally
         {
@@ -2354,7 +2353,7 @@ public sealed partial class MainViewModel : ObservableObject
             var backupFolder = ResolveBackupsFolder();
             if (!Directory.Exists(backupFolder))
             {
-                StatusText = "Backup folder could not be found.";
+                StatusText = Loc.T("Msg_BackupFolderMissing");
                 return;
             }
 
@@ -2367,7 +2366,7 @@ public sealed partial class MainViewModel : ObservableObject
         catch (Exception ex)
         {
             App.LogStartupError("Open backup folder failed.", ex);
-            StatusText = $"Open backup folder failed: {ex.Message}";
+            StatusText = Loc.F("Msg_OpenBackupFolderFailed", ex.Message);
         }
     }
 
@@ -2391,7 +2390,7 @@ public sealed partial class MainViewModel : ObservableObject
         try
         {
             IsDatabaseOperationRunning = true;
-            StatusText = "Saving content source...";
+            StatusText = Loc.T("Msg_SavingContentSource");
 
             await using var scope = scopeFactory.CreateAsyncScope();
             var dbContext = scope.ServiceProvider.GetRequiredService<MessageFlowDbContext>();
@@ -2402,10 +2401,10 @@ public sealed partial class MainViewModel : ObservableObject
 
             if (duplicateExists)
             {
-                StatusText = $"A source named {dialog.DisplayNameValue} already exists.";
+                StatusText = Loc.F("Msg_SourceNamedAlreadyExists", dialog.DisplayNameValue);
                 MessageBox.Show(
-                    "A source with that generated name already exists. Use a different display name.",
-                    "MessageFlow Sources",
+                    Loc.T("Box_SourceNameExists"),
+                    Loc.T("Cap_Sources"),
                     MessageBoxButton.OK,
                     MessageBoxImage.Information);
                 return;
@@ -2427,17 +2426,17 @@ public sealed partial class MainViewModel : ObservableObject
             await dbContext.SaveChangesAsync();
             await LoadContentSourcesAsync(source.Id);
 
-            StatusText = $"Source added: {source.DisplayName}.";
+            StatusText = Loc.F("Msg_SourceAdded", source.DisplayName);
         }
         catch (DbUpdateException ex)
         {
             App.LogStartupError("Content source save failed.", ex);
-            StatusText = $"Source save failed: {ex.GetBaseException().Message}";
+            StatusText = Loc.F("Msg_SourceSaveFailed", ex.GetBaseException().Message);
         }
         catch (Exception ex)
         {
             App.LogStartupError("Content source save failed.", ex);
-            StatusText = $"Source save failed: {ex.Message}";
+            StatusText = Loc.F("Msg_SourceSaveFailed", ex.Message);
         }
         finally
         {
@@ -2466,21 +2465,21 @@ public sealed partial class MainViewModel : ObservableObject
 
         if (dialog.ShowDialog() != true || dialog.PreviewSummary is null)
         {
-            StatusText = "Bible import canceled. No database changes were made.";
+            StatusText = Loc.T("Msg_BibleImportCanceledNoChanges");
             return;
         }
 
         var preview = dialog.PreviewSummary;
         if (preview.VerseCount == 0)
         {
-            StatusText = "No Bible verses are ready to import.";
+            StatusText = Loc.T("Msg_NoBibleVersesReady");
             return;
         }
 
         try
         {
             IsDatabaseOperationRunning = true;
-            StatusText = $"Preparing {preview.Abbreviation} Bible import...";
+            StatusText = Loc.F("Msg_PreparingBibleImport", preview.Abbreviation);
 
             await using var scope = scopeFactory.CreateAsyncScope();
             var dbContext = scope.ServiceProvider.GetRequiredService<MessageFlowDbContext>();
@@ -2504,7 +2503,7 @@ public sealed partial class MainViewModel : ObservableObject
 
                     if (confirmation != MessageBoxResult.Yes)
                     {
-                        StatusText = "Bible import canceled. Existing verses were kept.";
+                        StatusText = Loc.T("Msg_BibleImportCanceledKept");
                         return;
                     }
                 }
@@ -2578,20 +2577,20 @@ public sealed partial class MainViewModel : ObservableObject
             await transaction.CommitAsync();
 
             await LoadBibleTranslationsAsync(translation.Id);
-            StatusText = $"Imported {preview.Abbreviation}: {distinctRows.Count:N0} verses.";
+            StatusText = Loc.F("Msg_ImportedVerses", preview.Abbreviation, distinctRows.Count);
             MessageBox.Show(
-                $"Imported {distinctRows.Count:N0} verses for {preview.TranslationName} ({preview.Abbreviation}).",
-                "Import Bible",
+                Loc.F("Box_BibleImported", distinctRows.Count, preview.TranslationName, preview.Abbreviation),
+                Loc.T("Cap_ImportBible"),
                 MessageBoxButton.OK,
                 MessageBoxImage.Information);
         }
         catch (Exception ex)
         {
             App.LogStartupError("Bible import failed.", ex);
-            StatusText = $"Bible import failed: {ex.Message}";
+            StatusText = Loc.F("Msg_BibleImportFailed", ex.Message);
             MessageBox.Show(
-                $"Bible import failed:{Environment.NewLine}{Environment.NewLine}{ex.Message}",
-                "Import Bible",
+                Loc.F("Box_BibleImportFailed", ex.Message),
+                Loc.T("Cap_ImportBible"),
                 MessageBoxButton.OK,
                 MessageBoxImage.Error);
         }
@@ -2606,16 +2605,16 @@ public sealed partial class MainViewModel : ObservableObject
         var source = SelectedContentSource;
         if (source is null)
         {
-            StatusText = "Select a source before importing.";
+            StatusText = Loc.T("Msg_SelectSourceImporting");
             return;
         }
 
         if (!CanImportPdfSourceType(source.SourceType))
         {
-            StatusText = "Import for this source type is coming soon.";
+            StatusText = Loc.T("Msg_ImportSourceTypeComingSoon");
             MessageBox.Show(
-                "Import for this source type is coming soon.",
-                "MessageFlow Sources",
+                Loc.T("Msg_ImportSourceTypeComingSoon"),
+                Loc.T("Cap_Sources"),
                 MessageBoxButton.OK,
                 MessageBoxImage.Information);
             return;
@@ -2623,12 +2622,12 @@ public sealed partial class MainViewModel : ObservableObject
 
         if (string.IsNullOrWhiteSpace(source.LocalFolderPath) || !Directory.Exists(source.LocalFolderPath))
         {
-            StatusText = "Source folder does not exist.";
+            StatusText = Loc.T("Msg_SourceFolderMissing");
             App.LogStartupMessage(
                 $"Import preview failed before scan. Source: {source.DisplayName}. Folder: {source.LocalFolderPath ?? "(none)"}. Reason: folder does not exist.");
             MessageBox.Show(
-                "Source folder does not exist.",
-                "MessageFlow Sources",
+                Loc.T("Msg_SourceFolderMissing"),
+                Loc.T("Cap_Sources"),
                 MessageBoxButton.OK,
                 MessageBoxImage.Warning);
             return;
@@ -2639,7 +2638,7 @@ public sealed partial class MainViewModel : ObservableObject
         try
         {
             IsDatabaseOperationRunning = true;
-            StatusText = $"Scanning {source.DisplayName} for import preview...";
+            StatusText = Loc.F("Msg_ScanningImportPreview", source.DisplayName);
             App.LogStartupMessage(
                 $"Import preview scan starting. Source: {source.DisplayName}. Folder: {source.LocalFolderPath}.");
             preview = await BuildImportPreviewAsync(source);
@@ -2651,10 +2650,10 @@ public sealed partial class MainViewModel : ObservableObject
         {
             previewStopwatch.Stop();
             App.LogStartupError("Source import preview failed.", ex);
-            StatusText = $"Import preview failed: {ex.Message}";
+            StatusText = Loc.F("Msg_ImportPreviewFailed", ex.Message);
             MessageBox.Show(
-                $"Import preview failed:{Environment.NewLine}{Environment.NewLine}{ex.Message}",
-                "MessageFlow Import Preview",
+                Loc.F("Box_ImportPreviewFailed", ex.Message),
+                Loc.T("Cap_ImportPreview"),
                 MessageBoxButton.OK,
                 MessageBoxImage.Error);
             return;
@@ -2678,10 +2677,10 @@ public sealed partial class MainViewModel : ObservableObject
         catch (Exception ex)
         {
             App.LogStartupError("Source import preview dialog failed to open.", ex);
-            StatusText = $"Import preview failed: {ex.Message}";
+            StatusText = Loc.F("Msg_ImportPreviewFailed", ex.Message);
             MessageBox.Show(
-                $"Import Preview could not open:{Environment.NewLine}{Environment.NewLine}{ex.Message}",
-                "MessageFlow Import Preview",
+                Loc.F("Box_ImportPreviewOpenFailed", ex.Message),
+                Loc.T("Cap_ImportPreview"),
                 MessageBoxButton.OK,
                 MessageBoxImage.Error);
             return;
@@ -2689,20 +2688,20 @@ public sealed partial class MainViewModel : ObservableObject
 
         if (previewResult != true)
         {
-            StatusText = "Import canceled. No database changes were made.";
+            StatusText = Loc.T("Msg_ImportCanceledNoChanges");
             return;
         }
 
         if (!preview.CanStartImport)
         {
-            StatusText = "No new PDF files are ready to import.";
+            StatusText = Loc.T("Msg_NoNewPdfFiles");
             return;
         }
 
         try
         {
             IsDatabaseOperationRunning = true;
-            StatusText = $"Starting import for {source.DisplayName}...";
+            StatusText = Loc.F("Msg_StartingImport", source.DisplayName);
 
             var progress = new Progress<ImportProgress>(UpdateImportProgress);
             var summary = await Task.Run(async () =>
@@ -2728,13 +2727,12 @@ public sealed partial class MainViewModel : ObservableObject
                 await SearchNowAsync();
             }
 
-            StatusText =
-                $"Import complete for {source.DisplayName}: {summary.ImportedFiles:N0} files, {summary.ImportedParagraphs:N0} paragraphs, {summary.SkippedFiles:N0} skipped, {summary.ErrorCount:N0} errors.";
+            StatusText = Loc.F("Msg_ImportComplete", source.DisplayName, summary.ImportedFiles, summary.ImportedParagraphs, summary.SkippedFiles, summary.ErrorCount);
         }
         catch (Exception ex)
         {
             App.LogStartupError("Source import failed.", ex);
-            StatusText = $"Source import failed: {ex.Message}";
+            StatusText = Loc.F("Msg_SourceImportFailed", ex.Message);
         }
         finally
         {
@@ -2746,12 +2744,12 @@ public sealed partial class MainViewModel : ObservableObject
     {
         if (preview.PdfFilesFound == 0)
         {
-            return "No PDF files found in this source folder.";
+            return Loc.T("Msg_NoPdfInFolder");
         }
 
         return preview.ReadyToImportFiles == 0
-            ? "No new files ready to import."
-            : "Import preview ready.";
+            ? Loc.T("Msg_NoNewFilesReady")
+            : Loc.T("Msg_ImportPreviewReady");
     }
 
     private static void LogImportPreviewDiagnostics(
@@ -2778,17 +2776,17 @@ public sealed partial class MainViewModel : ObservableObject
         var source = SelectedContentSource;
         if (source is null)
         {
-            StatusText = "Select a source before repairing metadata.";
+            StatusText = Loc.T("Msg_SelectSourceRepairingMetadata");
             return;
         }
 
         var sourceContext = CreateSourceMetadataContext(source);
         if (SermonMetadataParser.IsBrotherBranhamSource(sourceContext))
         {
-            StatusText = "Brother Branham metadata is protected and was not changed.";
+            StatusText = Loc.T("Msg_BranhamMetadataProtected");
             MessageBox.Show(
-                "Brother Branham metadata uses the established sermon parser and will not be repaired by this tool.",
-                "MessageFlow Sources",
+                Loc.T("Box_BranhamMetadataProtected"),
+                Loc.T("Cap_Sources"),
                 MessageBoxButton.OK,
                 MessageBoxImage.Information);
             return;
@@ -2796,10 +2794,10 @@ public sealed partial class MainViewModel : ObservableObject
 
         if (!SermonMetadataParser.IsEwaldFrankSource(sourceContext))
         {
-            StatusText = "This repair is currently limited to Ewald Frank publication sources.";
+            StatusText = Loc.T("Msg_RepairLimitedToFrank");
             MessageBox.Show(
-                "This repair action is currently limited to Ewald Frank publication sources.",
-                "MessageFlow Sources",
+                Loc.T("Msg_RepairLimitedToFrank"),
+                Loc.T("Cap_Sources"),
                 MessageBoxButton.OK,
                 MessageBoxImage.Information);
             return;
@@ -2809,13 +2807,13 @@ public sealed partial class MainViewModel : ObservableObject
         try
         {
             IsDatabaseOperationRunning = true;
-            StatusText = $"Checking repair preview for {source.DisplayName}...";
+            StatusText = Loc.F("Msg_CheckingRepairPreview", source.DisplayName);
             repairPreview = await BuildSourceMetadataRepairPreviewAsync(source, sourceContext);
         }
         catch (Exception ex)
         {
             App.LogStartupError("Source metadata repair preview failed.", ex);
-            StatusText = $"Source metadata repair preview failed: {ex.Message}";
+            StatusText = Loc.F("Msg_SourceMetadataRepairPreviewFailed", ex.Message);
             return;
         }
         finally
@@ -2825,36 +2823,37 @@ public sealed partial class MainViewModel : ObservableObject
 
         if (repairPreview.DocumentCount == 0)
         {
-            StatusText = $"No documents were found for {source.DisplayName}.";
+            StatusText = Loc.F("Msg_NoDocumentsFor", source.DisplayName);
             MessageBox.Show(
-                "No imported documents were found for the selected source.",
-                "Repair Source Metadata",
+                Loc.T("Box_NoDocumentsForSource"),
+                Loc.T("Cap_RepairMetadata"),
                 MessageBoxButton.OK,
                 MessageBoxImage.Information);
             return;
         }
 
         var confirmation = MessageBox.Show(
-            $"Repair metadata for \"{source.DisplayName}\"?{Environment.NewLine}{Environment.NewLine}" +
-            $"Documents checked: {repairPreview.DocumentCount:N0}{Environment.NewLine}" +
-            $"Documents that would be repaired: {repairPreview.DocumentsToRepairCount:N0}{Environment.NewLine}" +
-            $"Source type would change: {(repairPreview.WouldChangeSourceType ? "Yes" : "No")}{Environment.NewLine}{Environment.NewLine}" +
-            "This updates title, code, year, author, and source type from local PDF file names. Paragraph text, favorites, and projection history are not changed.",
-            "Repair Source Metadata",
+            Loc.F(
+                "Box_RepairConfirm",
+                source.DisplayName,
+                repairPreview.DocumentCount,
+                repairPreview.DocumentsToRepairCount,
+                Loc.T(repairPreview.WouldChangeSourceType ? "Word_Yes" : "Word_No")),
+            Loc.T("Cap_RepairMetadata"),
             MessageBoxButton.YesNo,
             MessageBoxImage.Warning,
             MessageBoxResult.No);
 
         if (confirmation != MessageBoxResult.Yes)
         {
-            StatusText = "Source metadata repair canceled.";
+            StatusText = Loc.T("Msg_SourceMetadataRepairCanceled");
             return;
         }
 
         try
         {
             IsDatabaseOperationRunning = true;
-            StatusText = $"Repairing metadata for {source.DisplayName}...";
+            StatusText = Loc.F("Msg_RepairingMetadata", source.DisplayName);
 
             var repairedCount = await Task.Run(async () =>
             {
@@ -2976,13 +2975,13 @@ public sealed partial class MainViewModel : ObservableObject
             }
 
             StatusText = repairedCount == 0
-                ? $"No metadata changes were needed for {source.DisplayName}."
-                : $"Repaired metadata for {repairedCount:N0} document(s) in {source.DisplayName}.";
+                ? Loc.F("Msg_NoMetadataChanges", source.DisplayName)
+                : Loc.F("Msg_RepairedMetadata", repairedCount, source.DisplayName);
         }
         catch (Exception ex)
         {
             App.LogStartupError("Source metadata repair failed.", ex);
-            StatusText = $"Source metadata repair failed: {ex.Message}";
+            StatusText = Loc.F("Msg_SourceMetadataRepairFailed", ex.Message);
         }
         finally
         {
@@ -3305,7 +3304,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         if (isSermonReadingMode)
         {
-            StatusText = "Use Search Inside This Sermon, or go Back to Search Results.";
+            StatusText = Loc.T("Msg_UseFindInSermonOrBack");
             return;
         }
 
@@ -3409,7 +3408,7 @@ public sealed partial class MainViewModel : ObservableObject
         {
             App.LogStartupError("Bible search failed.", ex);
             ClearBibleNavigation(clearSelectedVerse: true);
-            StatusText = $"Bible search failed: {ex.Message}";
+            StatusText = Loc.F("Msg_BibleSearchFailed", ex.Message);
         }
         finally
         {
@@ -3430,7 +3429,7 @@ public sealed partial class MainViewModel : ObservableObject
             return await BuildReferenceNavigationAsync(selectedBookReference, cancellationToken);
         }
 
-        if (BibleReferenceParser.TryParse(queryText, out var reference) && reference.IsValid)
+        if (BibleReferenceParser.TryParseLoose(queryText, out var reference) && reference.IsValid)
         {
             return await BuildReferenceNavigationAsync(reference, cancellationToken);
         }
@@ -3444,8 +3443,28 @@ public sealed partial class MainViewModel : ObservableObject
                     .ToList(),
                 [],
                 Loc.F("Status_BooksFound", Loc.Count(bookMatches.Count, "Count_BibleBook_One", "Count_BibleBook_Many")),
-                AutoPreviewFirstVerse: false);
+                AutoPreviewFirstVerse: false,
+                Kind: BibleListKind.Books);
         }
+
+        var looseBooks = FindLooseBookItems(queryText);
+        if (looseBooks.Count > 0)
+        {
+            return new BibleNavigationResult(
+                looseBooks,
+                [],
+                Loc.F("Status_BooksFound", Loc.Count(looseBooks.Count, "Count_BibleBook_One", "Count_BibleBook_Many")),
+                AutoPreviewFirstVerse: false,
+                Kind: BibleListKind.Books);
+        }
+
+        var smartResult = await BuildSmartBibleNavigationAsync(queryText, cancellationToken);
+        if (smartResult is not null)
+        {
+            return smartResult with { Kind = BibleListKind.SearchResults };
+        }
+
+        BibleDidYouMean = string.Empty;
 
         await using var scope = scopeFactory.CreateAsyncScope();
         var bibleSearchService = scope.ServiceProvider.GetRequiredService<IBibleSearchService>();
@@ -3479,7 +3498,10 @@ public sealed partial class MainViewModel : ObservableObject
                         "Status_SelectedInChapterContext",
                         Localizer.Instance.BookReference(reference.BookName, reference.Chapter, reference.Verse)),
             AutoPreviewFirstVerse: reference.Verse is null,
-            SelectedVerseNumber: reference.Verse);
+            SelectedVerseNumber: reference.Verse,
+            Kind: BibleListKind.ChapterVerses,
+            OpenBook: reference.BookName,
+            OpenChapter: reference.Chapter);
     }
 
     private async Task<IReadOnlyList<BibleVerseResultViewModel>> LoadBibleVersesForReferenceAsync(
@@ -3520,6 +3542,7 @@ public sealed partial class MainViewModel : ObservableObject
 
         SelectedBibleNavigationItem = null;
         SelectedBibleVerse = null;
+        SetBibleListKind(BibleListKind.Chapters, item.BookName);
         StatusText = Loc.F(
             "Status_ChaptersFound",
             Loc.Count(chapters.Count, "Count_Chapter_One", "Count_Chapter_Many"),
@@ -3548,7 +3571,10 @@ public sealed partial class MainViewModel : ObservableObject
                     "Status_VersesFoundIn",
                     Loc.Count(verses.Count, "Count_Verse_One", "Count_Verse_Many"),
                     Localizer.Instance.BookReference(item.BookName, item.Chapter.Value)),
-                AutoPreviewFirstVerse: false),
+                AutoPreviewFirstVerse: false,
+                Kind: BibleListKind.ChapterVerses,
+                OpenBook: item.BookName,
+                OpenChapter: item.Chapter.Value),
             selectExactOrKeywordVerse: false);
     }
 
@@ -3629,6 +3655,7 @@ public sealed partial class MainViewModel : ObservableObject
         // screen until the new ones are ready, and the UI thread rebuilds each list once.
         BibleResults.ReplaceAll(result.Verses);
         BibleNavigationItems.ReplaceAll(result.Items);
+        SetBibleListKind(result.Kind, result.OpenBook, result.OpenChapter);
 
         var selectedVerseItem = result.SelectedVerseNumber is null
             ? null
@@ -3654,6 +3681,10 @@ public sealed partial class MainViewModel : ObservableObject
     {
         BibleResults.Clear();
         BibleNavigationItems.Clear();
+        queryBibleBooks = [];
+        queryBibleChapter = null;
+        SetBibleListKind(BibleListKind.None);
+        RaiseBibleScopeProperties();
         SelectedBibleNavigationItem = null;
         if (clearSelectedVerse)
         {
@@ -3690,6 +3721,16 @@ public sealed partial class MainViewModel : ObservableObject
             await SearchBibleAsync();
             if (SelectedBibleNavigationItem is null && BibleNavigationItems.Count > 0)
             {
+                // Word-search results start with a chapter heading: Enter first selects the best
+                // verse (shown in the preview); a second Enter projects it.
+                var firstHit = BibleNavigationItems.FirstOrDefault(candidate => candidate.IsSearchHit);
+                if (firstHit is not null)
+                {
+                    SelectedBibleNavigationItem = firstHit;
+                    BibleScrollRequested?.Invoke(firstHit);
+                    return;
+                }
+
                 SelectedBibleNavigationItem = BibleNavigationItems[0];
             }
         }
@@ -3712,10 +3753,16 @@ public sealed partial class MainViewModel : ObservableObject
             return;
         }
 
+        if (item.IsSearchHit)
+        {
+            await OpenBibleSearchHitAsync(item);
+            return;
+        }
+
         if (item.Verse is not null)
         {
             SelectedBibleVerse = item.Verse;
-            StatusText = $"Selected {item.Verse.ReferenceDisplay}.";
+            StatusText = Loc.F("Msg_SelectedItem", item.Verse.ReferenceDisplay);
         }
     }
 
@@ -3740,7 +3787,7 @@ public sealed partial class MainViewModel : ObservableObject
             var result = results.FirstOrDefault();
             if (result is null)
             {
-                StatusText = "No matching Bible verse found.";
+                StatusText = Loc.T("Msg_NoMatchingVerse");
                 return true;
             }
 
@@ -3749,6 +3796,7 @@ public sealed partial class MainViewModel : ObservableObject
             suppressBibleSearchQueue = false;
             BibleResults.Clear();
             BibleNavigationItems.Clear();
+            SetBibleListKind(BibleListKind.None);
             var verse = new BibleVerseResultViewModel(result);
             BibleResults.Add(verse);
             var navigationItem = BibleNavigationItemViewModel.ForVerse(verse);
@@ -3762,7 +3810,7 @@ public sealed partial class MainViewModel : ObservableObject
         catch (Exception ex)
         {
             App.LogStartupError("Bible quick project failed.", ex);
-            StatusText = $"Bible quick project failed: {ex.Message}";
+            StatusText = Loc.F("Msg_BibleQuickProjectFailed", ex.Message);
             return true;
         }
     }
@@ -3841,7 +3889,7 @@ public sealed partial class MainViewModel : ObservableObject
             StatusText = SongResults.Count == 0
                 ? HasSongContentForCurrentLanguage
                     ? Loc.T("Status_NoSongsFound")
-                    : Loc.F("Song_NoContentForLanguage", SelectedUiLanguage.NativeName)
+                    : Loc.F("Song_NoContentForLanguage", SelectedContentLanguage.NativeName)
                 : Loc.Count(SongResults.Count, "Count_Song_One", "Count_Song_Many") + ".";
         }
         catch (OperationCanceledException)
@@ -3856,7 +3904,7 @@ public sealed partial class MainViewModel : ObservableObject
                 SelectedSong = null;
                 if (IsSongsMode)
                 {
-                    StatusText = $"Song search failed: {ex.Message}";
+                    StatusText = Loc.F("Msg_SongSearchFailed", ex.Message);
                 }
             }
         }
@@ -3907,8 +3955,8 @@ public sealed partial class MainViewModel : ObservableObject
             if (IsSongsMode)
             {
                 StatusText = SelectedSongSection is null
-                    ? $"No lyric sections found for {song.Title}."
-                    : $"Selected {SelectedSongSection.SectionLabel}.";
+                    ? Loc.F("Msg_NoLyricSections", song.Title)
+                    : Loc.F("Msg_SelectedItem", SelectedSongSection.SectionLabel);
             }
         }
         catch (Exception ex)
@@ -3918,7 +3966,7 @@ public sealed partial class MainViewModel : ObservableObject
             SelectedSongSection = null;
             if (IsSongsMode)
             {
-                StatusText = $"Could not load song sections: {ex.Message}";
+                StatusText = Loc.F("Msg_SongSectionsLoadFailed", ex.Message);
             }
         }
     }
@@ -4011,7 +4059,8 @@ public sealed partial class MainViewModel : ObservableObject
             Interlocked.Increment(ref searchRequestVersion),
             projectBestResult,
             ContentLanguageCode,
-            VisibleContentSourceIds);
+            VisibleContentSourceIds,
+            SearchAllLanguages);
     }
 
     /// <summary>
@@ -4064,6 +4113,7 @@ public sealed partial class MainViewModel : ObservableObject
             StatusText = Loc.T("Status_Searching");
 
             var resultViewModels = await LoadSearchResultsAsync(snapshot, cancellationToken);
+            var queryMilliseconds = stopwatch.ElapsedMilliseconds;
             cancellationToken.ThrowIfCancellationRequested();
             if (!IsCurrentSearch(snapshot))
             {
@@ -4075,12 +4125,19 @@ public sealed partial class MainViewModel : ObservableObject
             // Every new browse or search starts capped again; "Show all" lasts for one listing.
             showAllBrowseResults = false;
             SetResults(resultViewModels, preferredParagraphId, snapshot.IsFilterOnlyBrowse);
+            var listedMilliseconds = stopwatch.ElapsedMilliseconds;
+            var resultCount = resultViewModels.Count;
+
+            // "shown" = after the new results are laid out and drawn: what the operator waits for.
+            _ = System.Windows.Application.Current.Dispatcher.BeginInvoke(
+                () => App.LogStartupMessage($"Sermon search: {resultCount} results, query {queryMilliseconds} ms, listed {listedMilliseconds} ms, shown {stopwatch.ElapsedMilliseconds} ms."),
+                System.Windows.Threading.DispatcherPriority.ContextIdle);
 
             if (snapshot.ProjectBestResult)
             {
                 if (SelectedParagraph is null)
                 {
-                    StatusText = "No matching paragraph found.";
+                    StatusText = Loc.T("Msg_NoMatchingParagraph");
                     return;
                 }
 
@@ -4098,7 +4155,7 @@ public sealed partial class MainViewModel : ObservableObject
             if (IsCurrentSearch(snapshot))
             {
                 SetResults([], isSermonBrowseMode: false);
-                StatusText = $"Search failed: {ex.Message}";
+                StatusText = Loc.F("Msg_SearchFailed", ex.Message);
             }
         }
         finally
@@ -4119,7 +4176,7 @@ public sealed partial class MainViewModel : ObservableObject
             await using var scope = scopeFactory.CreateAsyncScope();
             var searchService = scope.ServiceProvider.GetRequiredService<ISermonSearchService>();
             var dbContext = scope.ServiceProvider.GetRequiredService<MessageFlowDbContext>();
-            var language = snapshot.Language;
+            var language = snapshot.AllLanguages ? null : snapshot.Language;
 
             // The sources visible in the church UI are part of the query, not a filter applied to
             // the results afterwards. Removing rows after the query has already applied its LIMIT
@@ -4162,6 +4219,11 @@ public sealed partial class MainViewModel : ObservableObject
             }
 
             cancellationToken.ThrowIfCancellationRequested();
+            if (!snapshot.IsFilterOnlyBrowse)
+            {
+                results = MergeTitleHits(await FindSermonsByTitleAsync(dbContext, snapshot, cancellationToken), results);
+            }
+
             var viewModels = results
                 .Select(result => new ParagraphResultViewModel(result))
                 .ToList();
@@ -4180,6 +4242,7 @@ public sealed partial class MainViewModel : ObservableObject
             return;
         }
 
+        var timing = Stopwatch.StartNew();
         IsSermonReadingMode = false;
         var browseModeChanged = this.isSermonBrowseMode != isSermonBrowseMode;
         this.isSermonBrowseMode = isSermonBrowseMode;
@@ -4227,6 +4290,7 @@ public sealed partial class MainViewModel : ObservableObject
         // SelectedSermon = null back through the two-way binding. Refreshing paragraphs for a null
         // selection would load every paragraph of the whole library one at a time, only to be
         // replaced moments later when the real next selection is applied below.
+        var groupedMs = timing.ElapsedMilliseconds;
         suppressSermonSelectionRefresh = true;
         try
         {
@@ -4236,6 +4300,8 @@ public sealed partial class MainViewModel : ObservableObject
         {
             suppressSermonSelectionRefresh = false;
         }
+
+        var listedMs = timing.ElapsedMilliseconds;
 
         OnPropertyChanged(nameof(IsSermonBrowseCapped));
         OnPropertyChanged(nameof(SermonBrowseCapNotice));
@@ -4248,13 +4314,19 @@ public sealed partial class MainViewModel : ObservableObject
         if (SelectedSermon == nextSermon)
         {
             RefreshParagraphResultsForSelectedSermon(preferredParagraphId);
-            return;
+        }
+        else
+        {
+            SelectedSermon = nextSermon;
+            if (preferredParagraphId is not null)
+            {
+                RefreshParagraphResultsForSelectedSermon(preferredParagraphId);
+            }
         }
 
-        SelectedSermon = nextSermon;
-        if (preferredParagraphId is not null)
+        if (timing.ElapsedMilliseconds > 300)
         {
-            RefreshParagraphResultsForSelectedSermon(preferredParagraphId);
+            App.LogStartupMessage($"Result list slow: {sermons.Count} documents, {ParagraphResults.Count} paragraphs; grouped {groupedMs} ms, list {listedMs - groupedMs} ms, selection {timing.ElapsedMilliseconds - listedMs} ms.");
         }
     }
 
@@ -4302,7 +4374,7 @@ public sealed partial class MainViewModel : ObservableObject
         {
             if (!HasSermonContentForCurrentLanguage)
             {
-                return Loc.F("Sermon_NoContentForLanguage", SelectedUiLanguage.NativeName);
+                return Loc.F("Sermon_NoContentForLanguage", SelectedContentLanguage.NativeName);
             }
 
             // Naming the library makes it obvious the search was scoped, rather than leaving the
@@ -4343,16 +4415,13 @@ public sealed partial class MainViewModel : ObservableObject
 
     private void RefreshParagraphResultsForSelectedSermon(int? preferredParagraphId = null)
     {
-        ParagraphResults.Clear();
-
         var paragraphs = SelectedSermon is null
             ? allParagraphResults
             : allParagraphResults.Where(paragraph => paragraph.SermonId == SelectedSermon.SermonId);
 
-        foreach (var paragraph in paragraphs.OrderBy(paragraph => paragraph.ParagraphNumber))
-        {
-            ParagraphResults.Add(paragraph);
-        }
+        // One Reset for the whole list: adding the paragraphs one by one made the list run its
+        // selection bookkeeping for each of them (1.2 to 1.7 s for 75 to 189 paragraphs).
+        ParagraphResults.ReplaceAll(paragraphs.OrderBy(paragraph => paragraph.ParagraphNumber));
 
         SelectedParagraph = preferredParagraphId is null
             ? ParagraphResults.FirstOrDefault()
@@ -4364,6 +4433,7 @@ public sealed partial class MainViewModel : ObservableObject
             QueueSermonWithinSearch();
         }
     }
+
 
     private void QueueSermonWithinSearch()
     {
@@ -4417,7 +4487,7 @@ public sealed partial class MainViewModel : ObservableObject
         var readingSermon = focusedSermon;
         if (focusedId is null || readingSermon is null || !isSermonReadingMode)
         {
-            SermonWithinSearchStatus = "Open a Sermon to search inside it.";
+            SermonWithinSearchStatus = Loc.T("Msg_OpenSermonToFind");
             RaiseSermonWithinSearchCommandStates();
             return;
         }
@@ -4425,7 +4495,7 @@ public sealed partial class MainViewModel : ObservableObject
         var query = SermonTextSearchPattern.Create(queryText);
         if (query.IsEmpty)
         {
-            SermonWithinSearchStatus = "Find in selected Sermon.";
+            SermonWithinSearchStatus = Loc.T("Msg_FindInSermon");
             RaiseSermonWithinSearchCommandStates();
             return;
         }
@@ -4455,7 +4525,7 @@ public sealed partial class MainViewModel : ObservableObject
 
         if (sermonWithinMatches.Count == 0)
         {
-            SermonWithinSearchStatus = $"0 matches in this Sermon - {BuildSermonIdentity(readingSermon)}.";
+            SermonWithinSearchStatus = Loc.F("Msg_NoMatchesInSermon", BuildSermonIdentity(readingSermon));
             RaiseSermonWithinSearchCommandStates();
             return;
         }
@@ -4477,10 +4547,10 @@ public sealed partial class MainViewModel : ObservableObject
 
         OnPropertyChanged(nameof(FocusedSermonMatchCount));
         SermonWithinSearchStatus = focusedSermonId is null
-            ? "Open a Sermon to search inside it."
+            ? Loc.T("Msg_OpenSermonToFind")
             : string.IsNullOrWhiteSpace(queryText)
-                ? "Find in selected Sermon."
-                : "Searching selected Sermon...";
+                ? Loc.T("Msg_FindInSermon")
+                : Loc.T("Msg_SearchingSermon");
 
         RaiseSermonWithinSearchCommandStates();
     }
@@ -4559,11 +4629,7 @@ public sealed partial class MainViewModel : ObservableObject
         IReadOnlyList<ParagraphResultViewModel> paragraphs,
         int? preferredParagraphId)
     {
-        ParagraphResults.Clear();
-        foreach (var paragraph in paragraphs.OrderBy(paragraph => paragraph.ParagraphNumber))
-        {
-            ParagraphResults.Add(paragraph);
-        }
+        ParagraphResults.ReplaceAll(paragraphs.OrderBy(paragraph => paragraph.ParagraphNumber));
 
         if (ParagraphResults.Count == 0)
         {
@@ -4582,9 +4648,17 @@ public sealed partial class MainViewModel : ObservableObject
 
     private string BuildSermonWithinMatchStatus(ParagraphResultViewModel paragraph)
     {
-        var matchCountText = $"{sermonWithinMatches.Count:N0} {(sermonWithinMatches.Count == 1 ? "match" : "matches")}";
-        return $"{matchCountText} - Match {sermonWithinMatchIndex + 1:N0} of {sermonWithinMatches.Count:N0} - " +
-               $"Paragraph {paragraph.ParagraphNumber} - {BuildSermonIdentity(paragraph)}: {CreateSearchStatusSnippet(paragraph.FullParagraphText, SermonWithinSearchText)}";
+        var matchCountText = sermonWithinMatches.Count == 1
+            ? Loc.T("Msg_OneMatch")
+            : Loc.F("Msg_ManyMatches", sermonWithinMatches.Count);
+        return Loc.F(
+            "Msg_MatchStatus",
+            matchCountText,
+            sermonWithinMatchIndex + 1,
+            sermonWithinMatches.Count,
+            paragraph.ParagraphNumber,
+            BuildSermonIdentity(paragraph),
+            CreateSearchStatusSnippet(paragraph.FullParagraphText, SermonWithinSearchText));
     }
 
     private static string BuildSermonIdentity(SermonResultViewModel sermon)
@@ -4666,8 +4740,8 @@ public sealed partial class MainViewModel : ObservableObject
         sermonWithinMatchIndex = -1;
         OnPropertyChanged(nameof(FocusedSermonMatchCount));
         SermonWithinSearchStatus = focusedSermonId is null
-            ? "Open a Sermon to search inside it."
-            : "Find in selected Sermon.";
+            ? Loc.T("Msg_OpenSermonToFind")
+            : Loc.T("Msg_FindInSermon");
 
         if (resetText && !string.IsNullOrEmpty(sermonWithinSearchText))
         {
@@ -4683,7 +4757,7 @@ public sealed partial class MainViewModel : ObservableObject
         sermon ??= SelectedSermon;
         if (sermon is null)
         {
-            StatusText = "Select a Sermon, then choose Open Sermon.";
+            StatusText = Loc.T("Msg_SelectSermonThenChooseOpen");
             return;
         }
 
@@ -4724,8 +4798,8 @@ public sealed partial class MainViewModel : ObservableObject
             OnPropertyChanged(nameof(FocusedSermonParagraphCount));
             ReplaceParagraphResultsForSelectedSermon(focusedSermonParagraphs, preferredParagraphId);
             StatusText = ParagraphResults.Count == 0
-                ? $"{sermon.Title} has no paragraphs."
-                : $"Reading {sermon.Title} - {ParagraphResults.Count:N0} paragraphs.";
+                ? Loc.F("Msg_SermonNoParagraphs", sermon.Title)
+                : Loc.F("Msg_ReadingSermon", sermon.Title, ParagraphResults.Count);
         }
         catch (Exception ex)
         {
@@ -4737,7 +4811,7 @@ public sealed partial class MainViewModel : ObservableObject
             OnPropertyChanged(nameof(FocusedSermonParagraphCount));
             OnPropertyChanged(nameof(SermonReadingHeader));
             OnPropertyChanged(nameof(SermonReadingMeta));
-            StatusText = $"Could not open Sermon: {ex.Message}";
+            StatusText = Loc.F("Msg_SermonOpenFailed", ex.Message);
         }
     }
 
@@ -4766,8 +4840,8 @@ public sealed partial class MainViewModel : ObservableObject
             : allParagraphResults.FirstOrDefault(paragraph => paragraph.SermonId == sermonId)?.ParagraphId;
         RefreshParagraphResultsForSelectedSermon(preferredMatchId);
         StatusText = string.IsNullOrWhiteSpace(SearchText)
-            ? "Back to Sermon results."
-            : $"Back to results for \"{SearchText.Trim()}\".";
+            ? Loc.T("Msg_BackToResults")
+            : Loc.F("Msg_BackToResultsFor", SearchText.Trim());
     }
 
     private async void SelectPreviousParagraph()
@@ -4822,8 +4896,8 @@ public sealed partial class MainViewModel : ObservableObject
         if (currentIndex < 0 || nextIndex < 0 || nextIndex >= focusedSermonParagraphs.Count)
         {
             StatusText = offset > 0
-                ? "Already at the last paragraph."
-                : "Already at the first paragraph.";
+                ? Loc.T("Msg_LastParagraph")
+                : Loc.T("Msg_FirstParagraph");
             return Task.CompletedTask;
         }
 
@@ -4832,12 +4906,12 @@ public sealed partial class MainViewModel : ObservableObject
         {
             if (TrySetLiveProjection(CreateSermonSnapshot(SelectedParagraph)))
             {
-                StatusText = $"Projecting Paragraph {SelectedParagraph.ParagraphNumber}.";
+                StatusText = Loc.F("Msg_ProjectingParagraph", SelectedParagraph.ParagraphNumber);
             }
         }
         else
         {
-            StatusText = $"Selected Paragraph {SelectedParagraph.ParagraphNumber}.";
+            StatusText = Loc.F("Msg_SelectedParagraph", SelectedParagraph.ParagraphNumber);
         }
 
         return Task.CompletedTask;
@@ -4894,8 +4968,8 @@ public sealed partial class MainViewModel : ObservableObject
             if (adjacentVerse is null)
             {
                 StatusText = offset > 0
-                    ? "Already at the last verse."
-                    : "Already at the first verse.";
+                    ? Loc.T("Msg_LastVerse")
+                    : Loc.T("Msg_FirstVerse");
                 return;
             }
 
@@ -4920,18 +4994,18 @@ public sealed partial class MainViewModel : ObservableObject
             {
                 if (TrySetLiveProjection(CreateBibleSnapshot(existing)))
                 {
-                    StatusText = $"Projecting {existing.ReferenceDisplay} ({existing.TranslationAbbreviation}).";
+                    StatusText = Loc.F("Msg_ProjectingVerse", existing.ReferenceDisplay, existing.TranslationAbbreviation);
                 }
             }
             else
             {
-                StatusText = $"Selected {SelectedBibleVerse.ReferenceDisplay}.";
+                StatusText = Loc.F("Msg_SelectedItem", SelectedBibleVerse.ReferenceDisplay);
             }
         }
         catch (Exception ex)
         {
             App.LogStartupError("Bible verse navigation failed.", ex);
-            StatusText = $"Could not move Bible selection: {ex.Message}";
+            StatusText = Loc.F("Msg_BibleMoveFailed", ex.Message);
         }
     }
 
@@ -4959,8 +5033,8 @@ public sealed partial class MainViewModel : ObservableObject
         if (nextIndex == currentIndex)
         {
             StatusText = offset > 0
-                ? "Already at the last song section."
-                : "Already at the first song section.";
+                ? Loc.T("Msg_LastSongSection")
+                : Loc.T("Msg_FirstSongSection");
             return;
         }
 
@@ -4969,12 +5043,12 @@ public sealed partial class MainViewModel : ObservableObject
         {
             if (TrySetLiveProjection(CreateSongSnapshot(SelectedSong, SelectedSongSection)))
             {
-                StatusText = $"Projecting {SelectedSong.Title} - {SelectedSongSection.SectionLabel}.";
+                StatusText = Loc.F("Msg_ProjectingSong", SelectedSong.Title, SelectedSongSection.SectionLabel);
             }
         }
         else
         {
-            StatusText = $"Selected {SelectedSongSection.SectionLabel}.";
+            StatusText = Loc.F("Msg_SelectedItem", SelectedSongSection.SectionLabel);
         }
     }
 
@@ -4984,13 +5058,13 @@ public sealed partial class MainViewModel : ObservableObject
         {
             if (SelectedBibleVerse is null)
             {
-                StatusText = "Please select a Bible verse before copying.";
+                StatusText = Loc.T("Msg_PleaseSelectBibleVerseCopying");
                 return;
             }
 
             Clipboard.SetText(
                 $"{SelectedBibleVerse.ReferenceDisplay} {SelectedBibleVerse.TranslationAbbreviation}{Environment.NewLine}{SelectedBibleVerse.Text}");
-            StatusText = "Bible verse copied.";
+            StatusText = Loc.T("Msg_BibleVerseCopied");
             return;
         }
 
@@ -4998,13 +5072,13 @@ public sealed partial class MainViewModel : ObservableObject
         {
             if (SelectedSong is null || SelectedSongSection is null)
             {
-                StatusText = "Please select a song section before copying.";
+                StatusText = Loc.T("Msg_PleaseSelectSongSectionCopying");
                 return;
             }
 
             Clipboard.SetText(
                 $"{SelectedSong.Title} - {SelectedSongSection.SectionLabel}{Environment.NewLine}{SelectedSongSection.Text}");
-            StatusText = "Song section copied.";
+            StatusText = Loc.T("Msg_SongSectionCopied");
             return;
         }
 
@@ -5014,7 +5088,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         Clipboard.SetText(SelectedParagraph.FullParagraphText);
-        StatusText = "Paragraph copied.";
+        StatusText = Loc.T("Msg_ParagraphCopied");
     }
 
     private async void ProjectSelectedParagraph()
@@ -5033,7 +5107,7 @@ public sealed partial class MainViewModel : ObservableObject
 
         if (SelectedParagraph is null)
         {
-            StatusText = "Please select a paragraph before projecting.";
+            StatusText = Loc.T("Msg_PleaseSelectParagraphProjecting");
             return;
         }
 
@@ -5054,10 +5128,11 @@ public sealed partial class MainViewModel : ObservableObject
         if (!isOpen)
         {
             ActiveProjectionContent = null;
+            EndFreePageProjectionForLibraryContent();
             ClearProjectionPageState();
             if (StatusText.StartsWith("Projecting ", StringComparison.Ordinal))
             {
-                StatusText = "Ready";
+                StatusText = Loc.T("Msg_Ready");
             }
         }
     }
@@ -5077,8 +5152,14 @@ public sealed partial class MainViewModel : ObservableObject
                 : isAdaptiveWindowed
                     ? "Projection opened in windowed mode"
                     : "Projection opened";
-        StatusText =
-            $"{messagePrefix} on {displayTarget.StatusDisplayName}. Screens detected: {displayTarget.ScreenCount:N0}. Bounds: {displayTarget.BoundsDisplay}.";
+        var openedKey = isTest
+            ? isWindowedPreview ? "Msg_ProjectionTestPreviewOpened" : "Msg_ProjectionTestOpened"
+            : isWindowedPreview
+                ? "Msg_ProjectionPreviewOpened"
+                : isAdaptiveWindowed
+                    ? "Msg_ProjectionOpenedWindowed"
+                    : "Msg_ProjectionOpened";
+        StatusText = Loc.F(openedKey, displayTarget.StatusDisplayName, displayTarget.ScreenCount, displayTarget.BoundsDisplay);
 
         App.LogStartupMessage(
             $"{messagePrefix}." +
@@ -5172,7 +5253,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         if (SelectedParagraph is null)
         {
-            StatusText = "Please select a paragraph before projecting.";
+            StatusText = Loc.T("Msg_PleaseSelectParagraphProjecting");
             return;
         }
 
@@ -5183,7 +5264,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         if (savedParagraph is null)
         {
-            StatusText = "Please select a saved paragraph before projecting.";
+            StatusText = Loc.T("Msg_PleaseSelectSavedParagraphProjecting");
             return;
         }
 
@@ -5202,7 +5283,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         if (favorite is null)
         {
-            StatusText = "Please select a Bible favorite before projecting.";
+            StatusText = Loc.T("Msg_PleaseSelectBibleFavoriteProjecting");
             return;
         }
 
@@ -5232,19 +5313,19 @@ public sealed partial class MainViewModel : ObservableObject
         SelectedBibleVerse = existingVerse;
         selectedBibleVerseIsFavorite = true;
         OnPropertyChanged(nameof(FavoriteButtonText));
-        StatusText = $"Selected {favorite.ReferenceDisplay}.";
+        StatusText = Loc.F("Msg_SelectedItem", favorite.ReferenceDisplay);
     }
 
     private void CopyBibleFavorite(BibleFavoriteVerseViewModel? favorite)
     {
         if (favorite is null)
         {
-            StatusText = "Please select a Bible favorite before copying.";
+            StatusText = Loc.T("Msg_PleaseSelectBibleFavoriteCopying");
             return;
         }
 
         Clipboard.SetText($"{favorite.ReferenceDisplay} {favorite.TranslationAbbreviation}{Environment.NewLine}{favorite.Text}");
-        StatusText = $"Copied {favorite.ReferenceDisplay}.";
+        StatusText = Loc.F("Msg_CopiedItem", favorite.ReferenceDisplay);
     }
 
     private static BibleVerseResultViewModel CreateBibleVerseResult(BibleFavoriteVerseViewModel favorite)
@@ -5266,7 +5347,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         if (favorite is null)
         {
-            StatusText = "Please select a favorite to remove.";
+            StatusText = Loc.T("Msg_PleaseSelectFavoriteRemove");
             return;
         }
 
@@ -5286,12 +5367,12 @@ public sealed partial class MainViewModel : ObservableObject
                 OnPropertyChanged(nameof(FavoriteButtonText));
             }
 
-            StatusText = "Favorite removed.";
+            StatusText = Loc.T("Msg_FavoriteRemoved");
         }
         catch (Exception ex)
         {
             App.LogStartupError("Remove favorite failed.", ex);
-            StatusText = $"Favorite could not be removed: {ex.Message}";
+            StatusText = Loc.F("Msg_FavoriteRemoveFailed", ex.Message);
         }
         finally
         {
@@ -5303,7 +5384,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         if (favorite is null)
         {
-            StatusText = "Please select a Bible favorite to remove.";
+            StatusText = Loc.T("Msg_PleaseSelectBibleFavoriteRemove");
             return;
         }
 
@@ -5323,12 +5404,12 @@ public sealed partial class MainViewModel : ObservableObject
                 OnPropertyChanged(nameof(FavoriteButtonText));
             }
 
-            StatusText = $"Removed {favorite.ReferenceDisplay} from favorites.";
+            StatusText = Loc.F("Msg_RemovedFromFavorites", favorite.ReferenceDisplay);
         }
         catch (Exception ex)
         {
             App.LogStartupError("Remove Bible favorite failed.", ex);
-            StatusText = $"Bible favorite could not be removed: {ex.Message}";
+            StatusText = Loc.F("Msg_BibleFavoriteRemoveFailed", ex.Message);
         }
         finally
         {
@@ -5340,7 +5421,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         if (SelectedParagraph is null)
         {
-            StatusText = "Please select a paragraph before projecting.";
+            StatusText = Loc.T("Msg_PleaseSelectParagraphProjecting");
             return;
         }
 
@@ -5358,7 +5439,7 @@ public sealed partial class MainViewModel : ObservableObject
 
         if (!recordHistory)
         {
-            StatusText = $"Projecting Paragraph {paragraph.ParagraphNumber}.";
+            StatusText = Loc.F("Msg_ProjectingParagraph", paragraph.ParagraphNumber);
         }
 
         ProjectRequested?.Invoke();
@@ -5368,7 +5449,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         if (SelectedBibleVerse is null)
         {
-            StatusText = "Please select a Bible verse before projecting.";
+            StatusText = Loc.T("Msg_PleaseSelectBibleVerseProjecting");
             return Task.CompletedTask;
         }
 
@@ -5380,7 +5461,7 @@ public sealed partial class MainViewModel : ObservableObject
             return Task.CompletedTask;
         }
 
-        StatusText = $"Projecting {verse.ReferenceDisplay} ({verse.TranslationAbbreviation}).";
+        StatusText = Loc.F("Msg_ProjectingVerse", verse.ReferenceDisplay, verse.TranslationAbbreviation);
         ProjectRequested?.Invoke();
         return Task.CompletedTask;
     }
@@ -5389,7 +5470,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         if (SelectedSong is null || SelectedSongSection is null)
         {
-            StatusText = "Please select a song section before projecting.";
+            StatusText = Loc.T("Msg_PleaseSelectSongSectionProjecting");
             return Task.CompletedTask;
         }
 
@@ -5402,7 +5483,7 @@ public sealed partial class MainViewModel : ObservableObject
             return Task.CompletedTask;
         }
 
-        StatusText = $"Projecting {song.Title} - {section.SectionLabel}.";
+        StatusText = Loc.F("Msg_ProjectingSong", song.Title, section.SectionLabel);
         ProjectRequested?.Invoke();
         return Task.CompletedTask;
     }
@@ -5434,10 +5515,11 @@ public sealed partial class MainViewModel : ObservableObject
         if (string.IsNullOrWhiteSpace(snapshot.BodyText))
         {
             App.LogStartupMessage($"Projection refused: '{snapshot.Title}' {snapshot.Subtitle} has no text in the library.");
-            StatusText = $"Nothing was projected: \"{snapshot.Title}\" {snapshot.Subtitle} has no text in the library. The screen was not changed.";
+            StatusText = Loc.F("Msg_NothingProjectedNoText", snapshot.Title, snapshot.Subtitle);
             return false;
         }
 
+        EndFreePageProjectionForLibraryContent();
         ActiveProjectionContent = snapshot;
         return true;
     }
@@ -5486,7 +5568,7 @@ public sealed partial class MainViewModel : ObservableObject
 
         if (IsSongsMode)
         {
-            StatusText = "Song favorites are not enabled yet.";
+            StatusText = Loc.T("Msg_SongFavoritesNotYet");
             return;
         }
 
@@ -5513,13 +5595,13 @@ public sealed partial class MainViewModel : ObservableObject
                 });
 
                 SelectedParagraph.IsFavorite = true;
-                StatusText = "Paragraph added to favorites.";
+                StatusText = Loc.T("Msg_ParagraphAddedFavorites");
             }
             else
             {
                 dbContext.FavoriteParagraphs.Remove(existingFavorite);
                 SelectedParagraph.IsFavorite = false;
-                StatusText = "Paragraph removed from favorites.";
+                StatusText = Loc.T("Msg_ParagraphRemovedFromFavorites");
             }
 
             await dbContext.SaveChangesAsync();
@@ -5528,7 +5610,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            StatusText = $"Favorite update failed: {ex.Message}";
+            StatusText = Loc.F("Msg_FavoriteUpdateFailed", ex.Message);
         }
     }
 
@@ -5558,13 +5640,13 @@ public sealed partial class MainViewModel : ObservableObject
                 });
 
                 selectedBibleVerseIsFavorite = true;
-                StatusText = $"Added {SelectedBibleVerse.ReferenceDisplay} to favorites.";
+                StatusText = Loc.F("Msg_AddedFavorites", SelectedBibleVerse.ReferenceDisplay);
             }
             else
             {
                 dbContext.BibleFavoriteVerses.Remove(existingFavorite);
                 selectedBibleVerseIsFavorite = false;
-                StatusText = $"Removed {SelectedBibleVerse.ReferenceDisplay} from favorites.";
+                StatusText = Loc.F("Msg_RemovedFromFavorites", SelectedBibleVerse.ReferenceDisplay);
             }
 
             await dbContext.SaveChangesAsync();
@@ -5574,7 +5656,7 @@ public sealed partial class MainViewModel : ObservableObject
         catch (Exception ex)
         {
             App.LogStartupError("Bible favorite update failed.", ex);
-            StatusText = $"Bible favorite update failed: {ex.Message}";
+            StatusText = Loc.F("Msg_BibleFavoriteUpdateFailed", ex.Message);
         }
         finally
         {
@@ -5589,18 +5671,18 @@ public sealed partial class MainViewModel : ObservableObject
             var paragraph = await LoadParagraphAsync(paragraphId);
             if (paragraph is null)
             {
-                StatusText = "This saved paragraph is no longer in the library. Nothing was projected; the screen was not changed.";
+                StatusText = Loc.T("Msg_SavedParagraphGone");
                 return false;
             }
 
             SetResults([paragraph], paragraph.ParagraphId);
-            StatusText = $"Selected Paragraph {paragraph.ParagraphNumber}.";
+            StatusText = Loc.F("Msg_SelectedParagraph", paragraph.ParagraphNumber);
             return true;
         }
         catch (Exception ex)
         {
             App.LogStartupError("Saved paragraph could not be loaded.", ex);
-            StatusText = $"This saved paragraph could not be loaded: {ex.Message}. Nothing was projected; the screen was not changed.";
+            StatusText = Loc.F("Msg_SavedParagraphLoadFailed", ex.Message);
             return false;
         }
     }
@@ -5758,7 +5840,7 @@ public sealed partial class MainViewModel : ObservableObject
         await using var scope = scopeFactory.CreateAsyncScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<MessageFlowDbContext>();
         var language = ContentLanguageCode;
-        var bibleLanguage = SelectedUiLanguage.BibleLanguageName;
+        var bibleLanguage = SelectedContentLanguage.BibleLanguageName;
 
         var favorites = await dbContext.FavoriteParagraphs
             .AsNoTracking()
@@ -6397,6 +6479,8 @@ public sealed partial class MainViewModel : ObservableObject
 
     private async Task RefreshFilterOptionsPreservingSelectionAsync()
     {
+        // Imports and repairs end here: the sermon finder reads the library again on next use.
+        SermonCatalog.Invalidate();
         await using var scope = scopeFactory.CreateAsyncScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<MessageFlowDbContext>();
         await LoadFilterOptionsAsync(dbContext, SelectedAuthor?.Value, SelectedSourceFilter?.Value, SelectedYear?.Value);
@@ -6407,7 +6491,7 @@ public sealed partial class MainViewModel : ObservableObject
         await using var scope = scopeFactory.CreateAsyncScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<MessageFlowDbContext>();
 
-        var bibleLanguage = SelectedUiLanguage.BibleLanguageName;
+        var bibleLanguage = SelectedContentLanguage.BibleLanguageName;
         var translations = await dbContext.BibleTranslations
             .AsNoTracking()
             .Where(translation => translation.Language == bibleLanguage)
@@ -6420,7 +6504,7 @@ public sealed partial class MainViewModel : ObservableObject
                 translation.Language))
             .ToListAsync();
 
-        var preferredAbbreviation = SelectedUiLanguage.PreferredBibleAbbreviation;
+        var preferredAbbreviation = SelectedContentLanguage.PreferredBibleAbbreviation;
         var existingSelectionId = preferredTranslationId ?? SelectedBibleTranslation?.Id;
         BibleTranslations.Clear();
         foreach (var translation in translations)
@@ -6497,7 +6581,7 @@ public sealed partial class MainViewModel : ObservableObject
         if (sources.Count == 0)
         {
             SelectedSourceDetails = SourceDiagnosticsViewModel.None;
-            StatusText = "No content sources configured yet.";
+            StatusText = Loc.T("Msg_NoContentSources");
             return;
         }
 
@@ -6578,7 +6662,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         if (projectionAtSmallestReadable)
         {
-            StatusText = "Projection text is already at the smallest readable size.";
+            StatusText = Loc.T("Msg_ProjectionTextAlreadyAtSmallest");
             return;
         }
 
@@ -6586,7 +6670,7 @@ public sealed partial class MainViewModel : ObservableObject
         {
             projectionFontScaleStep--;
             ApplyFontScaleChange();
-            StatusText = $"Projection text decreased by 5% ({projectionFontScaleStep * 5:+0;-0;0}%).";
+            StatusText = Loc.F("Msg_ProjectionTextDecreased", projectionFontScaleStep * 5);
         }
     }
 
@@ -6594,7 +6678,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         if (projectionAtLargestFit)
         {
-            StatusText = "Projection text is already at the largest size that fits the screen.";
+            StatusText = Loc.T("Msg_ProjectionTextAlreadyAtLargest");
             return;
         }
 
@@ -6602,7 +6686,7 @@ public sealed partial class MainViewModel : ObservableObject
         {
             projectionFontScaleStep++;
             ApplyFontScaleChange();
-            StatusText = $"Projection text increased by 5% ({projectionFontScaleStep * 5:+0;-0;0}%).";
+            StatusText = Loc.F("Msg_ProjectionTextIncreased", projectionFontScaleStep * 5);
         }
     }
 
@@ -6610,7 +6694,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         projectionFontScaleStep = 0;
         ApplyFontScaleChange();
-        StatusText = "Projection text restored to auto-fit (100%).";
+        StatusText = Loc.T("Msg_ProjectionTextRestoredAutoFit");
     }
 
     private void ApplyFontScaleChange()
@@ -7009,22 +7093,27 @@ public sealed partial class MainViewModel : ObservableObject
 
             await dbContext.SaveChangesAsync();
             await LoadProjectionHistoryAsync();
-            StatusText = "Saved to projection history.";
+            StatusText = Loc.T("Msg_SavedProjectionHistory");
         }
         catch (Exception ex)
         {
-            StatusText = $"Projection history update failed: {ex.Message}";
+            StatusText = Loc.F("Msg_ProjectionHistoryUpdateFailed", ex.Message);
         }
     }
 
     private void UpdateImportProgress(ImportProgress progress)
     {
         var position = progress.TotalFiles > 0 && progress.CurrentFile > 0
-            ? $"File {progress.CurrentFile:N0} of {progress.TotalFiles:N0}: "
+            ? Loc.F("Msg_ImportFileOf", progress.CurrentFile, progress.TotalFiles)
             : string.Empty;
 
-        StatusText =
-            $"{position}{progress.Message} Imported paragraphs: {progress.ImportedParagraphs:N0}. Skipped: {progress.SkippedFiles:N0}. Errors: {progress.ErrorCount:N0}.";
+        StatusText = Loc.F(
+            "Msg_ImportProgress",
+            position,
+            progress.Message,
+            progress.ImportedParagraphs,
+            progress.SkippedFiles,
+            progress.ErrorCount);
     }
 
     private static string CreateSourceName(string displayName)
@@ -7384,7 +7473,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     private static string CreateMissingAuthorLabel(int authorId)
     {
-        return authorId == 1 ? "Brother Branham" : (authorId == 2 ? "Brother Frank" : $"Author {authorId}");
+        return authorId == 1 ? Loc.T("Author_Branham") : (authorId == 2 ? Loc.T("Author_Frank") : Loc.F("Msg_AuthorNumber", authorId));
     }
 
     private void ClearSearch()
@@ -7635,7 +7724,8 @@ public sealed partial class MainViewModel : ObservableObject
         int Version,
         bool ProjectBestResult,
         string Language,
-        IReadOnlyList<int>? VisibleContentSourceIds = null)
+        IReadOnlyList<int>? VisibleContentSourceIds = null,
+        bool AllLanguages = false)
     {
         public bool HasFilter => AuthorId is not null || ContentSourceId is not null || Year is not null;
 
@@ -7647,7 +7737,10 @@ public sealed partial class MainViewModel : ObservableObject
         IReadOnlyList<BibleVerseResultViewModel> Verses,
         string StatusText,
         bool AutoPreviewFirstVerse,
-        int? SelectedVerseNumber = null);
+        int? SelectedVerseNumber = null,
+        BibleListKind Kind = BibleListKind.None,
+        string? OpenBook = null,
+        int? OpenChapter = null);
 
     private sealed record PdfSourceScanResult(
         List<string> PdfFilePaths,

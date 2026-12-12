@@ -1,0 +1,449 @@
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using MessageFlow.App.ProjectionThemes;
+
+namespace MessageFlow.App.FreePages;
+
+/// <summary>What a stage's video player is doing, for the operator controls.</summary>
+public sealed record FreePageVideoState(TimeSpan Position, TimeSpan Duration, bool IsPlaying, bool IsOpen);
+
+/// <summary>
+/// Draws one free page on a stage of a fixed logical size. The projector uses it at the size of
+/// its window; the operator preview uses the very same control at the same size inside a Viewbox,
+/// so the preview is the projector picture scaled down.
+/// </summary>
+public sealed class FreePageStage : Grid
+{
+    private readonly ThemeBackdrop backdrop = new();
+    private readonly Image image = new();
+    private readonly MediaElement video = new()
+    {
+        LoadedBehavior = MediaState.Manual,
+        UnloadedBehavior = MediaState.Close,
+        Stretch = Stretch.Uniform,
+        ScrubbingEnabled = true
+    };
+    private readonly TextBlock text = new()
+    {
+        TextWrapping = TextWrapping.Wrap,
+        HorizontalAlignment = HorizontalAlignment.Stretch
+    };
+
+    /// <summary>The optional reference, above the words, smaller, with space below it.</summary>
+    private readonly TextBlock reference = new()
+    {
+        TextWrapping = TextWrapping.Wrap,
+        HorizontalAlignment = HorizontalAlignment.Stretch,
+        Visibility = Visibility.Collapsed
+    };
+
+    /// <summary>Reference and words as one block, centred vertically on the stage.</summary>
+    private readonly StackPanel words = new()
+    {
+        VerticalAlignment = VerticalAlignment.Center,
+        HorizontalAlignment = HorizontalAlignment.Stretch
+    };
+
+    private FreePage? page;
+    private string? loadedVideoPath;
+    private bool isPlaying;
+    private int pageIndex;
+    private FreeTextLayout? layout;
+
+    public FreePageStage()
+    {
+        ClipToBounds = true;
+        SnapsToDevicePixels = true;
+        Children.Add(backdrop);
+        Children.Add(image);
+        Children.Add(video);
+        words.Children.Add(reference);
+        words.Children.Add(text);
+        Children.Add(words);
+        Background = Brushes.Black;
+        text.Foreground = Brushes.White;
+        reference.Foreground = Brushes.White;
+        video.MediaOpened += (_, _) => VideoOpened?.Invoke(this, EventArgs.Empty);
+        video.MediaFailed += (_, args) =>
+        {
+            loadedVideoPath = null;
+            isPlaying = false;
+            VideoFailed?.Invoke(this, args.ErrorException?.Message ?? string.Empty);
+        };
+        video.MediaEnded += (_, _) =>
+        {
+            if (page?.VideoLoop == true)
+            {
+                video.Position = TimeSpan.Zero;
+                video.Play();
+            }
+            else
+            {
+                isPlaying = false;
+                video.Pause();
+            }
+        };
+        SizeChanged += (_, _) => Refresh();
+    }
+
+    /// <summary>Raised when a video file cannot be played (unsupported format, damaged file).</summary>
+    public event EventHandler<string>? VideoFailed;
+
+    public event EventHandler? VideoOpened;
+
+    /// <summary>The projector plays sound; the preview is always silent.</summary>
+    public bool IsLive { get; set; }
+
+    public FreePageStore Store { get; set; } = FreePageStore.Default;
+
+    /// <summary>The page's theme; <see cref="ThemeLook.Default"/> is the plain black screen.</summary>
+    public ThemeLook Look
+    {
+        get => backdrop.Look;
+        set
+        {
+            backdrop.Apply(value ?? ThemeLook.Default);
+            Refresh();
+        }
+    }
+
+    /// <summary>Font of the default (plain black) page.</summary>
+    public FontFamily TextFontFamily { get; set; } = new("Segoe UI");
+
+    /// <summary>Text margins as shares of the stage size (left, top, right, bottom); null = defaults.</summary>
+    public Thickness? MarginFractions { get; set; }
+
+    public FreePage? Page => page;
+
+    public int PageIndex => pageIndex;
+
+    public int PageCount => layout?.Pages.Count ?? 1;
+
+    public FreeTextLayout? TextLayout => layout;
+
+    /// <summary>Where the reference and the words are drawn (stage coordinates), or null.</summary>
+    public Rect? WordsArea => backdrop.TextArea;
+
+    /// <summary>Where the theme drawings are, for checks.</summary>
+    public IReadOnlyList<Rect> MotifBounds => backdrop.MotifBounds;
+
+    public MediaElement VideoElement => video;
+
+    public void Show(FreePage? newPage)
+    {
+        var mediaChanged = !Equals(page?.MediaFileName, newPage?.MediaFileName) || page?.Kind != newPage?.Kind;
+        page = newPage;
+        pageIndex = 0;
+        if (mediaChanged)
+        {
+            LoadMedia();
+        }
+
+        Refresh();
+    }
+
+    public bool ShowPage(int index)
+    {
+        if (layout is null || index < 0 || index >= layout.Pages.Count)
+        {
+            return false;
+        }
+
+        pageIndex = index;
+        text.Text = DisplayText(index);
+        UpdateTextArea();
+        return true;
+    }
+
+    public void Refresh()
+    {
+        image.Visibility = Visibility.Collapsed;
+        video.Visibility = Visibility.Collapsed;
+        words.Visibility = Visibility.Collapsed;
+        backdrop.TextArea = null;
+        layout = null;
+        if (page is null || ActualWidth < 20 || ActualHeight < 20)
+        {
+            return;
+        }
+
+        switch (page.Kind)
+        {
+            case FreePageKind.Text:
+                var look = backdrop.Look;
+                var margin = MarginFractions is { } fractions
+                    ? new Thickness(fractions.Left * ActualWidth, fractions.Top * ActualHeight, fractions.Right * ActualWidth, fractions.Bottom * ActualHeight)
+                    : ReferenceEquals(look, ThemeLook.Default)
+                        ? (Thickness?)null
+                        : new Thickness(look.MarginPercent / 100 * ActualWidth, look.MarginPercent / 100 * ActualHeight, look.MarginPercent / 100 * ActualWidth, look.MarginPercent / 100 * ActualHeight);
+                var weight = page.IsBold ? FontWeights.Bold : FontWeights.Normal;
+                var fontFamily = ReferenceEquals(look, ThemeLook.Default) ? TextFontFamily : look.FontFamily;
+                text.Foreground = look.TextBrush;
+                reference.Foreground = look.TextBrush;
+                layout = FitWithRoomForMotifs(look, margin, fontFamily, weight);
+                pageIndex = Math.Clamp(pageIndex, 0, layout.Pages.Count - 1);
+                text.FontFamily = fontFamily;
+
+                text.FontWeight = weight;
+                text.FontSize = layout.FontSize;
+                text.LineHeight = layout.LineHeight;
+                text.LineStackingStrategy = LineStackingStrategy.BlockLineHeight;
+                text.TextAlignment = page.Alignment;
+
+                if (page.HasReference)
+                {
+                    // Same face and colour as the words, smaller, with space below (Bible projection style).
+                    reference.Text = FreeTextFitter.NormalizeLineEndings(page.Reference.Trim());
+                    reference.FontFamily = fontFamily;
+                    reference.FontWeight = weight;
+                    reference.FontSize = layout.ReferenceFontSize;
+                    reference.LineHeight = layout.ReferenceFontSize * FreeTextFitter.LineHeightFactor;
+                    reference.LineStackingStrategy = LineStackingStrategy.BlockLineHeight;
+                    reference.TextAlignment = page.Alignment;
+                    reference.Margin = new Thickness(0, 0, 0, layout.ReferenceGap);
+                    reference.Visibility = Visibility.Visible;
+                }
+                else
+                {
+                    reference.Text = string.Empty;
+                    reference.Visibility = Visibility.Collapsed;
+                }
+
+                words.Margin = new Thickness(layout.Margin.Left + 4, layout.Margin.Top + 4, layout.Margin.Right + 4, layout.Margin.Bottom + 4);
+                text.Text = DisplayText(pageIndex);
+                UpdateTextArea();
+                words.Visibility = Visibility.Visible;
+                break;
+            case FreePageKind.Image:
+                image.Stretch = page.ImageMode == FreePageImageMode.Fill ? Stretch.UniformToFill : Stretch.Uniform;
+                image.Visibility = image.Source is null ? Visibility.Collapsed : Visibility.Visible;
+                break;
+            case FreePageKind.Video:
+                video.Stretch = page.ImageMode == FreePageImageMode.Fill ? Stretch.UniformToFill : Stretch.Uniform;
+                video.Visibility = Visibility.Visible;
+                video.IsMuted = !IsLive;
+                video.Volume = Math.Clamp(page.VideoVolume, 0, 1);
+                break;
+        }
+    }
+
+    /// <summary>
+    /// Fits the text. With a theme drawing, the words leave the drawing its full size in the
+    /// corners: either a band at the left and right or a band at the top and bottom is kept free,
+    /// whichever leaves the words larger (fewer pages first). The words stay centred either way.
+    /// </summary>
+    private FreeTextLayout FitWithRoomForMotifs(ThemeLook look, Thickness? margin, FontFamily fontFamily, FontWeight weight)
+    {
+        var width = ActualWidth;
+        var height = ActualHeight;
+        FreeTextLayout FitIn(Thickness? area) =>
+            FreeTextFitter.Fit(page!.Text, width, height, fontFamily, weight, page.Alignment, page.SizeFactor, area, page.HasReference ? page.Reference.Trim() : null);
+
+        if (look.Motif is null)
+        {
+            return FitIn(margin);
+        }
+
+        var basis = margin ?? FreeTextFitter.DefaultMargin(width, height);
+        var band = ThemeBackdrop.MotifBand(look.Placement, width, height);
+        var acrossBands = new Thickness(Math.Max(basis.Left, band), basis.Top, Math.Max(basis.Right, band), basis.Bottom);
+        var downBands = new Thickness(basis.Left, Math.Max(basis.Top, band), basis.Right, Math.Max(basis.Bottom, band));
+        var across = FitIn(acrossBands);
+        var down = FitIn(downBands);
+        if (across.Pages.Count != down.Pages.Count)
+        {
+            return across.Pages.Count < down.Pages.Count ? across : down;
+        }
+
+        return down.FontSize > across.FontSize ? down : across;
+    }
+
+    /// <summary>
+    /// Tells the backdrop where the words really are (the widest line by the height of the
+    /// reference, its space and the text, placed as the text is aligned and centred down), so
+    /// theme drawings use the free corners and never pass behind them.
+    /// </summary>
+    private void UpdateTextArea()
+    {
+        if (layout is null)
+        {
+            backdrop.TextArea = null;
+            return;
+        }
+
+        var left = words.Margin.Left;
+        var top = words.Margin.Top;
+        var width = Math.Max(0, ActualWidth - words.Margin.Left - words.Margin.Right);
+        var height = Math.Max(0, ActualHeight - words.Margin.Top - words.Margin.Bottom);
+        var (textWidth, textHeight) = Measure(text, width);
+        if (reference.Visibility == Visibility.Visible)
+        {
+            var (referenceWidth, referenceHeight) = Measure(reference, width);
+            textWidth = Math.Max(textWidth, referenceWidth);
+            textHeight += referenceHeight + reference.Margin.Bottom;
+        }
+
+        textHeight = Math.Min(height, textHeight);
+        var x = text.TextAlignment switch
+        {
+            TextAlignment.Left => left,
+            TextAlignment.Right => left + width - textWidth,
+            _ => left + ((width - textWidth) / 2)
+        };
+        backdrop.TextArea = new Rect(x, top + ((height - textHeight) / 2), textWidth, textHeight);
+    }
+
+    private static (double Width, double Height) Measure(TextBlock block, double width)
+    {
+        var probe = new TextBlock
+        {
+            Text = block.Text,
+            FontFamily = block.FontFamily,
+            FontWeight = block.FontWeight,
+            FontSize = block.FontSize,
+            LineHeight = block.LineHeight,
+            LineStackingStrategy = block.LineStackingStrategy,
+            TextAlignment = block.TextAlignment,
+            TextWrapping = TextWrapping.Wrap
+        };
+        probe.Measure(new Size(width, double.PositiveInfinity));
+        return (Math.Min(width, probe.DesiredSize.Width), probe.DesiredSize.Height);
+    }
+
+    /// <summary>
+    /// A page of a long text ends with the line break that leads to the next page; that break
+    /// is not drawn (it would add an empty line). The words themselves are never changed.
+    /// </summary>
+    private string DisplayText(int index) =>
+        layout!.Pages.Count > 1 ? layout.Pages[index].TrimEnd('\n') : layout.Pages[index];
+
+    // ---- Video ----
+
+    public void Play()
+    {
+        if (loadedVideoPath is null)
+        {
+            return;
+        }
+
+        video.Play();
+        isPlaying = true;
+    }
+
+    public void Pause()
+    {
+        video.Pause();
+        isPlaying = false;
+    }
+
+    public void Seek(TimeSpan position)
+    {
+        if (loadedVideoPath is not null)
+        {
+            video.Position = position < TimeSpan.Zero ? TimeSpan.Zero : position;
+        }
+    }
+
+    public void SetVolume(double volume)
+    {
+        video.Volume = Math.Clamp(volume, 0, 1);
+    }
+
+    public void SetLoop(bool loop)
+    {
+        if (page is not null)
+        {
+            page = page with { VideoLoop = loop };
+        }
+    }
+
+    public FreePageVideoState VideoState =>
+        new(
+            loadedVideoPath is null ? TimeSpan.Zero : video.Position,
+            video.NaturalDuration.HasTimeSpan ? video.NaturalDuration.TimeSpan : TimeSpan.Zero,
+            isPlaying,
+            loadedVideoPath is not null);
+
+    /// <summary>Stops and releases the video file (the projector and the preview never both decode it).</summary>
+    public void CloseVideo()
+    {
+        video.Stop();
+        video.Close();
+        video.Source = null;
+        loadedVideoPath = null;
+        isPlaying = false;
+    }
+
+    private void LoadMedia()
+    {
+        image.Source = null;
+        if (page?.Kind != FreePageKind.Video || loadedVideoPath != Store.MediaPath(page))
+        {
+            CloseVideo();
+        }
+
+        if (page is null || !page.HasMedia)
+        {
+            return;
+        }
+
+        var path = Store.MediaPath(page)!;
+        if (!File.Exists(path))
+        {
+            return;
+        }
+
+        if (page.Kind == FreePageKind.Image)
+        {
+            image.Source = LoadImage(path);
+        }
+        else if (page.Kind == FreePageKind.Video && loadedVideoPath != path)
+        {
+            loadedVideoPath = path;
+            video.Source = new Uri(path, UriKind.Absolute);
+            video.IsMuted = !IsLive;
+            video.Volume = Math.Clamp(page.VideoVolume, 0, 1);
+
+            // Show the first picture without playing.
+            video.Play();
+            video.Pause();
+            isPlaying = false;
+        }
+    }
+
+    /// <summary>Loads a picture fully into memory so the file is never locked.</summary>
+    public static BitmapSource? LoadImage(string path)
+    {
+        try
+        {
+            // A phone photo decodes to tens of megabytes: never decode wider than a 4K screen.
+            int pixelWidth;
+            using (var stream = File.OpenRead(path))
+            {
+                pixelWidth = BitmapDecoder.Create(stream, BitmapCreateOptions.DelayCreation, BitmapCacheOption.None).Frames[0].PixelWidth;
+            }
+
+            var bitmap = new BitmapImage();
+            bitmap.BeginInit();
+            if (pixelWidth > 3840)
+            {
+                bitmap.DecodePixelWidth = 3840;
+            }
+
+            bitmap.CacheOption = BitmapCacheOption.OnLoad;
+            bitmap.CreateOptions = BitmapCreateOptions.IgnoreColorProfile;
+            bitmap.UriSource = new Uri(path, UriKind.Absolute);
+            bitmap.EndInit();
+            bitmap.Freeze();
+            return bitmap;
+        }
+        catch (Exception ex)
+        {
+            App.LogStartupError($"Picture could not be opened: {path}", ex);
+            return null;
+        }
+    }
+}

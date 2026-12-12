@@ -10,7 +10,11 @@
 [CmdletBinding()]
 param(
     [string]$RepoRoot,
-    [string]$Configuration = "Release"
+    [string]$Configuration = "Release",
+    # Optional: read the library from this file instead of database\messageflow.db (for example a
+    # copy, so the reference library is never opened), and put all build output under WorkRoot.
+    [string]$DatabaseFile,
+    [string]$WorkRoot
 )
 
 $ErrorActionPreference = "Stop"
@@ -27,7 +31,10 @@ if ([string]::IsNullOrWhiteSpace($RepoRoot)) {
 # cannot pick up half-restored packages. It lives beside the repository rather
 # than on a fixed drive letter, because the repository is not always on D:.
 # dist\ is gitignored, so nothing here reaches source control.
-$tempRoot = Join-Path $RepoRoot "dist\_tmp"
+if ([string]::IsNullOrWhiteSpace($WorkRoot)) {
+    $WorkRoot = Join-Path $RepoRoot "dist"
+}
+$tempRoot = Join-Path $WorkRoot "_tmp"
 $env:TEMP = $tempRoot
 $env:TMP = $tempRoot
 $env:NUGET_PACKAGES = Join-Path $tempRoot "nuget"
@@ -35,9 +42,9 @@ $env:NUGET_HTTP_CACHE_PATH = Join-Path $tempRoot "nuget-http"
 $env:DOTNET_CLI_HOME = Join-Path $tempRoot "dotnet-cli"
 New-Item -ItemType Directory -Force -Path $env:NUGET_PACKAGES, $env:NUGET_HTTP_CACHE_PATH, $env:DOTNET_CLI_HOME | Out-Null
 
-$publishDir = Join-Path $RepoRoot "dist\publish"
-$outputDir = Join-Path $RepoRoot "dist"
-$databaseFile = Join-Path $RepoRoot "database\messageflow.db"
+$publishDir = Join-Path $WorkRoot "publish"
+$outputDir = $WorkRoot
+$databaseFile = if ([string]::IsNullOrWhiteSpace($DatabaseFile)) { Join-Path $RepoRoot "database\messageflow.db" } else { $DatabaseFile }
 $issFile = Join-Path $RepoRoot "messageflow.iss"
 $appProject = Join-Path $RepoRoot "src\MessageFlow.App\MessageFlow.App.csproj"
 
@@ -113,7 +120,7 @@ if (-not $iscc) {
 }
 
 Write-Host "Compiling installer with $iscc..."
-& $iscc "/DDatabaseFile=$snapshotDb" $issFile
+& $iscc "/DDatabaseFile=$snapshotDb" "/DPublishDir=$publishDir" "/DOutputDir=$outputDir" $issFile
 if ($LASTEXITCODE -ne 0) {
     throw "ISCC failed."
 }

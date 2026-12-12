@@ -14,7 +14,7 @@ public sealed record SermonResultViewModel(
     string BestMatchPreview = "",
     string ContentType = "")
 {
-    public string MatchCountDisplay => $"{ParagraphCount:N0} {(ParagraphCount == 1 ? "match" : "matches")}";
+    public string MatchCountDisplay => ParagraphCount == 1 ? Loc.T("Msg_OneMatch") : Loc.F("Msg_ManyMatches", ParagraphCount);
 
     public string BestMatchLine => string.IsNullOrWhiteSpace(BestMatchPreview)
         ? MatchCountDisplay
@@ -27,7 +27,7 @@ public sealed record SermonResultViewModel(
     public string EffectiveContentType =>
         string.IsNullOrWhiteSpace(ContentType) ? SourceType : ContentType;
 
-    public string ContentTypeDisplay => ContentSourceTypeOption.GetLabel(EffectiveContentType);
+    public string ContentTypeDisplay => CardLabels.ContentType(EffectiveContentType);
 
     /// <summary>
     /// "Open Sermon" for preached material, "Open Document" for circular letters and books,
@@ -76,7 +76,7 @@ public sealed record SermonResultViewModel(
 
                 if (!string.IsNullOrWhiteSpace(AuthorDisplayName))
                 {
-                    circularParts.Add(AuthorDisplayName);
+                    circularParts.Add(CardLabels.Person(AuthorDisplayName));
                 }
 
                 return string.Join(" | ", circularParts);
@@ -93,14 +93,17 @@ public sealed record SermonResultViewModel(
                 parts.Add(Year.ToString());
             }
 
-            if (!string.IsNullOrWhiteSpace(AuthorDisplayName))
+            var author = CardLabels.Person(AuthorDisplayName);
+            if (author.Length > 0)
             {
-                parts.Add(AuthorDisplayName);
+                parts.Add(author);
             }
 
-            if (!string.IsNullOrWhiteSpace(SourceDisplayName))
+            // The source is often named after the author ("Brother Branham | Brother Branham").
+            var source = CardLabels.Person(SourceDisplayName);
+            if (source.Length > 0 && !string.Equals(source, author, StringComparison.Ordinal))
             {
-                parts.Add(SourceDisplayName);
+                parts.Add(source);
             }
 
             return string.Join(" | ", parts);

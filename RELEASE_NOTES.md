@@ -1,3 +1,62 @@
+# MessageFlow Media 1.0.12
+
+Church operator and projection software for Windows 10 and 11. Search and project sermons, Scripture, and hymns from the operator desk, in English, French, and Kiswahili. Free for church use, not for sale. It works fully offline after installation.
+
+## What's new
+
+This version answers the feedback of a French-speaking church that used 1.0.11 in services.
+
+- **The language no longer changes by itself.** The arrow keys always move to the next or previous paragraph, verse, or song section, even after you used a drop-down list. The menu language and the content language are now two separate choices; changing the menu language does not reload the library.
+- **Finding a sermon is easier.** Type the title (spelling mistakes and missing accents are tolerated), the date in any form, the code, or the place. Matching titles come before text hits. The **This sermon** chip and `Ctrl+F` search inside the open sermon.
+- **Smarter Bible search.** A phrase with spelling mistakes still finds the verse. Scope chips (whole Bible, Old Testament, New Testament, this book, this chapter), results grouped by chapter with the words highlighted, "Did you mean", recent searches, and `Ctrl+F` in the open chapter.
+- **Free page.** Project your own text, a picture (paste it with `Ctrl+V`, drag it, or choose a file), or a video (MP4 H.264 and HEVC, MOV, WMV, vertical phone videos, large files) with play, pause, seek, volume, and repeat. Nothing reaches the projector before you press **Project**. A damaged video gives a clear message and never reaches the projector: the screen keeps what it showed before.
+- **Backgrounds and themes.** Black, White, or a theme from the Live panel, remembered for the next service. 23 built-in themes: colours, soft gradients, biblical line drawings that never sit behind the words, and your own pictures. The text colour always stays readable (contrast checked).
+- **Black and logo screens.** Press `B` for a black screen and `L` for the church logo, anywhere except while you type.
+- **Faster.** Search results appear in under a second on the operator screen; long sermons (up to 911 paragraphs) open quickly.
+- **No blocking error windows during a service.** A problem is written in the status line and in the log.
+- **French interface:** the "Sermons" tab is now "Prédications". About 190 texts that were still in English are translated into French and Kiswahili.
+- **Search results speak the menu language:** document type, Brother Branham or Brother Frank, number of matches.
+
+The library is the same as in 1.0.11; not a word of the sermons, Bible, or songs was changed.
+
+## What is in the library
+
+| | English | French | Kiswahili |
+|---|---|---|---|
+| Brother Branham sermons | 1,206 | 416 | 622 |
+| Brother Frank documents | 148 | 700 | none |
+| Bible | KJV | LSG | SWHULB |
+| Songs | 357 | 499 | 281 |
+
+537,459 sermon paragraphs in all.
+
+## Verified before release
+
+- 249 automated tests pass.
+- Projection checks with a black background and with a white background: for each, 17,640 layout configurations and 23,722 real-window page checks on the longest sermon paragraphs of each language, the longest verses of each Bible, and all English song sections: 0 overflows, 0 cut words, 0 unreadable text, 0 text changes.
+- The real application driven by an automated operator on the final code, 10 randomized runs per language: English 10/10, French 10/10, Kiswahili 9/10, with 0 crashes, 0 language changes that were not asked for, and 0 lost projections. The Kiswahili run that failed lost the keyboard to another program open on the test PC (a test-bench problem, not an app problem). On the previous build: 10/10 in each language and 15 minutes of continuous navigation in French with 0 failures.
+- A full acceptance pass in each language (English 34/35, French 34/35, Kiswahili 33/33): Brother Branham and Brother Frank (search with a spelling mistake, by date and by code, open, `Ctrl+F` in the sermon, project, 30 arrow presses without a language change), Bible (scope chips, phrases with mistakes, `Ctrl+F`, next and previous verse), songs, Black/White/theme backgrounds, free page (text, pasted picture, seven test videos and one damaged video), `B` and `L`, favorites, history, close and reopen. In English the `L` key went to another program that had taken the keyboard (test bench); in French the length of one vertical phone video did not appear in the preview once, while the same video passed in the four other passes (not explained, see known limitations).
+- The reference library was not modified (SHA-256 `7F3307C81FF84814EECAE78E19DE08D7F0A57AE8DB6140AACB0AD21D30544676`). The database in the installer passes the SQLite integrity check and the full-text index check, and so does the installed database.
+- Clean install tested on Windows 11: version 1.0.12 in a new folder, no favorites or history, database integrity and full-text index checks ok, no error in the log; the app opened in 1.8 seconds, and one search, opening a sermon and projecting it with 30 arrow presses worked in English, French, and Kiswahili.
+
+## Known limitations
+
+- Searching by sermon code or by Brother Frank text can take 1.5 to 2.5 seconds on a modest PC; the first search after starting can take up to about 2 seconds.
+- Rarely, a pasted video may not show its length in the preview and then cannot be projected (seen once in an acceptance pass; the same video passed in five other passes, including a check of that exact step, and the app logged no error).
+- **Videos Windows cannot play.** MP4 (H.264) always works and is recommended. HEVC videos (often from an iPhone or a recent phone) need "HEVC Video Extensions" from the Microsoft Store; MKV and WebM may not play. When a video cannot be played, the app says so in your language and the projector keeps what it showed. Convert the video to MP4 (H.264), or install HEVC Video Extensions, then paste it again. Try every video on the free page before the service.
+- Import and advanced library windows remain in English.
+- Two pairs of French Brother Branham sermons have identical text because the same sermon exists twice in the library (for example "L'adoption").
+- Some Brother Frank circular letters with side boxes or tables can still have jumbled paragraphs.
+- Tested with one screen (the projection in a window) and the automated operator; a second display was not connected during these tests.
+
+## Download and install
+
+Open the [v1.0.12 release](https://github.com/josuekb09/messageflow-media/releases/tag/v1.0.12), download `MessageFlowMediaSetup.exe` (709,158,334 bytes, about 676 MB) and run it. No administrator permission is needed. If Windows says it protected your PC, choose **More info**, then **Run anyway**. Keep at least 3 GB free: the installed app and library take about 2 GB.
+
+SHA-256: `A933A88D18BFA9712A9F5205070242244825A593D60D60FE725EE0891B999844`
+
+---
+
 # MessageFlow Media 1.0.11
 
 Church operator and projection software for Windows 10 and 11. Search and project sermons, Scripture, and hymns from the operator desk, in English, French, and Kiswahili. Free for church use, not for sale. It works fully offline after installation.

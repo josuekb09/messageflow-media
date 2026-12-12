@@ -42,7 +42,32 @@ public partial class MainWindow : Window
         viewModel.ProjectionPreviewRequested += ShowWindowedProjectionPreview;
         viewModel.PropertyChanged += ViewModel_PropertyChanged;
         viewModel.BibleScrollRequested += ViewModel_BibleScrollRequested;
+        InitializeFreePage();
         SystemEvents.DisplaySettingsChanged += SystemEvents_DisplaySettingsChanged;
+
+        // 1.0.12 night check: when no control has the keyboard (Esc out of a text box clears it,
+        // and a tab change hides the focused control), WPF gives the keys to nobody, so Ctrl+1..6,
+        // B, L and the arrows did nothing until the operator clicked. Keep the keyboard in the
+        // content instead.
+        AddHandler(Keyboard.LostKeyboardFocusEvent, new KeyboardFocusChangedEventHandler(MainWindow_LostKeyboardFocus), handledEventsToo: true);
+        Activated += (_, _) => KeepKeyboardInWindow();
+    }
+
+    private void MainWindow_LostKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
+    {
+        if (e.NewFocus is null)
+        {
+            Dispatcher.BeginInvoke(DispatcherPriority.Input, KeepKeyboardInWindow);
+        }
+    }
+
+    /// <summary>Gives the keyboard back to the content when the active window has no focused control.</summary>
+    internal void KeepKeyboardInWindow()
+    {
+        if (IsLoaded && IsEnabled && IsActive && Keyboard.FocusedElement is null)
+        {
+            ReturnFocusToContent();
+        }
     }
 
     protected override void OnClosed(EventArgs e)
@@ -295,7 +320,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             App.LogStartupError("Projection window could not be opened.", ex);
-            viewModel.StatusText = $"Projection could not open: {ex.Message}";
+            viewModel.StatusText = Loc.F("Msg_ProjectionOpenFailed", ex.Message);
             UpdateProjectionClosedStatus();
         }
     }
@@ -345,7 +370,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             App.LogStartupError("Projection test window could not be opened.", ex);
-            viewModel.StatusText = $"Projection test could not open: {ex.Message}";
+            viewModel.StatusText = Loc.F("Msg_ProjectionTestOpenFailed", ex.Message);
             UpdateProjectionClosedStatus();
         }
     }
@@ -378,7 +403,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             App.LogStartupError("Projection preview window could not be opened.", ex);
-            viewModel.StatusText = $"Projection preview could not open: {ex.Message}";
+            viewModel.StatusText = Loc.F("Msg_ProjectionPreviewOpenFailed", ex.Message);
             UpdateProjectionClosedStatus();
         }
     }
@@ -436,7 +461,51 @@ public partial class MainWindow : Window
 
         if (Keyboard.Modifiers == ModifierKeys.Control && e.Key == Key.F)
         {
-            FocusActiveSearchBox();
+            // 1.0.12: inside an open Bible chapter, Ctrl+F finds words in that chapter.
+            if (ReferenceEquals(LibraryTabs.SelectedItem, BibleTab) && viewModel.OpenBibleFindBar())
+            {
+                _ = Dispatcher.BeginInvoke(DispatcherPriority.Input, () =>
+                {
+                    BibleFindBox.Focus();
+                    BibleFindBox.SelectAll();
+                });
+            }
+            else if (ReferenceEquals(LibraryTabs.SelectedItem, SermonsTab) &&
+                     (viewModel.IsSermonReadingMode || viewModel.SelectedSermon is not null) &&
+                     !SearchBox.IsKeyboardFocusWithin)
+            {
+                // 1.0.12: same as the Bible: Ctrl+F inside a sermon finds words in that sermon.
+                FocusThisSermonFind();
+            }
+            else
+            {
+                FocusActiveSearchBox();
+            }
+
+            e.Handled = true;
+            return;
+        }
+
+        if (BibleFindBox.IsKeyboardFocusWithin)
+        {
+            if (e.Key is Key.Enter or Key.Return)
+            {
+                viewModel.MoveBibleFind((Keyboard.Modifiers & ModifierKeys.Shift) == ModifierKeys.Shift ? -1 : 1);
+                e.Handled = true;
+                return;
+            }
+
+            if (e.Key == Key.Escape)
+            {
+                viewModel.CloseBibleFindBar();
+                BibleNavigationList.Focus();
+                e.Handled = true;
+                return;
+            }
+        }
+
+        if (TryHandleFreePageKey(e))
+        {
             e.Handled = true;
             return;
         }
@@ -466,6 +535,14 @@ public partial class MainWindow : Window
             if (e.Key == Key.Enter || e.Key == Key.Return)
             {
                 e.Handled = true;
+                // 1.0.12: Enter on a verse found by a word search projects it.
+                if (viewModel.SelectedBibleNavigationItem is { IsSearchHit: true } hit)
+                {
+                    await viewModel.ProjectBibleSearchHitAsync(hit);
+                    return;
+                }
+
+                viewModel.RememberBibleSearch(viewModel.BibleSearchText);
                 await viewModel.ActivateSelectedBibleNavigationItemAsync();
                 return;
             }
@@ -507,37 +584,109 @@ public partial class MainWindow : Window
             }
         }
 
-        if (Keyboard.Modifiers == ModifierKeys.None &&
-            e.Key is Key.Left or Key.Right &&
-            !ShouldIgnoreParagraphNavigationKeys())
+        HandleNavigationKey(e);
+    }
+
+    /// <summary>
+    /// Arrows, Page Up/Down and Space move to the next or previous paragraph (or page of a long
+    /// one) from anywhere in the window, see <see cref="OperatorKeyboard"/>. A control that would
+    /// otherwise use the key itself (a drop-down, a pill, a tab, a check box) never gets it, even
+    /// when there is nothing to move to.
+    /// </summary>
+    private void ThisSermonChip_Click(object sender, RoutedEventArgs e) => FocusThisSermonFind();
+
+    /// <summary>"This sermon": open the selected sermon if needed and put the cursor in its find box.</summary>
+    private void FocusThisSermonFind()
+    {
+        if (!viewModel.PrepareThisSermonFind())
         {
-            if (e.Key == Key.Right)
-            {
-                if (viewModel.NextProjectionPageCommand.CanExecute(null))
-                {
-                    viewModel.NextProjectionPageCommand.Execute(null);
-                    e.Handled = true;
-                }
-                else if (viewModel.NextParagraphCommand.CanExecute(null))
-                {
-                    viewModel.NextParagraphCommand.Execute(null);
-                    e.Handled = true;
-                }
-            }
-            else // Key.Left
-            {
-                if (viewModel.PreviousProjectionPageCommand.CanExecute(null))
-                {
-                    viewModel.PreviousProjectionPageCommand.Execute(null);
-                    e.Handled = true;
-                }
-                else if (viewModel.PreviousParagraphCommand.CanExecute(null))
-                {
-                    viewModel.PreviousParagraphCommand.Execute(null);
-                    e.Handled = true;
-                }
-            }
+            ThisSermonChip.SetCurrentValue(System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty, viewModel.IsThisSermonScope);
+            return;
         }
+
+        _ = Dispatcher.BeginInvoke(DispatcherPriority.Input, () =>
+        {
+            SermonWithinSearchBox.Focus();
+            SermonWithinSearchBox.SelectAll();
+        });
+    }
+
+    /// <summary>Theme… in the Live panel: pick any theme for sermons, Bible and songs.</summary>
+    private void LiveBackgroundTheme_Click(object sender, RoutedEventArgs e)
+    {
+        // The editor's "Also use this theme for sermons, Bible and songs" box saves the choice;
+        // the chips follow through ProjectionThemeService.Changed.
+        var current = ProjectionThemes.ProjectionThemeService.Instance.LibraryTheme?.Id;
+        var window = new ThemeEditorWindow(current, null)
+        {
+            Owner = this
+        };
+        window.ShowDialog();
+        ReturnFocusToContent();
+    }
+
+    private void HandleNavigationKey(WpfKeyEventArgs e) =>
+        OperatorKeyboard.Handle(e, Keyboard.Modifiers, Keyboard.FocusedElement as DependencyObject, TryMoveNext, TryMovePrevious);
+
+    private bool TryMoveNext()
+    {
+        if (viewModel.NextProjectionPageCommand.CanExecute(null))
+        {
+            viewModel.NextProjectionPageCommand.Execute(null);
+            return true;
+        }
+
+        if (viewModel.NextParagraphCommand.CanExecute(null))
+        {
+            viewModel.NextParagraphCommand.Execute(null);
+            return true;
+        }
+
+        return false;
+    }
+
+    private bool TryMovePrevious()
+    {
+        if (viewModel.PreviousProjectionPageCommand.CanExecute(null))
+        {
+            viewModel.PreviousProjectionPageCommand.Execute(null);
+            return true;
+        }
+
+        if (viewModel.PreviousParagraphCommand.CanExecute(null))
+        {
+            viewModel.PreviousScreen.Mark(DateTime.UtcNow);
+            viewModel.PreviousParagraphCommand.Execute(null);
+            return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// After a drop-down closes, the keyboard goes back to the content so the next arrow moves the
+    /// text, not the drop-down (see <see cref="ComboBoxFocus"/>).
+    /// </summary>
+    internal void ReturnFocusToContent()
+    {
+        if (!IsLoaded || !IsActive && !IsKeyboardFocusWithin)
+        {
+            return;
+        }
+
+        IInputElement target = ReferenceEquals(LibraryTabs.SelectedItem, BibleTab) && BibleNavigationList.IsVisible
+            ? BibleNavigationList
+            : ParagraphResultsList.IsVisible && ParagraphResultsList.Items.Count > 0
+                ? ParagraphResultsList
+                : LibraryTabs.SelectedItem as TabItem ?? (IInputElement)LibraryTabs;
+
+        if (target is ListBox { SelectedItem: { } selected } list &&
+            list.ItemContainerGenerator.ContainerFromItem(selected) is ListBoxItem container)
+        {
+            target = container;
+        }
+
+        Keyboard.Focus(target);
     }
 
     private void HandleEscape(WpfKeyEventArgs e)
@@ -635,6 +784,7 @@ public partial class MainWindow : Window
             Key.D3 or Key.NumPad3 => SongsTab,
             Key.D4 or Key.NumPad4 => FavoritesTab,
             Key.D5 or Key.NumPad5 => HistoryTab,
+            Key.D6 or Key.NumPad6 => FreePageTab,
             _ => null
         };
 
@@ -660,11 +810,6 @@ public partial class MainWindow : Window
     {
         return Keyboard.FocusedElement is TextBox or PasswordBox or RichTextBox
             or ComboBox { IsEditable: true };
-    }
-
-    private static bool ShouldIgnoreParagraphNavigationKeys()
-    {
-        return Keyboard.FocusedElement is TextBox or PasswordBox or RichTextBox or ComboBox;
     }
 
     private bool TryHandleProjectionTextSizeShortcut(Key key)
@@ -707,10 +852,23 @@ public partial class MainWindow : Window
 
     private void ParagraphResultsList_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (ParagraphResultsList.SelectedItem is not null)
+        if (ParagraphResultsList.SelectedItem is not { } selected)
         {
-            ParagraphResultsList.ScrollIntoView(ParagraphResultsList.SelectedItem);
+            return;
         }
+
+        // After the pending layout, not now: a ScrollIntoView here forced a full layout of the new
+        // results before the preview and the other bindings changed, which then needed a second
+        // one (about 0.7 s when a search selects its first result).
+        Dispatcher.BeginInvoke(
+            () =>
+            {
+                if (ReferenceEquals(ParagraphResultsList.SelectedItem, selected))
+                {
+                    ParagraphResultsList.ScrollIntoView(selected);
+                }
+            },
+            System.Windows.Threading.DispatcherPriority.Loaded);
     }
 
     private async void FavoritesList_MouseDoubleClick(object sender, MouseButtonEventArgs e)
@@ -768,6 +926,7 @@ public partial class MainWindow : Window
         viewModel.SetSermonWorkspaceActive(sermonsSelected);
         viewModel.SetBibleMode(bibleSelected);
         viewModel.SetSongsMode(songsSelected);
+        SetFreePageTabActive(ReferenceEquals(LibraryTabs.SelectedItem, FreePageTab));
 
         UpdateNavigationRail();
         AnimateLibraryTabChange();
@@ -804,6 +963,7 @@ public partial class MainWindow : Window
         (NavSongsButton, SongsTab),
         (NavFavoritesButton, FavoritesTab),
         (NavHistoryButton, HistoryTab),
+        (NavFreePageButton, FreePageTab),
     ];
 
     /// <summary>

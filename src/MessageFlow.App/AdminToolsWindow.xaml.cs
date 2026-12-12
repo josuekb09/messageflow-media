@@ -24,6 +24,15 @@ public partial class AdminToolsWindow : Window
         window.ShowDialog();
     }
 
+    private void OpenThemes_Click(object sender, RoutedEventArgs e)
+    {
+        var window = new ThemeEditorWindow(null, null)
+        {
+            Owner = this
+        };
+        window.ShowDialog();
+    }
+
     private void Close_Click(object sender, RoutedEventArgs e)
     {
         Close();

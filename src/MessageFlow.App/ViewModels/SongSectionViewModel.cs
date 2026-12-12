@@ -24,6 +24,9 @@ public sealed class SongSectionViewModel
 
     public int SectionOrder { get; }
 
+    /// <summary>"Section 2" in the menu language.</summary>
+    public string SectionOrderLabel => MessageFlow.App.Localization.Loc.F("Card_Section", SectionOrder);
+
     public string SectionType { get; }
 
     public string SectionLabel { get; }

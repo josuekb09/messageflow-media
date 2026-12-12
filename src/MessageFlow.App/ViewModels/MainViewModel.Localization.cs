@@ -22,25 +22,73 @@ public sealed partial class MainViewModel
 
     public IReadOnlyList<AppLanguage> AvailableUiLanguages => AppLanguages.All;
 
+    /// <summary>
+    /// Language of the menus and messages only. Since 1.0.12 changing it never reloads, closes or
+    /// empties what the operator is working on; the library language is <see cref="SelectedContentLanguage"/>.
+    /// </summary>
     public AppLanguage SelectedUiLanguage
     {
         get => selectedUiLanguage;
         set
         {
-            if (selectedUiLanguage == value)
+            if (value is null || selectedUiLanguage == value)
             {
                 return;
             }
 
-            var previousLanguage = selectedUiLanguage;
             selectedUiLanguage = value;
             OnPropertyChanged();
             if (!suppressUiLanguageSave)
             {
                 UiLanguagePreference.Save(value);
                 Localizer.Instance.SetLanguage(value);
+                App.LogStartupMessage($"Interface language changed to {value.Code} by the operator.");
+                _ = RefreshInterfaceLanguageAsync(value);
+            }
+        }
+    }
+
+    private AppLanguage selectedContentLanguage = AppLanguages.Default;
+    private bool suppressContentLanguageSave;
+
+    /// <summary>Language of the sermons, Bible and songs shown and searched.</summary>
+    public AppLanguage SelectedContentLanguage
+    {
+        get => selectedContentLanguage;
+        set
+        {
+            if (value is null || selectedContentLanguage == value)
+            {
+                return;
+            }
+
+            var previousLanguage = selectedContentLanguage;
+            selectedContentLanguage = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(ContentLanguageCode));
+            if (!suppressContentLanguageSave)
+            {
+                ContentLanguagePreference.Save(value);
+                App.LogStartupMessage($"Content language changed to {value.Code} by the operator.");
                 _ = ApplyContentLanguageAsync(previousLanguage);
             }
+        }
+    }
+
+    /// <summary>New menu language: labels and lists of choices are rewritten, content stays.</summary>
+    private async Task RefreshInterfaceLanguageAsync(AppLanguage language)
+    {
+        try
+        {
+            RebuildProjectionFontSizes();
+            RefreshProjectionDisplayOptions();
+            RefreshLocalizedProperties();
+            await RefreshFilterOptionsPreservingSelectionAsync();
+            StatusText = Loc.F("Lang_Changed", language.NativeName);
+        }
+        catch (Exception ex)
+        {
+            App.LogStartupError($"Refreshing labels for {language.Code} failed; content was not touched.", ex);
         }
     }
 
@@ -65,7 +113,7 @@ public sealed partial class MainViewModel
         }
     }
 
-    public string ContentLanguageCode => SelectedUiLanguage.ContentLanguageCode;
+    public string ContentLanguageCode => SelectedContentLanguage.ContentLanguageCode;
 
     public bool HasSermonContentForCurrentLanguage
     {
@@ -96,22 +144,22 @@ public sealed partial class MainViewModel
     public string SermonEmptyStateTitle =>
         HasSermonContentForCurrentLanguage
             ? Loc.T("Sermon_ReadyToSearch")
-            : Loc.F("Sermon_NoContentForLanguage", SelectedUiLanguage.NativeName);
+            : Loc.F("Sermon_NoContentForLanguage", SelectedContentLanguage.NativeName);
 
     public string SermonEmptyStateDetail =>
         HasSermonContentForCurrentLanguage
             ? Loc.T("Sermon_SearchHint")
-            : Loc.F("Sermon_NoContentForLanguageDetail", SelectedUiLanguage.NativeName);
+            : Loc.F("Sermon_NoContentForLanguageDetail", SelectedContentLanguage.NativeName);
 
     public string SongEmptyStateTitle =>
         HasSongContentForCurrentLanguage
             ? Loc.T("Song_ReadyToSearch")
-            : Loc.F("Song_NoContentForLanguage", SelectedUiLanguage.NativeName);
+            : Loc.F("Song_NoContentForLanguage", SelectedContentLanguage.NativeName);
 
     public string SongEmptyStateDetail =>
         HasSongContentForCurrentLanguage
             ? Loc.T("Song_SearchHintShort")
-            : Loc.F("Song_NoContentForLanguageDetail", SelectedUiLanguage.NativeName);
+            : Loc.F("Song_NoContentForLanguageDetail", SelectedContentLanguage.NativeName);
 
     private void InitializeUiLanguage()
     {
@@ -125,6 +173,10 @@ public sealed partial class MainViewModel
         {
             suppressUiLanguageSave = false;
         }
+
+        selectedContentLanguage = ContentLanguagePreference.Load();
+        OnPropertyChanged(nameof(SelectedContentLanguage));
+        OnPropertyChanged(nameof(ContentLanguageCode));
 
         RebuildProjectionFontSizes();
         Localizer.Instance.LanguageChanged += (_, _) => RefreshLocalizedProperties();
@@ -153,7 +205,7 @@ public sealed partial class MainViewModel
     private async Task ApplyContentLanguageAsync(AppLanguage previousLanguage)
     {
         var version = ++languageChangeVersion;
-        var requestedLanguage = SelectedUiLanguage;
+        var requestedLanguage = SelectedContentLanguage;
 
         ResetContentForLanguageChange();
         var failure = await TryLoadLanguageContentAsync();
@@ -176,18 +228,17 @@ public sealed partial class MainViewModel
             $"reverting fully to {previousLanguage.Code}.",
             failure);
 
-        suppressUiLanguageSave = true;
+        suppressContentLanguageSave = true;
         try
         {
-            SelectedUiLanguage = previousLanguage;
+            SelectedContentLanguage = previousLanguage;
         }
         finally
         {
-            suppressUiLanguageSave = false;
+            suppressContentLanguageSave = false;
         }
 
-        UiLanguagePreference.Save(previousLanguage);
-        Localizer.Instance.SetLanguage(previousLanguage);
+        ContentLanguagePreference.Save(previousLanguage);
 
         ResetContentForLanguageChange();
         var revertFailure = await TryLoadLanguageContentAsync();
@@ -254,9 +305,9 @@ public sealed partial class MainViewModel
     private void LogLanguageContentLoaded()
     {
         App.LogStartupMessage(
-            $"Language changed to {SelectedUiLanguage.Code} " +
-            $"(content={ContentLanguageCode}, bible={SelectedUiLanguage.BibleLanguageName}/" +
-            $"{SelectedUiLanguage.PreferredBibleAbbreviation}): " +
+            $"Content language now {SelectedContentLanguage.Code}, interface {SelectedUiLanguage.Code} " +
+            $"(content={ContentLanguageCode}, bible={SelectedContentLanguage.BibleLanguageName}/" +
+            $"{SelectedContentLanguage.PreferredBibleAbbreviation}): " +
             $"sermonsAvailable={HasSermonContentForCurrentLanguage}, " +
             $"bibleTranslations={BibleTranslations.Count}, " +
             $"selectedBible={SelectedBibleTranslation?.Abbreviation ?? "(none)"}.");

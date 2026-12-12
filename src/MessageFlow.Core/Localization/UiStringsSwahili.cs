@@ -278,6 +278,11 @@ public static class UiStringsSwahili
             values[pair.Key] = pair.Value;
         }
 
+        foreach (var pair in UiStrings1012.Swahili.Concat(UiStrings1012b.Swahili))
+        {
+            values[pair.Key] = pair.Value;
+        }
+
         return values;
     }
 }

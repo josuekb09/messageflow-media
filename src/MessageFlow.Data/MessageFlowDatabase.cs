@@ -43,6 +43,21 @@ public static class MessageFlowDatabase
     }
 
     /// <summary>
+    /// Writable folder beside the settings folder for files the operator creates or MessageFlow
+    /// derives: the Bible search index, saved free pages and their copied media. Nothing here is
+    /// part of the library database, which this folder never touches.
+    /// </summary>
+    public static string UserContentDirectory
+    {
+        get
+        {
+            var settings = UserSettingsDirectory;
+            var parent = Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(settings)) ?? UserDataRoot;
+            return Path.Combine(parent, "user-content");
+        }
+    }
+
+    /// <summary>
     /// Legacy name for <see cref="UserDataDatabasePath"/>.
     /// </summary>
     public static string AppDataDatabasePath => UserDataDatabasePath;
