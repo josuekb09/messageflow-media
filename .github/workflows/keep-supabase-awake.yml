@@ -1,0 +1,31 @@
+# Keeps the free Supabase project from pausing after a week without activity
+# (a paused database made the v1.0.12 announcement fail with HTTP 503).
+#
+# Every 3 days it calls the website's /api/health, which reads zero rows from
+# the database: no writes, no emails, no subscriber data returned.
+name: keep-supabase-awake
+
+on:
+  schedule:
+    - cron: "17 6 */3 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Call the website health check
+        run: |
+          for attempt in 1 2 3; do
+            status="$(curl --silent --show-error --max-time 60 --output response.json --write-out '%{http_code}' https://www.messageflow.tech/api/health || true)"
+            echo "Attempt $attempt: HTTP $status"
+            cat response.json 2>/dev/null; echo
+            if [ "$status" = "200" ]; then exit 0; fi
+            sleep 30
+          done
+          echo "::error::The database did not answer. Open the Supabase dashboard and resume the project if it is paused."
+          exit 1

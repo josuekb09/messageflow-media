@@ -15,8 +15,7 @@ function supabaseConfig() {
   return { url, key };
 }
 
-export async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
-  const { url, key } = supabaseConfig();
+function supabaseHeaders(key: string): Record<string, string> {
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
     Accept: "application/json",
@@ -27,6 +26,29 @@ export async function rpc<T>(fn: string, args: Record<string, unknown>): Promise
   if (!key.startsWith("sb_")) {
     headers.Authorization = `Bearer ${key}`;
   }
+  return headers;
+}
+
+/**
+ * The smallest real database query: reads zero rows of release_announcements.
+ * Writes nothing and returns nothing; it only proves the database answers
+ * (and keeps a free Supabase project from pausing).
+ */
+export async function ping(): Promise<void> {
+  const { url, key } = supabaseConfig();
+  const response = await fetch(`${url}/rest/v1/release_announcements?select=tag&limit=0`, {
+    headers: supabaseHeaders(key),
+    cache: "no-store",
+  });
+  if (!response.ok) {
+    const detail = await response.text().catch(() => "");
+    throw new Error(`Supabase ping failed (${response.status}): ${detail.slice(0, 300)}`);
+  }
+}
+
+export async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
+  const { url, key } = supabaseConfig();
+  const headers = supabaseHeaders(key);
 
   const response = await fetch(`${url}/rest/v1/rpc/${fn}`, {
     method: "POST",
