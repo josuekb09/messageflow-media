@@ -37,6 +37,22 @@ Branche `feature/1.0.12`. Rien n'est publié, rien n'est poussé sur `main`, le 
 - Pause 21 h 3x–21 h 44 : Claude Code a arrêté mes scripts d'attente/enchaînement (mémoire basse) ;
   le banc FR (fenêtre séparée) a continué sans échec. Suite lancée à la main, sans commandes d'arrière-plan.
 
+## Mission de nuit du 12 décembre (pauses mémoire)
+- 23 h 24 : build C6 mis en pause par la porte RAM (651 Mo disponibles au départ), reprise automatique à 23 h 27
+  (904/976 Mo). Point bas de la nuit : 374 Mo à 23 h 30 (jamais sous 300 Mo). Aucune autre pause.
+- 02 h 33 : série U8 arrêtée par moi (pas par manque de mémoire) pour la relancer (U9) sur le code final
+  avec la correction des cartes de résultat.
+
+- 02 h 40–03 h 33 : U9 terminé sur le code de 02 h 38 : FR, EN, SW 10/10 chacun, 15 min FR en continu, 0 échec.
+  A23 (acceptation FR+EN) 35/35, F3 (fond noir) et F4 (fond blanc) 0 échec sur 43 978 vérifications chacun.
+- Défaut trouvé par A23 : « vidéo cassée » était compté OK sans vrai message (projecteur vide). Correctif :
+  une vidéo ne part au projecteur qu'une fois ouverte dans l'aperçu, chien de garde 10 s ; banc plus strict.
+- 04 h 16 : C13 mis en pause par la porte RAM (431 Mo) ; session interrompue ; reprise à 05 h 06 (777/829 Mo).
+- 05 h 09 : C13 vert, 246/246 tests ; commit `d6b6877`. Empreinte de la base inchangée (7F3307C8…30544676).
+- 05 h 12 : U10 lancé (acceptation FR/EN/SW, 10 passages par langue, 15 min FR) sur le code final.
+- Échecs FR 18/19 (série du 11 déc. 22 h 58, ancien code) : VS Code avait pris le premier plan, les touches
+  allaient à VS Code ; corrigé par le contrôle « l'appli a le clavier » (`8f73504`).
+
 ## Reste à faire, dans l'ordre
 1. **Onglet français « Sermons » → « Prédications »** partout dans l'interface française (EN garde « Sermons », SW inchangé sauf erreur) :
    `Nav_Sermons` et tout libellé français qui dit « sermon(s) » (`UiStringsFrench.cs`, `UiStrings1012b.cs`). Vérifier aussi les textes 1.0.11.
