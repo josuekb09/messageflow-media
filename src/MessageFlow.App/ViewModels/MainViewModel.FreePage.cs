@@ -47,6 +47,9 @@ public sealed partial class MainViewModel
     private string? freePageThemeId;
     private string freePageMessage = string.Empty;
     private bool freePageMediaFailed;
+
+    /// <summary>The preview has opened the draft's video: only then may it go to the projector.</summary>
+    private bool freePageVideoOpened;
     private FreePage? selectedSavedFreePage;
     private FreePage? liveFreePage;
     private ProjectorOverlay projectorOverlay = ProjectorOverlay.None;
@@ -322,9 +325,25 @@ public sealed partial class MainViewModel
     };
 
     public bool CanProjectFreePage =>
-        FreePageKind == FreePageKind.Text
-            ? !string.IsNullOrWhiteSpace(FreePageText)
-            : freePageMediaFileName is not null && !freePageMediaFailed;
+        FreePage.CanProject(FreePageKind, FreePageText, freePageMediaFileName, freePageMediaFailed, freePageVideoOpened, IsDraftLiveVideo);
+
+    /// <summary>The preview shows the draft as soon as it has something to show (a video is opened there first).</summary>
+    public bool CanPreviewFreePage =>
+        FreePage.CanProject(FreePageKind, FreePageText, freePageMediaFileName, freePageMediaFailed, videoOpened: true, alreadyLive: false);
+
+    /// <summary>The preview opened the video (or reports its length): it can be projected.</summary>
+    public void ReportFreePageVideoOpened()
+    {
+        if (freePageVideoOpened || freePageMediaFailed)
+        {
+            return;
+        }
+
+        freePageVideoOpened = true;
+        OnPropertyChanged(nameof(CanProjectFreePage));
+        ProjectFreePageCommand.RaiseCanExecuteChanged();
+        SaveFreePageCommand.RaiseCanExecuteChanged();
+    }
 
     private void SetFreePageAlignment(bool isChecked, TextAlignment alignment)
     {
@@ -386,6 +405,7 @@ public sealed partial class MainViewModel
         FreePageName = page.Name;
         freePageMediaFileName = page.MediaFileName;
         freePageMediaFailed = false;
+        freePageVideoOpened = false;
         freePageImageMode = page.ImageMode;
         freePageAlignment = page.Alignment;
         freePageThemeId = page.ThemeId;
@@ -614,6 +634,7 @@ public sealed partial class MainViewModel
             var fileName = import();
             freePageMediaFileName = fileName;
             freePageMediaFailed = false;
+            freePageVideoOpened = false;
             FreePageMessage = string.Empty;
             freePageKind = kind;
             OnPropertyChanged(nameof(FreePageKind));
@@ -789,6 +810,11 @@ public sealed partial class MainViewModel
     /// <summary>The player the controls drive (projector when this video is live, else the silent preview) reports here.</summary>
     public void ReportFreePageVideoState(FreePageVideoState state)
     {
+        if (!IsDraftLiveVideo && state.IsOpen && state.Duration > TimeSpan.Zero)
+        {
+            ReportFreePageVideoOpened();
+        }
+
         suppressVideoSeek = true;
         FreePageVideoDurationSeconds = state.Duration.TotalSeconds;
         FreePageVideoPositionSeconds = state.Position.TotalSeconds;

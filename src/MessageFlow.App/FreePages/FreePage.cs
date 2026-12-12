@@ -84,7 +84,19 @@ public sealed record FreePage
         }
     }
 
-    /// <summary>Same page content (the save time is ignored).</summary>
+    /// <summary>
+    /// A page can go to the projector when it has something to show. A video goes only once the
+    /// preview has opened it (or it is already on the projector): a file Windows cannot play is
+    /// then caught in the editor and never leaves the congregation in front of an empty screen.
+    /// </summary>
+    public static bool CanProject(FreePageKind kind, string? text, string? mediaFileName, bool mediaFailed, bool videoOpened, bool alreadyLive) =>
+        kind switch
+        {
+            FreePageKind.Text => !string.IsNullOrWhiteSpace(text),
+            FreePageKind.Video => mediaFileName is not null && !mediaFailed && (videoOpened || alreadyLive),
+            _ => mediaFileName is not null && !mediaFailed
+        };
+
     /// <summary>
     /// True when the projector plays the video of the page being edited: same page and same file.
     /// A new video pasted into the page on the projector stays in the preview (and the controls
@@ -94,6 +106,7 @@ public sealed record FreePage
         live is { Kind: FreePageKind.Video } && live.Id == draftId
         && string.Equals(live.MediaFileName, draftMediaFileName, StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>Same page content (the save time is ignored).</summary>
     public bool SameContent(FreePage? other) =>
         other is not null && this with { SavedAt = default } == other with { SavedAt = default };
 }

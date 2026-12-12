@@ -23,6 +23,7 @@ public partial class ProjectWindow : Window
 
     private readonly MainViewModel viewModel;
     private readonly bool isTestProjection;
+    private readonly DispatcherTimer liveVideoWatchdog = new() { Interval = TimeSpan.FromSeconds(10) };
     private readonly List<string> projectionPages = [];
     private bool isFullscreen;
     private bool updateQueued;
@@ -59,7 +60,22 @@ public partial class ProjectWindow : Window
         viewModel.PreviousProjectionPageRequested += ShowPreviousProjectionPage;
         viewModel.NextProjectionPageRequested += ShowNextProjectionPage;
         LiveFreeStage.IsLive = !isTestProjection;
-        LiveFreeStage.VideoFailed += (_, detail) => viewModel.ReportFreePageVideoFailed(detail, live: !isTestProjection);
+        LiveFreeStage.VideoFailed += (_, detail) =>
+        {
+            liveVideoWatchdog.Stop();
+            viewModel.ReportFreePageVideoFailed(detail, live: !isTestProjection);
+        };
+        LiveFreeStage.VideoOpened += (_, _) => liveVideoWatchdog.Stop();
+        liveVideoWatchdog.Tick += (_, _) =>
+        {
+            // Some damaged files never raise a failure: after 10 s without a picture the
+            // projector goes back to what it showed before, as for a failure.
+            liveVideoWatchdog.Stop();
+            if (viewModel.LiveFreePage is { Kind: FreePageKind.Video })
+            {
+                viewModel.ReportFreePageVideoFailed("the video did not open within 10 s", live: !isTestProjection);
+            }
+        };
         if (!isTestProjection)
         {
             ProjectionThemeService.Instance.Changed += ThemeService_Changed;
@@ -218,6 +234,12 @@ public partial class ProjectWindow : Window
             }
 
             LiveFreeStage.Show(page);
+            liveVideoWatchdog.Stop();
+            // A video that has opened knows its length; a new one does not until it opens.
+            if (page is { Kind: FreePageKind.Video } && LiveFreeStage.VideoState.Duration <= TimeSpan.Zero)
+            {
+                liveVideoWatchdog.Start();
+            }
         }
 
         if (page is { Kind: FreePageKind.Video } && viewModel.TakeLiveVideoAutoPlay())
@@ -672,6 +694,7 @@ public partial class ProjectWindow : Window
     {
         viewModel.PropertyChanged -= ViewModel_PropertyChanged;
         ProjectionThemeService.Instance.Changed -= ThemeService_Changed;
+        liveVideoWatchdog.Stop();
         LiveFreeStage.CloseVideo();
         viewModel.PreviousProjectionPageRequested -= ShowPreviousProjectionPage;
         viewModel.NextProjectionPageRequested -= ShowNextProjectionPage;

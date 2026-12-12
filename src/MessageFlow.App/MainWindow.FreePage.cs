@@ -18,11 +18,18 @@ namespace MessageFlow.App;
 public partial class MainWindow
 {
     private readonly DispatcherTimer freePageVideoTimer = new(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(250) };
+    private readonly DispatcherTimer previewVideoWatchdog = new() { Interval = TimeSpan.FromSeconds(10) };
 
     private void InitializeFreePage()
     {
         FreePreviewStage.IsLive = false;
         FreePreviewStage.VideoFailed += (_, detail) => viewModel.ReportFreePageVideoFailed(detail);
+        FreePreviewStage.VideoOpened += (_, _) =>
+        {
+            previewVideoWatchdog.Stop();
+            viewModel.ReportFreePageVideoOpened();
+        };
+        previewVideoWatchdog.Tick += PreviewVideoWatchdog_Tick;
         viewModel.FreePageDraftChanged += UpdateFreePreview;
         viewModel.FreePageVideoRequested += HandleFreePageVideoRequest;
         viewModel.ThemeEditorRequested += OpenThemeEditor;
@@ -86,7 +93,7 @@ public partial class MainWindow
             FreePreviewStage.Look = ThemeLook.Resolve(ProjectionThemeService.Instance.Find(draft.ThemeId));
         }
 
-        var showDraft = viewModel.CanProjectFreePage || draft.Kind == FreePageKind.Text ? draft : null;
+        var showDraft = viewModel.CanPreviewFreePage || draft.Kind == FreePageKind.Text ? draft : null;
 
         // While this video plays on the projector, the preview does not decode a second copy.
         if (draft.Kind == FreePageKind.Video && viewModel.VideoControlsDriveProjector)
@@ -99,9 +106,40 @@ public partial class MainWindow
         }
 
         FreePreviewStage.Show(showDraft);
+        WatchPreviewVideo(showDraft);
         FreePreviewPageText.Text = FreePreviewStage.PageCount > 1
             ? Loc.F("FreePage_PageOf", FreePreviewStage.PageIndex + 1, FreePreviewStage.PageCount)
             : string.Empty;
+    }
+
+    /// <summary>
+    /// Some damaged files never raise a failure: a video the preview has not opened after 10 s is
+    /// reported as one that cannot be played (it was never allowed on the projector).
+    /// </summary>
+    private void WatchPreviewVideo(FreePage? shown)
+    {
+        var waiting = shown is { Kind: FreePageKind.Video } && !viewModel.VideoControlsDriveProjector
+            && FreePreviewStage.VideoState.IsOpen && FreePreviewStage.VideoState.Duration <= TimeSpan.Zero;
+        if (!waiting)
+        {
+            previewVideoWatchdog.Stop();
+            return;
+        }
+
+        if (!previewVideoWatchdog.IsEnabled)
+        {
+            previewVideoWatchdog.Start();
+        }
+    }
+
+    private void PreviewVideoWatchdog_Tick(object? sender, EventArgs e)
+    {
+        previewVideoWatchdog.Stop();
+        if (viewModel.IsFreePageVideo && !viewModel.VideoControlsDriveProjector
+            && FreePreviewStage.VideoState.IsOpen && FreePreviewStage.VideoState.Duration <= TimeSpan.Zero)
+        {
+            viewModel.ReportFreePageVideoFailed("the video did not open within 10 s");
+        }
     }
 
     private (double Width, double Height) ProjectorStageSize()

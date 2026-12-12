@@ -554,18 +554,35 @@ internal sealed partial class Runner
 
     private void FreePageBrokenVideo(string path)
     {
-        ChooseKind("FreePageKindVideo");
+        // Something known on the projector first: it must still be there after the broken video.
+        var before = $"Avant la video {DateTime.Now:HHmmss}";
+        ChooseKind("FreePageKindText");
+        Find("FreePageTextBox").Patterns.Value.Pattern.SetValue(before);
         var mark = AppLogLength();
+        Invoke("ProjectFreePageButton");
+        projectionExpected = true;
+        WaitForAppLog(mark, "Free page projected: Text", "the text page was not projected");
+
+        ChooseKind("FreePageKindVideo");
+        mark = AppLogLength();
         PasteFile(path);
-        Thread.Sleep(2000);
+        // Pressed at once, before Windows has found out that the file is broken.
         TryInvoke("ProjectFreePageButton");
-        Thread.Sleep(2500);
+        WaitUntil(() => AppLogSince(mark).Contains("could not be played", StringComparison.Ordinal),
+            TimeSpan.FromSeconds(15), "a broken video gave no message");
+        Thread.Sleep(1500);
         var log = AppLogSince(mark);
-        var status = TryFind("StatusBarText")?.Name ?? "";
-        if (!log.Contains("could not be played", StringComparison.Ordinal) && string.IsNullOrWhiteSpace(status))
+        if (log.Contains("Free page projected: Video", StringComparison.Ordinal))
         {
-            throw new StepFailure("a broken video gave no message");
+            throw new StepFailure("the broken video was sent to the projector");
         }
+
+        if (!Fold(ProjectionText()).Contains(Fold(before), StringComparison.Ordinal))
+        {
+            throw new StepFailure($"the projector no longer shows the previous page ('{Shorten(ProjectionText())}')");
+        }
+
+        var status = TryFind("StatusBarText")?.Name ?? "";
 
         if (app is null || app.HasExited)
         {
