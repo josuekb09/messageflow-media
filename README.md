@@ -4,17 +4,28 @@ I serve on the media desk at church, and I built MessageFlow Media so that what 
 
 It is free Windows software for the operator desk. You search a sermon, a Bible verse, or a song, press `Ctrl+P`, and it appears on the projector. The congregation sees only the projection window; you keep full control on the computer. It works fully offline.
 
-Current release: **v1.0.11** (November 2026). Free for church use, not for sale.
+Current release: **v1.0.12** (December 2026). Free for church use, not for sale.
 
 - Website: [www.messageflow.tech](https://www.messageflow.tech)
-- Download: [GitHub Releases v1.0.11](https://github.com/josuekb09/messageflow-media/releases/tag/v1.0.11)
+- Download: [GitHub Releases v1.0.12](https://github.com/josuekb09/messageflow-media/releases/tag/v1.0.12)
 - Report a problem: [www.messageflow.tech/feedback](https://www.messageflow.tech/feedback)
 
 ## Why I care about the text
 
 When a pastor reads paragraph 36 from the printed book, paragraph 36 on the screen has to be the same paragraph, word for word. For 1.0.9 I compared every sermon, song, and Bible verse in the library with its original source file (the PDFs, the PowerPoint slides, and the Bible source texts) and corrected the library only where the source proved it wrong. The full method and the numbers are in [docs/SOURCE_ACCURACY_AUDIT.md](docs/SOURCE_ACCURACY_AUDIT.md), including what is still not perfect.
 
-What 1.0.11 brings (November 2026):
+What 1.0.12 brings (December 2026), after feedback from a French-speaking church that used 1.0.11 in services:
+
+- **The language no longer changes by itself.** The arrow keys always move to the next or previous paragraph, verse, or song section, even after a drop-down list was used. The menu language and the content language are two separate choices.
+- **Finding a sermon is easier:** title with spelling mistakes or missing accents, date in any form, code, or place. The **This sermon** chip and `Ctrl+F` search inside the open sermon.
+- **Smarter Bible search:** phrases with spelling mistakes, scope chips (whole Bible, Old or New Testament, book, chapter), results grouped by chapter with highlights, "Did you mean", recent searches, `Ctrl+F` in the chapter.
+- **Free page:** project your own text, a pasted or dropped picture, or a video (MP4 H.264 and HEVC, MOV, WMV, vertical, large files) with play, pause, seek, volume, and repeat. A damaged video gives a message and never reaches the projector.
+- **Backgrounds and themes:** Black, White, or a theme from the Live panel; 23 built-in themes with readable text. `B` for a black screen, `L` for the church logo.
+- **Faster search results, no blocking error windows during a service,** and the French interface says "Prédications"; about 190 more texts translated into French and Kiswahili.
+
+The library is the same as in 1.0.11: not a word of the sermons, Bible, or songs was changed.
+
+What 1.0.11 brought (November 2026):
 
 - **798 new Brother Frank broadcast transcriptions:** 66 in English and 732 in French (560 broadcasts and 172 monthly meetings in French). The text is the source text, word for word, with the paragraph numbers printed in the documents.
 - **French sermons: 1,116** (384 before), **English: 1,354** (1,288 before). French documents only appear when French is selected and never mix into English search.
@@ -75,7 +86,7 @@ French hymns that have a refrain are shown as **verse → chorus → verse → c
 
 ## How to install
 
-1. Open the [v1.0.11 release](https://github.com/josuekb09/messageflow-media/releases/tag/v1.0.11) and download `MessageFlowMediaSetup.exe`, or use the Download button on [www.messageflow.tech/download](https://www.messageflow.tech/download).
+1. Open the [v1.0.12 release](https://github.com/josuekb09/messageflow-media/releases/tag/v1.0.12) and download `MessageFlowMediaSetup.exe`, or use the Download button on [www.messageflow.tech/download](https://www.messageflow.tech/download).
 2. Run the installer. You do not need administrator permission. If Windows says it protected your PC, choose **More info**, then **Run anyway**.
 3. Keep the suggested folder or choose another local folder with at least 2.5 GB free. The installer suggests `MessageFlowMedia` on the local data drive with the most free space, for example `E:\MessageFlowMedia` (`%LOCALAPPDATA%\Programs\MessageFlowMedia` on a PC with only C:). Please avoid OneDrive-synchronized folders such as Documents; the installer warns you if you pick one.
 4. Launch **MessageFlow Media** from the desktop shortcut or the Start menu.
@@ -85,10 +96,10 @@ French hymns that have a refrain are shown as **verse → chorus → verse → c
 
 | | |
 |---|---|
-| Version | 1.0.11 |
+| Version | 1.0.12 |
 | File | `MessageFlowMediaSetup.exe` |
-| Size | 731,196,615 bytes (about 697 MB) |
-| SHA-256 | `623A5A7D4D61C61BC69731818E1C88D2A88620DC2CFC4635FCF6F1B3186FB254` |
+| Size | 709,158,334 bytes (about 676 MB) |
+| SHA-256 | `A933A88D18BFA9712A9F5205070242244825A593D60D60FE725EE0891B999844` |
 
 To check your download, run `Get-FileHash .\MessageFlowMediaSetup.exe` in PowerShell and compare the hash. The installer is attached to GitHub Releases; it is not committed to git.
 

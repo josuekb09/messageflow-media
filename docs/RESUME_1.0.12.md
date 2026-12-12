@@ -53,6 +53,12 @@ Branche `feature/1.0.12`. Rien n'est publié, rien n'est poussé sur `main`, le 
 - Échecs FR 18/19 (série du 11 déc. 22 h 58, ancien code) : VS Code avait pris le premier plan, les touches
   allaient à VS Code ; corrigé par le contrôle « l'appli a le clavier » (`8f73504`).
 
+- 06 h 06 : tests arrêtés (décision de Josué). Résultats et causes : `docs\NIGHT_REPORT_2026-12-12.md`.
+- 06 h 24 : message « vidéo illisible » complété (MP4 H.264, Extensions vidéo HEVC, MKV/WebM), 249/249 tests (`f15803f`).
+- 06 h 38 : installeur 1.0.12 (709 158 334 octets, SHA-256 A933A88D…1B999844) ; installation propre `E:\MF_Install_Test8` OK ;
+  copié dans `E:\MessageFlow Releases\1.0.12\` avec `SHA256.txt`. Brouillon GitHub v1.0.12 sans fichier ; site sur `release-site-1.0.12`.
+- Reste pour Josué : joindre l'installeur au brouillon et publier, puis fusionner `release-site-1.0.12` dans main et pousser.
+
 ## Reste à faire, dans l'ordre
 1. **Onglet français « Sermons » → « Prédications »** partout dans l'interface française (EN garde « Sermons », SW inchangé sauf erreur) :
    `Nav_Sermons` et tout libellé français qui dit « sermon(s) » (`UiStringsFrench.cs`, `UiStrings1012b.cs`). Vérifier aussi les textes 1.0.11.
