@@ -99,6 +99,11 @@ internal sealed partial class Runner
         else
         {
             Note(language, "frank", "no Brother Frank document in Kiswahili in the library: nothing to test");
+
+            // In English and French the Frank steps leave a short document open. With the longest
+            // sermon still open, every UI Automation call takes 5-10 s (the app itself stays at 0 %
+            // CPU when nothing automates it), which made the video timings meaningless.
+            Check(language, "reopen-short", () => OpenByCode(data.ShortCode, "open-short"));
         }
 
         for (var i = 0; i < data.BiblePhrases.Length; i++)
@@ -462,11 +467,29 @@ internal sealed partial class Runner
 
     private void FreePageVideo(string path)
     {
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        var marks = new List<string>();
+        void Lap(string what) => marks.Add($"{what} {clock.ElapsedMilliseconds}");
+        try
+        {
+            FreePageVideoSteps(path, Lap);
+        }
+        finally
+        {
+            Log($"video {Path.GetFileName(path)} timings (ms): {string.Join(", ", marks)}, end {clock.ElapsedMilliseconds}");
+        }
+    }
+
+    private void FreePageVideoSteps(string path, Action<string> lap)
+    {
         ChooseKind("FreePageKindVideo");
+        lap("kind");
         var mark = AppLogLength();
         PasteFile(path);
+        lap("paste");
         WaitUntil(() => TryFind("FreePagePlayPauseButton") is { IsOffscreen: false } && TryFind("FreePageVideoTime") is not null,
             TimeSpan.FromSeconds(10), "the video controls did not appear");
+        lap("controls");
         WaitUntil(() => VideoSeconds().Total > 0 || AppLogSince(mark).Contains("could not be played", StringComparison.Ordinal),
             TimeSpan.FromSeconds(20), $"the video length never appeared ({TimeText()})");
         if (AppLogSince(mark).Contains("could not be played", StringComparison.Ordinal))
@@ -474,6 +497,7 @@ internal sealed partial class Runner
             throw new StepFailure($"Windows could not play {Path.GetFileName(path)}: {LastLogLine(mark, "could not be played")}");
         }
 
+        lap("length");
         // Play: the time moves. Pause: it stops.
         var playing = WaitFor(() => VideoSeconds().Position > 0.5, TimeSpan.FromSeconds(1));
         if (!playing)
@@ -491,12 +515,14 @@ internal sealed partial class Runner
             throw new StepFailure($"pause did not stop the video ({paused:0.0}s -> {VideoSeconds().Position:0.0}s)");
         }
 
+        lap("play-pause");
         // Seek to the middle.
         var slider = Find("FreePageVideoSlider");
         var target = Math.Round(VideoSeconds().Total / 2);
         slider.Patterns.RangeValue.Pattern.SetValue(target);
         WaitUntil(() => Math.Abs(VideoSeconds().Position - target) < 2, TimeSpan.FromSeconds(5), $"seek to {target}s did not move the video ({TimeText()})");
 
+        lap("seek");
         // Volume and loop.
         var volume = Find("FreePageVideoVolumeSlider");
         volume.Patterns.RangeValue.Pattern.SetValue(0.3);
@@ -507,10 +533,12 @@ internal sealed partial class Runner
         WaitUntil(() => IsChecked("FreePageVideoLoopBox") != loopBefore, TimeSpan.FromSeconds(3), "loop did not toggle");
         loop.Patterns.Toggle.Pattern.Toggle();
 
+        lap("volume-loop");
         mark = AppLogLength();
         Invoke("ProjectFreePageButton");
         projectionExpected = true;
         WaitForAppLog(mark, "Free page projected: Video", "the video was not projected");
+        lap("projected");
         Thread.Sleep(2500);
         if (AppLogSince(mark).Contains("could not be played", StringComparison.Ordinal))
         {

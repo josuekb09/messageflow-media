@@ -111,7 +111,7 @@ public sealed class ParagraphResultViewModel : ObservableObject
     public string EffectiveContentType =>
         string.IsNullOrWhiteSpace(ContentType) ? SourceType : ContentType;
 
-    public string ContentTypeDisplay => ContentSourceTypeOption.GetLabel(EffectiveContentType);
+    public string ContentTypeDisplay => CardLabels.ContentType(EffectiveContentType);
 
     public bool IsCircularLetter =>
         string.Equals(EffectiveContentType, "CircularLetter", StringComparison.OrdinalIgnoreCase) ||
@@ -168,12 +168,12 @@ public sealed class ParagraphResultViewModel : ObservableObject
 
             if (!string.IsNullOrWhiteSpace(AuthorDisplayName))
             {
-                parts.Add(Loc.F("Card_Author", AuthorDisplayName));
+                parts.Add(Loc.F("Card_Author", CardLabels.Person(AuthorDisplayName)));
             }
 
             if (!string.IsNullOrWhiteSpace(SourceDisplayName))
             {
-                parts.Add(Loc.F("Card_Source", SourceDisplayName));
+                parts.Add(Loc.F("Card_Source", CardLabels.Person(SourceDisplayName)));
             }
 
             return string.Join(" | ", parts);

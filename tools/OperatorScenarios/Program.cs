@@ -858,8 +858,42 @@ internal sealed partial class Runner : IDisposable
         return found ?? throw new StepFailure($"control {id} not found");
     }
 
-    private AutomationElement? TryFind(string id) =>
-        window?.FindFirstDescendant(cf => cf.ByAutomationId(id));
+    private AutomationElement? TryFind(string id)
+    {
+        if (window is null)
+        {
+            return null;
+        }
+
+        // The free page editor is drawn over the reading panel, which stays in the tree below it:
+        // after the longest sermon is opened, a search of the whole window walks its paragraphs
+        // and takes 5-10 s. Free page controls are looked for inside the free page only.
+        if (id.StartsWith("FreePage", StringComparison.Ordinal) || id is "ProjectFreePageButton" or "SaveFreePageButton")
+        {
+            if (!ReferenceEquals(freePageScopeWindow, window) || freePageScope is null)
+            {
+                freePageScope = window.FindFirstDescendant(cf => cf.ByAutomationId("FreePageWorkspace"));
+                freePageScopeWindow = window;
+            }
+
+            try
+            {
+                if (freePageScope?.FindFirstDescendant(cf => cf.ByAutomationId(id)) is { } inside)
+                {
+                    return inside;
+                }
+            }
+            catch
+            {
+                freePageScope = null;
+            }
+        }
+
+        return window.FindFirstDescendant(cf => cf.ByAutomationId(id));
+    }
+
+    private AutomationElement? freePageScope;
+    private Window? freePageScopeWindow;
 
     private int ItemCount(string id) => TryFind(id)?.FindAllChildren(cf => cf.ByControlType(FlaUI.Core.Definitions.ControlType.ListItem)).Length ?? 0;
 
