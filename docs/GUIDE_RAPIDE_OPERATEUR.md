@@ -79,6 +79,15 @@ paragraphes qui contiennent vos mots.
 - Vidéo : utilisez un fichier **MP4 (H.264)**. Si Windows ne peut pas lire une vidéo, un message le dit ;
   si cela arrive pendant la projection, le projecteur revient tout seul au contenu précédent
   (jamais d'écran vide).
+- **Vidéo que Windows ne sait pas lire.** Une vidéo n'est envoyée au projecteur qu'une fois ouverte
+  dans l'aperçu : si elle ne s'ouvre pas, un message le dit et le projecteur garde ce qu'il montrait.
+  - Format qui fonctionne toujours (recommandé) : **MP4 (H.264)**. Les MOV et WMV courants fonctionnent aussi.
+  - Vidéos **HEVC** (souvent celles d'un iPhone ou d'un téléphone récent) : Windows a besoin de
+    « **Extensions vidéo HEVC** », à installer depuis le **Microsoft Store**.
+  - **MKV** et **WebM** : peuvent ne pas être lus.
+  - Que faire : convertissez la vidéo en MP4 (H.264) avant le culte (par exemple avec l'application
+    Clipchamp de Windows, ou HandBrake), ou installez Extensions vidéo HEVC, puis collez-la de nouveau.
+    Essayez toujours la vidéo dans « Page libre » avant le culte.
 
 ## 7. Si quelque chose ne va pas
 
