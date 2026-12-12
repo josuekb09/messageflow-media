@@ -53,6 +53,7 @@ export type Dictionary = {
     safetyTitle: string;
     windowsBody: string;
     browserBody: string;
+    checksum: string;
   };
   product: {
     title: string;
@@ -180,7 +181,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       subtitle:
         "MessageFlow Media is free projection software for church media teams. Search Brother Branham's sermons, Brother Frank's publications, the Bible, and the songbook — then project the exact paragraph or verse on the second screen, online or off.",
       downloadMeta: "Latest version {version} · about {size}",
-      whatsNew: "New in {version}: Brother Frank's broadcast transcriptions in English and French, and better French typography on the projector.",
+      whatsNew: "New in {version}: easier sermon search (spelling mistakes, dates, codes), smarter Bible search, a free page for your own text, pictures and videos, Black and White backgrounds and themes, and arrow keys that never change the language.",
       secondaryCta: "See the app",
     },
     download: {
@@ -192,6 +193,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       safetyTitle: "A quick tip",
       windowsBody: "If Windows shows a blue warning, click “More info”, then “Run anyway”.",
       browserBody: "If your browser asks whether to keep the file, choose “Keep”.",
+      checksum: "SHA-256 of the installer, to check your download: {sha}",
     },
     product: {
       title: "One screen to operate. A clean window to project.",
@@ -405,7 +407,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       subtitle:
         "MessageFlow Media est un logiciel de projection gratuit pour les équipes média des églises. Recherchez les prédications de frère Branham, les publications de frère Frank, la Bible et le recueil de cantiques, puis projetez le paragraphe ou le verset exact sur le second écran, avec ou sans Internet.",
       downloadMeta: "Dernière version {version} · environ {size}",
-      whatsNew: "Nouveau dans la version {version} : les retranscriptions des retransmissions de frère Frank en anglais et en français, et une meilleure typographie française à la projection.",
+      whatsNew: "Nouveau dans la version {version} : recherche de prédications plus facile (fautes, dates, codes), recherche biblique plus intelligente, une page libre pour vos textes, images et vidéos, fonds Noir et Blanc et thèmes, et des flèches qui ne changent plus jamais la langue.",
       secondaryCta: "Voir l'application",
     },
     download: {
@@ -417,6 +419,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       safetyTitle: "Petit conseil",
       windowsBody: "Si Windows affiche un avertissement bleu, cliquez sur « Informations complémentaires », puis « Exécuter quand même ».",
       browserBody: "Si votre navigateur demande s'il faut conserver le fichier, choisissez « Conserver ».",
+      checksum: "SHA-256 de l’installateur, pour vérifier votre téléchargement : {sha}",
     },
     product: {
       title: "Un écran pour piloter. Une fenêtre nette pour projeter.",
@@ -630,7 +633,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       subtitle:
         "MessageFlow Media ni programu ya bure ya kuonyesha maandiko kwa timu za media za kanisa. Tafuta mahubiri ya Ndugu Branham, machapisho ya Ndugu Frank, Biblia na kitabu cha nyimbo, kisha onyesha aya au mstari halisi kwenye skrini ya pili, ukiwa na intaneti au bila.",
       downloadMeta: "Toleo jipya {version} · takriban {size}",
-      whatsNew: "Mpya katika toleo {version}: nakala za matangazo ya Ndugu Frank kwa Kiingereza na Kifaransa, na uandishi bora wa Kifaransa kwenye skrini ya onyesho.",
+      whatsNew: "Mpya katika toleo {version}: utafutaji rahisi wa mahubiri (makosa ya tahajia, tarehe, misimbo), utafutaji bora wa Biblia, ukurasa huru kwa maandishi, picha na video zako, mandharinyuma Nyeusi na Nyeupe na mandhari, na vitufe vya mishale visivyobadilisha lugha tena.",
       secondaryCta: "Tazama programu",
     },
     download: {
@@ -642,6 +645,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       safetyTitle: "Kidokezo kidogo",
       windowsBody: "Ikiwa Windows inaonyesha onyo la buluu, bonyeza “More info”, kisha “Run anyway”.",
       browserBody: "Ikiwa kivinjari kinauliza kama kuhifadhi faili, chagua “Keep”.",
+      checksum: "SHA-256 ya kisakinishi, ili kuthibitisha upakuaji wako: {sha}",
     },
     product: {
       title: "Skrini moja ya kuendesha. Dirisha safi la kuonyesha.",

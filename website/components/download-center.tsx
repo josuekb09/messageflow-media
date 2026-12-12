@@ -57,6 +57,9 @@ function DownloadSafety() {
       <p className="mt-1 max-w-3xl text-sm leading-6 text-ink-secondary">
         {t.download.browserBody}
       </p>
+      <p className="mt-3 max-w-3xl break-all font-mono text-xs leading-5 text-ink-muted">
+        {interpolate(t.download.checksum, { sha: site.installerSha256 })}
+      </p>
     </div>
   );
 }
