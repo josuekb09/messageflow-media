@@ -1,0 +1,82 @@
+# MessageFlow 1.0.13 — Plan
+
+Written 14 December 2026, after a failed Sunday in church. Every future session follows this plan.
+
+- Branch: `fix/1.0.13`, created from `main` (main = 1.0.12).
+- **Feature freeze**: only the items below. Nothing else goes into 1.0.13.
+- **One phase at a time.** Stop at the end of each phase and wait for Josué before starting the next.
+- Reports to Josué: in French, short. No long test series.
+
+## Phases
+
+### 0. Setup
+Branch `fix/1.0.13`, this plan committed.
+
+### 1. Accuracy audit (read-only)
+Prove that the text MessageFlow projects is exactly the text of the source PDFs.
+- Find where each library came from (Brother Branham EN/FR/SW, Brother Frank EN/FR including the new broadcast transcriptions in `E:\bro frank transcripts\Retransmissions\`). List the source folders.
+- For each source and language: random sample of 40 documents (fixed seed). Compare EVERY database paragraph with the text extracted from its PDF (`pdftotext`), ignoring only line breaks and repeated spaces. Also check paragraph numbers against the PDF, and title/date/code.
+- Report per source/language: documents checked, paragraphs checked, identical, different, missing, merged or split paragraphs, wrong numbering. For each kind of difference: 2 short examples (one line each) and the likely cause (headers/footers, page numbers, hyphenation, side boxes, ligatures…).
+- Output: `docs\ACCURACY_AUDIT_1.0.13.md`. No fix in this phase. The DB SHA-256 must not change.
+- Final line of the report: "PHASE 1 TERMINÉE", then wait.
+
+### 2. Projection
+- One uniform layout everywhere (sermons, Bible, songs): centred, large, readable from the back of the room.
+- Short text: big but not oversized.
+- ONLY text that would overflow is reduced automatically, just enough to fit, never below a readable minimum; otherwise it is split into pages.
+- Size buttons S/M/L/XL really change the size, and the choice is saved.
+- Choosing and saving a theme works for every theme (today only Black/White work).
+
+### 3. Sermon search (Brother Branham and Brother Frank, EN/FR/SW)
+- **Level 1, main bar**: type a phrase heard in church (approximate, typos, missing words, dates in words or digits) → list of SERMONS containing it, best first (words in order first). Each result: title, date, number of hits, one excerpt where only the matched phrase is highlighted.
+- **Level 2, inside an open sermon**: second bar → exact paragraphs (e.g. "3 results: §12, §45, §88"). Typing a number goes to that paragraph.
+- Enter projects. Arrows = next/previous paragraph. The operator sees the next paragraph in advance.
+- Nothing changes on the church screen until Enter.
+- No more "everything highlighted".
+
+### 4. Bible search, same model
+- Choose a book (optionally a chapter), then a bar "search in 1 Samuel" / "in 1 Samuel 1" → all matching verses, grouped by chapter, typo tolerant.
+- No book chosen = whole Bible.
+- Remove the All Bible / Old Testament / New Testament chips.
+- Same search engine as sermons.
+
+### 5. Simplify
+- One single language selector, away from keyboard navigation (remove the Menus/Content double menu).
+- Admin hidden behind a PIN (Josué + delegated brothers).
+- Operators only see a small safe "Settings": projector screen, logo, default size, theme.
+- Remove library import tools from the operator UI.
+
+### 6. "Already projected" column
+- Today's service only.
+- Click opens in preview without touching the church screen; Enter re-projects.
+- Pin with a star.
+
+### 7. Video
+- Replace WPF MediaElement by LibVLCSharp.
+- Decode once, on the projector.
+- Preload (buffer) with a "Ready" light before projecting; no black start.
+- Software decoding fallback.
+- "Optimise video" converts difficult files (iPhone HEVC, high bitrate) to H.264 1080p30.
+
+### 8. The Christian Hymnal import
+- From scans: number, title, key, verses; chorus repeated after every verse.
+- Josué proofreads.
+
+### 9. Stability and rehearsal
+On the church PC with a real second screen (HDMI TV), in EN, FR and SW.
+
+### 10. Release 1.0.13
+
+## Global rules
+- Never alter sermon, Bible or song text.
+- Every phase is checked in EN, FR and SW, on two screens.
+- Artefacts and logs go to `E:\Cache\mf\`.
+- Memory: start heavy jobs only above 700 MB available, pause under 500 MB, stop only under 300 MB for 3 minutes.
+- Commits end with: `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`
+
+## Progress
+| Phase | State |
+|---|---|
+| 0 Setup | done |
+| 1 Accuracy audit | waiting for Josué |
+| 2–10 | not started |
