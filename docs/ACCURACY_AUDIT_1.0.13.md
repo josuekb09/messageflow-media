@@ -1,0 +1,132 @@
+# Audit d'exactitude 1.0.13 — Phase 1
+
+14 décembre 2026, branche `fix/1.0.13`. Lecture seule : rien n'a été corrigé.
+
+**But :** vérifier que le texte projeté par MessageFlow est exactement celui des PDF sources.
+
+**Méthode.** Pour chaque source et chaque langue, j'ai tiré 40 documents au hasard (graine fixe 1013). J'ai comparé **chaque paragraphe** de la base au texte que Poppler `pdftotext` extrait du PDF du document. J'ai aussi vérifié la numérotation, puis le titre, la date et le code.
+
+- Script : [`tools/SourceAccuracyAudit/audit_1013.py`](../tools/SourceAccuracyAudit/audit_1013.py), synthèse : `summarize_1013.py`.
+- Résultats détaillés, un JSON par document : `E:\Cache\mf\audit-1.0.13\`.
+- La base est ouverte en lecture seule (`immutable`). SHA-256 de `database\messageflow.db` avant et après : `7F3307C81FF84814EECAE78E19DE08D7F0A57AE8DB6140AACB0AD21D30544676`, **inchangé**.
+
+## Sources
+
+Les chemins enregistrés dans la base commencent par `D:\`. Les fichiers sont aujourd'hui sur `E:\`.
+
+| Bibliothèque | Dossier source | Documents dans la base |
+|---|---|---|
+| Frère Branham, anglais | `E:\Br William Marrion Branham\PDF\<année>` | 1 203 |
+| Frère Branham, français | `E:\Brother_Branham_French_Sermons` | 384 |
+| Frère Branham, kiswahili | `E:\Brother_Branham_kiswahili_sermon` | 622 |
+| Frère Frank, anglais (publications) | `E:\Litreture (Bro Frank)` (84) + `database\custom-library\sermons` (1) | 85 |
+| Frère Frank, anglais (retransmissions) | `E:\bro frank transcripts\Retransmissions\EN\Retransmissions` | 66 |
+| Frère Frank, français (retransmissions et réunions) | `E:\bro frank transcripts\Retransmissions\FR\Retransmissions` et `…\FR\Réunions` | 732 |
+
+À savoir :
+
+- **Les PDF des retransmissions ne sont pas des originaux.** Nous les avons produits nous-mêmes en novembre (`E:\Cache\retr\export.py`) : le texte de l'application « Transcriptions » est imprimé en PDF. La base a été remplie à partir de ce même texte. L'audit prouve donc que la base et ces PDF concordent. Il ne compare pas ces textes à une source indépendante.
+- **35 retransmissions sont rangées sous l'auteur « Frère Branham »** : ce sont des prédications de frère Branham retransmises à Krefeld (3 en anglais, 32 en français). Pour l'audit, je les ai comptées avec leur dossier source, donc avec les retransmissions de frère Frank.
+
+## Résultats
+
+Je classe chaque paragraphe dans **une seule** catégorie : la première qui s'applique, dans l'ordre des colonnes ci-dessous.
+
+| Source / langue | Docs | Paragraphes | Identiques (strict) | + typographie seule | Coupure ligne/page dans le PDF | Espaces | Mots différents |
+|---|---|---|---|---|---|---|---|
+| Branham EN | 40 | 6 908 | 378 (5,5 %) | 5 282 | 863 | 285 | 100 |
+| Branham FR | 40 | 9 524 | 226 (2,4 %) | 4 209 | 529 | 4 455 | 105 |
+| Branham SW | 40 | 9 053 | 2 322 (25,6 %) | 5 275 | 1 120 | 285 | 51 |
+| Frank EN publications | 40 | 4 000 | 1 223 (30,6 %) | 767 | 20 | 1 548 | 442 |
+| Frank EN retransmissions | 40 | 6 747 | 6 712 (99,5 %) | 0 | 27 | 8 | 0 |
+| Frank FR retransmissions | 40 | 3 871 | 3 769 (97,4 %) | 0 | 92 | 2 | 8 |
+
+Pour le découpage et la numérotation, je compare la base au texte entier du PDF, mot à mot.
+
+| Source / langue | Manquants | Fusionnés | Coupés en deux | Numérotation fausse | En trop |
+|---|---|---|---|---|---|
+| Branham EN | 0 | 0 | 0 | 0 | 0 |
+| Branham FR | 0 | 6 (4 docs) | 101 (6 docs) | **1 475 (5 docs)** | 0 |
+| Branham SW | 0 | 0 | 0 | 0 | 3 (1 doc) |
+| Frank EN publications | 32 (5 docs) | voir ci-dessous¹ | voir ci-dessous¹ | sans objet² | 8 (1 doc) |
+| Frank EN retransmissions | 0 | 0 | 3 (2 docs)³ | 0 | 0 |
+| Frank FR retransmissions | 0 | 0 | 10 (6 docs)³ | 0⁴ | 6 (4 docs)⁵ |
+
+1. Ces publications n'ont pas de numéros imprimés, donc le contrôle automatique des fusions ne s'applique pas. Un contrôle direct trouve **108 paragraphes coupés au milieu d'une phrase, dans 32 des 40 documents** (et 286 dans 73 des 85 documents sur toute la bibliothèque). Voir « Défauts réels », point 1.
+2. Pas de numéros imprimés : la base numérote les paragraphes dans l'ordre.
+3. Un paragraphe du PDF correspond à plusieurs paragraphes de la base. Ce sont les cantiques, stockés ligne par ligne. Ce n'est pas un défaut.
+4. Le contrôle signalait 108 paragraphes dans 3 documents. Ce sont de faux positifs : la source recommence elle-même sa numérotation (« 1 Verset 18 », « 2 Verset 19 »…), et la base suit le PDF.
+5. Lignes `🎶`, `🎵 𝄞 🎶` : la police du PDF n'a pas ces symboles. Ils sont bien dans le texte d'origine.
+
+Titre, date et code : **aucune erreur trouvée**.
+
+- **Frère Branham :** le code de la base correspond au nom du fichier dans 120 cas sur 120, et la date au code dans 119 sur 120. Le 120ᵉ est SWA50-0100, sans jour connu : la date est vide.
+- **Frère Frank :** la date se retrouve dans le PDF ou dans le nom du fichier. Les 18 titres « non trouvés » sont des titres composés par l'import, par exemple « Circular Letter - December 1993 » ou « Réunion de Krefeld - 2015-09-06 ». Ils correspondent bien à l'en-tête du PDF.
+
+## Ce qui n'est pas une erreur de la base
+
+Ce sont des différences de lecture : le texte de la base est le bon.
+
+| Type | Exemples (base / PDF) | Cause |
+|---|---|---|
+| Coupure de page | `…gathered at Vancouver. One of the most…` / `…Vancouver. 2 THE SPOKEN WORD One of…` (47-1102 §3) ; `…des gens qui…` / `…des LA PERSÉVÉRANCE 5 gens qui…` (FRN63-0113E §24) | En-tête courant et numéro de page lus au milieu du paragraphe |
+| Tiret en fin de ligne | `I-I brought` / `I- I brought` (63-0112 §2) ; `Jésus-Christ` / `JésusChrist` (Réunion FR001 §5) | `pdftotext` coupe ou supprime le tiret en fin de ligne |
+| Ordre de lecture | `with harrows encumbered` / `with encumbered … harrows` (60-1204M §333) ; `pamoja na mchungaji` / `pamoja Nikasema… na mchu` (SWA56-1125M §1) | Cantiques et lignes en colonnes lus dans le désordre |
+| Glyphes illisibles | `don't`, `fulfilled` / `don t`, `ful lled` (Frank 1976-04-22-Krefeld) | La police n'a pas de code pour l'apostrophe ni les ligatures fi, fl, ft |
+
+## Défauts réels de la base
+
+Je les classe du plus grave au moins grave. Chaque défaut est donné avec deux exemples et sa cause probable.
+
+**1. Frère Frank, publications anglaises : paragraphes coupés sur un numéro de page.** Le numéro de page reste collé au texte, et la suite passe au paragraphe suivant.
+- `From his hand they then re1` | `ceived food…` (CL-1971-06 §7–8)
+- `as was cus6` | `tomary in the past…` (CL-1980-06 §44)
+- Cause : numéro de page en bas de page, et mot coupé par la césure, lus comme une fin de paragraphe.
+- Étendue : 108 cas dans 32 documents sur 40 ; 286 dans 73 documents sur 85 sur toute la bibliothèque.
+
+**2. Frère Frank : texte manquant ou illisible.** Dans CL-2009-04, certains passages sont imprimés dans une police que `pdftotext` ne sait pas décoder.
+- §23 s'arrête à `…rebelled against thee, and` : la suite manque.
+- §28 contient `experience% + D F $ $ love` à la place du texte.
+- Cause : police à encodage propre. Il faut un autre lecteur, ou une saisie à partir du PDF affiché.
+- Étendue : 32 passages manquants dans 5 documents.
+- Dans CL-2006-12, 4 paragraphes sont des marques d'imprimeur et pourraient être projetés : `Unbenannt-1. indd, Druckbogen 1 von 2 - Seiten ( 4, 1) 07. 12. 2006 10: 53 Uhr`.
+
+**3. Frère Branham FR : numérotation fausse dans 5 sermons sur 40.** Ce sont les recueils de questions-réponses et « Conduite, ordre et doctrine » : FRN54-0103E, FRN59-1217, FRN59-1219, FRN59-1223, FRN61-0112.
+- FRN54-0103E : la base va de 1 à 8, puis de 92 à 332. Le PDF va de 1 à 218.
+- FRN59-1219 : le §6 du PDF est le §401 dans la base.
+- Dans ces mêmes sermons, 101 paragraphes sont coupés en deux (le §8 du PDF devient §8 + §92), et l'en-tête du livre devient un paragraphe à part entière : `CONDUITE, ORDREETDOCTRINEDEL'ÉGLISE` (8 fois dans FRN54-0103E).
+- Cause : la numérotation suit celle du livre anglais, qui est continue, et non celle du PDF français. Ce sont sans doute une partie des 9 documents laissés de côté en octobre.
+
+**4. En-têtes de page restés dans le texte.**
+- `…"Ni Nani Huyo?" WAEBRANIA, MLANGOWAPILI 2 57`, et 3 paragraphes `KITABUCHAWAEBRANIA` (SWA57-0825E).
+- `Kama ni uponyaji YEHOVA-YIRE 23 wamwili` (SWA61-0312 §143).
+- `THE GATE OF HIS ENEMY...?...thing that I…` : le titre est collé au §1 (59-1121 ; aussi 57-1208, SWA54-1231).
+- Cause : en-tête courant et numéro de page pris pour du texte.
+
+**5. Nombres de la prédication perdus.**
+- `…worshippers. Now, the first one…` au lieu de `…worshippers. 75. Now, the first one…` (59-0628E) : le numéro de la question, imprimé dans le texte, manque.
+- `Job And a flower died` au lieu de `Job 14. And…` (55-0605 §31) ; `Waebrania, mlango wa Weka…` au lieu de `…mlango wa 12. Weka…` (SWA54-1231).
+- Cause : le nombre a été pris pour un numéro de paragraphe, puis retiré.
+- Étendue : environ 88 paragraphes en anglais, surtout dans les questions-réponses, et une dizaine en kiswahili et en français. Ce comptage est approximatif, fait sur les exemples.
+
+**6. Tirets perdus.**
+- `…prié pour eux, ils reviennent` au lieu de `…prié pour eux, — ils reviennent` (FRN47-0412 §138).
+- `"Amina."Mh.]` au lieu de `"Amina."—Mh.]` (SWA54-1231 §69).
+- Cause : tiret en fin de ligne du PDF.
+- Étendue : environ 60 paragraphes en français et 15 en kiswahili. Ce comptage est approximatif.
+- Autre cas du même genre : `eightyfour` au lieu de `eighty-four` (51-0509 §1).
+
+**7. Espaces modifiés.** Ce sont des choix faits à l'import, pas des erreurs de lecture.
+- **Français :** l'espace avant `: ; ? !` est supprimée. `Je lui ai dit: "Permettez-moi` au lieu de `Je lui ai dit : "Permettez-moi` (FRN63-0113E §3). Cela touche 4 455 paragraphes sur 9 524.
+- **Anglais :** une espace est ajoutée après les deux-points des références. `Heb 13: 8` au lieu de `Heb 13:8` (CL-1971-06 §1), `Saint John 5: 19` au lieu de `5:19` (51-0509 §35).
+- **Mots collés :** `collapsed'fore` au lieu de `collapsed 'fore` (53-0509 §6), `Somuch` au lieu de `So much` (59-0813 §91).
+
+**8. Typographie simplifiée.** Pour frère Branham et les publications de frère Frank, la base écrit `’ “ ” — …` sous la forme `' " " - ...`. Ce choix date des imports d'origine. Les mots ne changent pas, mais le texte n'est pas identique au PDF. Les retransmissions, elles, gardent la typographie d'origine.
+
+## À décider par Josué (avant la phase 2)
+
+- **Points 7 et 8 :** faut-il revenir au texte exact du PDF ? C'est-à-dire l'espace avant `: ? !` en français, pas d'espace dans `13:8`, et les guillemets et tirets typographiques.
+- **Corrections :** les points 1 à 6 se corrigent uniquement à partir des PDF. La méthode serait la même qu'en octobre (`tools\ApplySourceCorrections` sur une copie de la base, puis nouvel audit). Mais elles ne font pas partie des phases 2 à 10 du plan : faut-il les ajouter ?
+- **CL-2009-04 :** ce document ne peut pas être corrigé sans un autre lecteur de PDF ou une relecture humaine.
+
+PHASE 1 TERMINÉE

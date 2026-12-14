@@ -78,5 +78,5 @@ On the church PC with a real second screen (HDMI TV), in EN, FR and SW.
 | Phase | State |
 |---|---|
 | 0 Setup | done |
-| 1 Accuracy audit | waiting for Josué |
+| 1 Accuracy audit | done (docs/ACCURACY_AUDIT_1.0.13.md), waiting for Josué |
 | 2–10 | not started |

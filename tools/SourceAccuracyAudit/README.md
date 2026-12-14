@@ -19,6 +19,7 @@ in the audit document. Every script reads the database named by `MF_DB` (default
 | `cmp_fr_songs2.py`, `export_fr_songs.py` | French hymns against the songbook PDF, and their explicit corrections. |
 | `check_library.py` | Library-wide checks: empty text, placeholders, glued running heads, numbering gaps. |
 | `metrics.py` | Share of library words found, in order, in the source PDFs. |
+| `audit_1013.py`, `summarize_1013.py` | 1.0.13 audit: every paragraph of 40 sampled documents per source/language against `pdftotext` (database opened immutable). Results: [docs/ACCURACY_AUDIT_1.0.13.md](../../docs/ACCURACY_AUDIT_1.0.13.md). |
 
 Apply corrections to a copy first, then run every check again on it:
 
