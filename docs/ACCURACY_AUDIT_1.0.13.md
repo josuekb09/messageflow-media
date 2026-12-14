@@ -130,3 +130,45 @@ Je les classe du plus grave au moins grave. Chaque défaut est donné avec deux 
 - **CL-2009-04 :** ce document ne peut pas être corrigé sans un autre lecteur de PDF ou une relecture humaine.
 
 PHASE 1 TERMINÉE
+
+---
+
+## Phase 1b : corrections à partir des PDF (14 décembre 2026)
+
+Décision de Josué : oui aux deux points. Seule source : le PDF (`pdftotext`). Aucun mot n'est ajouté, à part un numéro suivi d'un point (« Job 14. », « 75. ») et un tiret perdu. Chaque document est comparé mot à mot à l'ancien texte ; s'il y a une autre différence, il reste inchangé.
+
+- **Sauvegarde :** `E:\Cache\mf\backup\messageflow-1.0.12-before-1b.db`
+- **SHA-256 avant :** `7f3307c81ff84814eecae78e19de08d7f0a57ae8db6140aacb0ad21d30544676`
+- **SHA-256 après :** `555f7dd81b73588460e772a08a947b746f1fceed1aaa8414824c78abc8bc443d`
+- **Contrôles :** `PRAGMA integrity_check` = ok ; FTS `integrity-check` = ok pour `SermonParagraphSearch` et `SermonParagraphsFts` (reconstruits, 535 686 lignes = 535 686 paragraphes). La colonne de recherche ne contient aucun `’ “ ” — …` : taper `' " - ...` retrouve le texte.
+- **Outils :** `tools\SourceAccuracyAudit\fix_1013.py` produit les opérations ; `tools\ApplySourceCorrections` vérifie chaque id puis les applique.
+
+### Corrections sur toute la bibliothèque
+
+| Source / langue | Docs corrigés | Typographie | Espaces | Numéros rétablis | Tirets rétablis | Titres courants retirés | Autres |
+|---|---|---|---|---|---|---|---|
+| Branham EN | 1 202 / 1 203 | 1 388 128 | 6 224 | 492 (81 docs) | 40 | 111 | 12 mots séparés comme le PDF (« Waydownhere » → « Way down here ») |
+| Branham FR | 384 / 384 | 734 277 | 74 676 | 464 (49 docs) | 862 | 196 | 25 sermons renumérotés comme le PDF (90 784 → 89 406 paragraphes) |
+| Branham SW | 622 / 622 | 407 937 | 4 019 | 515 (85 docs) | 403 | 316 | — |
+| Frank EN publications | 84 / 85 | 17 568 | 7 576 | — | 44 | — | 252 mots coupés par un numéro de page recollés (66 docs) ; 4 marques d'imprimeur (CL-2006-12) |
+| Retransmissions (798) | 0 | — | — | — | — | — | déjà le texte source exact |
+
+- « Typographie » = caractère remis comme dans le PDF (`’ ‘ “ ” — – …`). « Espaces » = espace remise comme dans le PDF : espace fine avant `: ; ! ?` en français, `13:8` au lieu de `13: 8`, « collapsed ’fore ».
+- **Numérotation française (défaut 3) :** 25 sermons suivent maintenant la numérotation imprimée, dont FRN54-0103E (249 → 218), FRN59-1217 (le titre n'est plus le § 1 : 195 → 174), FRN61-0112 (607 → 542) et FRN62-0318 (911 → 466). Contrôle sur chacun : chaque paragraphe commence par les mêmes mots que le paragraphe imprimé sous ce numéro. FRN59-0628E échoue à ce contrôle : il garde sa numérotation, avec les autres corrections.
+- **Laissés tels quels :** 64-0205 (mots collés que le contrôle mot à mot n'a pas pu valider). Quand le PDF a un mot que la base n'a pas, ce mot n'a jamais été ajouté : 6 390 cas, à revoir à la main si nécessaire.
+- **CL-2009-04 (Id 5878) :** marqué « à vérifier » (`ContentType = NeedsReview`). Il est caché de la recherche, de la liste des sermons, du chercheur de sermon et de la projection. Il reste dans la base. **À vérifier par Josué.**
+
+### Audit refait (même échantillon, graine 1013)
+
+| Groupe | Identiques avant | Identiques après |
+|---|---|---|
+| Branham EN | 5,5 % | **85,0 %** |
+| Branham FR | 2,4 % | **86,1 %** |
+| Branham SW | 25,6 % | **85,4 %** |
+| Frank EN publications | 30,6 % | **67,5 %** (83,4 % si on compte les ligatures `ﬁ`/`fi` comme identiques) |
+| Frank EN retransmissions | 99,5 % | 99,5 % |
+| Frank FR retransmissions | 97,4 % | 97,4 % |
+
+Les différences restantes viennent surtout du lecteur PDF : titres courants et numéros de page au milieu du texte (10 à 11 %), traits d'union en fin de ligne (2 %). Numérotation FR : 0 problème (194 avant). Résultats : `E:\Cache\mf\audit-1.0.13-after-1b\summary.txt`.
+
+PHASE 1b TERMINÉE

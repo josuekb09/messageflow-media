@@ -5694,7 +5694,7 @@ public sealed partial class MainViewModel : ObservableObject
 
         var row = await dbContext.SermonParagraphs
             .AsNoTracking()
-            .Where(paragraph => paragraph.Id == paragraphId)
+            .Where(paragraph => paragraph.Id == paragraphId && paragraph.Sermon!.ContentType != Sermon.NeedsReviewContentType)
             .Select(paragraph => new
             {
                 ParagraphId = paragraph.Id,
@@ -5758,7 +5758,7 @@ public sealed partial class MainViewModel : ObservableObject
 
         var query = dbContext.SermonParagraphs
             .AsNoTracking()
-            .Where(paragraph => paragraph.SermonId == currentParagraph.SermonId);
+            .Where(paragraph => paragraph.SermonId == currentParagraph.SermonId && paragraph.Sermon!.ContentType != Sermon.NeedsReviewContentType);
 
         query = offset > 0
             ? query
@@ -5784,7 +5784,7 @@ public sealed partial class MainViewModel : ObservableObject
 
         var rows = await dbContext.SermonParagraphs
             .AsNoTracking()
-            .Where(paragraph => paragraph.SermonId == sermonId)
+            .Where(paragraph => paragraph.SermonId == sermonId && paragraph.Sermon!.ContentType != Sermon.NeedsReviewContentType)
             .OrderBy(paragraph => paragraph.ParagraphNumber)
             .Select(paragraph => new
             {

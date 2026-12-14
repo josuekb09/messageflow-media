@@ -20,6 +20,15 @@ Prove that the text MessageFlow projects is exactly the text of the source PDFs.
 - Output: `docs\ACCURACY_AUDIT_1.0.13.md`. No fix in this phase. The DB SHA-256 must not change.
 - Final line of the report: "PHASE 1 TERMINÉE", then wait.
 
+### 1b. Text corrections from the PDFs
+Decided by Josué on 14 December 2026, after the Phase 1 audit. The PDF is the only source: never guess, never retype, never use AI wording.
+- Back up `database\messageflow.db` first (`E:\Cache\mf\backup\`), and note the old and new SHA-256.
+- Typography: restore the exact characters of the PDFs (’ ‘ “ ” — – … and spaces, including the French space before : ; ! ? and inside « », and "13:8" not "13: 8"). Search stays tolerant: these characters are normalised ONLY in the search index and the query. The display-time French no-break space logic keeps working.
+- Fix defects 1 to 6 of `ACCURACY_AUDIT_1.0.13.md` from the PDFs, in the whole library: page numbers splitting paragraphs and words (Brother Frank English publications), printer marks, running heads and titles glued to the text, lost numbers, lost dashes, French Q&A numbering following the PDF (the book header is not a paragraph).
+- CL-2009-04 (unreadable font): no OCR, no guessing. Mark it "à vérifier", hide it from search and projection, list it for Josué.
+- Rebuild the search index; `PRAGMA integrity_check` and the FTS integrity-check must be ok. Re-run the Phase 1 audit on the same sample (same seed) and report the new percentages.
+- Unit tests only (`dotnet test`). Commit, do not push.
+
 ### 2. Projection
 - One uniform layout everywhere (sermons, Bible, songs): centred, large, readable from the back of the room.
 - Short text: big but not oversized.
@@ -78,5 +87,6 @@ On the church PC with a real second screen (HDMI TV), in EN, FR and SW.
 | Phase | State |
 |---|---|
 | 0 Setup | done |
-| 1 Accuracy audit | done (docs/ACCURACY_AUDIT_1.0.13.md), waiting for Josué |
+| 1 Accuracy audit | done (docs/ACCURACY_AUDIT_1.0.13.md) |
+| 1b Text corrections | done (docs/ACCURACY_AUDIT_1.0.13.md, section Phase 1b) |
 | 2–10 | not started |

@@ -76,7 +76,9 @@ def align(a, b):
     for f, toks in ((fa, a), (fb, b)):
         with open(f, 'w', encoding='utf-8', newline='\n') as h:
             h.write('\n'.join(toks) + '\n')
-    r = subprocess.run(['git', 'diff', '--no-index', '--no-color', '-U0', '--minimal', fa, fb], capture_output=True)
+    # run outside any repository: a repository's attributes (Git LFS on *.a) would rewrite the files
+    r = subprocess.run(['git', 'diff', '--no-index', '--no-color', '-U0', '--minimal', fa, fb],
+                       capture_output=True, cwd=TMP)
     os.remove(fa); os.remove(fb)
     hunks = []
     for line in r.stdout.decode('utf-8', 'replace').split('\n'):

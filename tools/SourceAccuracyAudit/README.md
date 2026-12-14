@@ -20,6 +20,7 @@ in the audit document. Every script reads the database named by `MF_DB` (default
 | `check_library.py` | Library-wide checks: empty text, placeholders, glued running heads, numbering gaps. |
 | `metrics.py` | Share of library words found, in order, in the source PDFs. |
 | `audit_1013.py`, `summarize_1013.py` | 1.0.13 audit: every paragraph of 40 sampled documents per source/language against `pdftotext` (database opened immutable). Results: [docs/ACCURACY_AUDIT_1.0.13.md](../../docs/ACCURACY_AUDIT_1.0.13.md). |
+| `fix_1013.py` | 1.0.13 phase 1b: corrections taken from the PDFs only (typography, spacing, page numbers, running heads, lost numbers and dashes, French numbering), written as `sermon` operations for `tools/ApplySourceCorrections`. Every document is checked word by word against the stored text. |
 
 Apply corrections to a copy first, then run every check again on it:
 
