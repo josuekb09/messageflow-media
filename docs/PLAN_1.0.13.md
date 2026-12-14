@@ -29,6 +29,17 @@ Decided by Josué on 14 December 2026, after the Phase 1 audit. The PDF is the o
 - Rebuild the search index; `PRAGMA integrity_check` and the FTS integrity-check must be ok. Re-run the Phase 1 audit on the same sample (same seed) and report the new percentages.
 - Unit tests only (`dotnet test`). Commit, do not push.
 
+### 1c. Missing text (decision of Josué after the 1b check)
+Source = the PDFs only; never guess. Back up the database first and note old/new SHA-256.
+1. Complete the truncated sermons FRN64-0417 (§268–271), FRN60-0402 and SWA60-0402 (end of §160, §161–162), keeping the PDF paragraph numbers; remove only page furniture.
+2. Restore the real missing words found by the check (50-0808 "evening,", SWA60-0301, SWA63-1117, SWA60-1206, lost list numbers, congregation answers, lost paragraph endings).
+3. Brother Frank tables and map legend (CL-1992-12, CL-2011-05, CL-2018-04): their text in PDF reading order, row by row, as readable paragraphs; no invented words or labels.
+4. Numbers with a stray space ("11, 000"): fixed only where the PDF prints the number without the space.
+5. 64-0205 §4 glued words split exactly as in the PDF.
+6. Search the whole library for the same truncation (last database paragraph number lower than the PDF's, or a last paragraph cut where the PDF continues) and fix it the same way.
+7. docs/TEXT_ADDED_1.0.13.md lists every addition for proofreading.
+8. Search index rebuilt, integrity checks ok, unit tests, audit re-run on the same sample, commit (no push).
+
 ### 2. Projection
 - One uniform layout everywhere (sermons, Bible, songs): centred, large, readable from the back of the room.
 - Short text: big but not oversized.
@@ -89,4 +100,5 @@ On the church PC with a real second screen (HDMI TV), in EN, FR and SW.
 | 0 Setup | done |
 | 1 Accuracy audit | done (docs/ACCURACY_AUDIT_1.0.13.md) |
 | 1b Text corrections | done (docs/ACCURACY_AUDIT_1.0.13.md, section Phase 1b) |
+| 1c Missing text | done (docs/TEXT_ADDED_1.0.13.md, docs/ACCURACY_AUDIT_1.0.13.md section Phase 1c) |
 | 2–10 | not started |

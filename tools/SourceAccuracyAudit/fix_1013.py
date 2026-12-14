@@ -35,8 +35,16 @@ class Tok:
         self.text, self.ws, self.lb, self.para, self.flag = text, ws, lb, para, flag
 
 
+CONTROL = re.compile('[\x00-\x08\x0b\x0e-\x1f]')
+
+
 def clean_raw(s):
-    return A.PRIVATE.sub('', s.translate(LIG))
+    return CONTROL.sub('', A.PRIVATE.sub('', s.translate(LIG)))
+
+
+# Phase 1c: PDF-only runs that a person checked as real text missing from the database
+# (MF_RESTORE = JSON {code: [{"run": text as logged, "keep": prefix to keep or null}]}).
+RESTORE = json.load(open(os.environ['MF_RESTORE'], encoding='utf-8')) if os.environ.get('MF_RESTORE') else {}
 
 
 def tokenize(s, para, first_ws, out):
@@ -71,10 +79,12 @@ def norm_ws(w):
     return ' '
 
 
-def choose_ws(prev, cur, dbw, pdfw, lang, nxt=''):
+def choose_ws(prev, cur, dbw, pdfw, lang, nxt='', prev2=''):
     d, p = norm_ws(dbw), norm_ws(pdfw)
     if bool(d) == bool(p):
         return p
+    if prev == ',' and prev2[-1:].isdigit() and re.fullmatch(r'\d{3}', cur):
+        return p                                   # "11,000" or the list "1, 200": as printed
     if prev[-1:] in DASHES or cur[:1] in DASHES:
         return d                                   # a dash at a PDF line end is joined as printed
     if p in ('\u202f', '\u00a0'):
@@ -89,6 +99,15 @@ def choose_ws(prev, cur, dbw, pdfw, lang, nxt=''):
                             or prev[-1:] in '([\u201c\u2018\u00ab'):
         return d                                   # text set apart in the PDF layout: the space stays
     return p
+
+
+def plines_index(lines, line, done):
+    """Index of `line` in the PDF lines, searching forward from the last token's line."""
+    start = done[-1] if done else 0
+    for k in range(start, len(lines)):
+        if line.strip() and line.strip() in lines[k]:
+            return k
+    return -1
 
 
 def caps(s):
@@ -160,15 +179,19 @@ def fix_doc(con, sid, allow_recut=True):
         # paragraph 1 carries no printed number (drop cap): the text before number 2 is paragraph 1
         pp = [[None, [x for x in pp[0][1] if x[1]]], [1, [x for x in pp[0][1] if not x[1]]]] + pp[1:]
     ptoks = []
+    ptok_line = []    # index in `lines` of each PDF token (for the report of words never added)
     for j, (num, plines) in enumerate(pp):
         first = True
         for l, furn in plines:
             if furn:
                 continue
+            orig = l
             if first and j > 0 and num is not None:
                 # the printed paragraph number is structure, not text
                 l = re.sub(r'^\s*%d(?=\s)' % num, '', l, count=1)
+            before = len(ptoks)
             tokenize(clean_raw(l), j, '\n' if ptoks else '', ptoks)
+            ptok_line.extend([plines_index(lines, orig, ptok_line)] * (len(ptoks) - before))
             first = False
     pnums = [num for num, _ in pp[1:]]
     # ---------- DB tokens (a page number glued at the end of a paragraph is split off)
@@ -261,6 +284,31 @@ def fix_doc(con, sid, allow_recut=True):
             return
         nxt = ptoks[idx[-1] + 1] if idx[-1] + 1 < len(ptoks) else None
         prev = out[-1][0] if out else ''
+        run = CONTROL.sub('', ' '.join(texts)).strip()
+        for entry in RESTORE.get(code, []):
+            if CONTROL.sub('', entry['run']).strip() != run or entry.get('used'):
+                continue
+            entry['used'] = True
+            keep = idx
+            if entry.get('keep'):
+                n_keep = len(entry['keep'].split())
+                keep = idx[:n_keep]
+            # a list number ("1.", "5)") between two database paragraphs starts the next paragraph
+            last = max(emitted_db) if emitted_db else -1
+            boundary = 0 <= last < len(dtoks) - 1 and dtoks[last + 1].para != dtoks[last].para
+            to_next = boundary and re.fullmatch(r'\d{1,3} [.)]', run) is not None
+            target = dtoks[last + 1].para if to_next else (out[-1][2] if out else 0)
+            for j in keep:
+                t = ptoks[j]
+                first_of_new = to_next and j == keep[0]
+                emit(t.text, '' if first_of_new else ((norm_ws(t.ws) if not t.lb else ' ') if j != keep[0] or out else ''),
+                     target, t.para)
+            words = [w for j in keep for w in re.findall(r'\w+', A.tr(ptoks[j].text).lower())]
+            inserted_words.extend(words)
+            emitted_pdf.update(idx)
+            log.setdefault('restored', []).append({'db_para': rows[target][1], 'text': ' '.join(ptoks[j].text for j in keep)})
+            ch['text_restored'] += 1
+            return
         if len(idx) == 1 and texts[0] in DASHES:
             if nxt is not None and nxt.lb and prev[-1:].isalpha() and nxt.text[:1].isalpha():
                 # word cut by a hyphen at a line end (here: across a page break)
@@ -286,6 +334,14 @@ def fix_doc(con, sid, allow_recut=True):
             ch['number_restored'] += 1
             return
         ch['pdf_only_not_added'] += 1
+        if os.environ.get('MF_COLLECT'):
+            k = ptok_line[idx[0]] if idx[0] < len(ptok_line) else -1
+            log.setdefault('pdf_only', []).append({
+                'text': ' '.join(texts), 'db_para': rows[out[-1][2]][1] if out else rows[0][1],
+                'before': ' '.join(t[0] for t in out[-8:]),
+                'line': lines[k].strip() if k >= 0 else '',
+                'page_edge': k >= 0 and any('\f' in lines[x] for x in range(max(0, k - 3), min(len(lines), k + 4))),
+                'line_repeats': k >= 0 and sum(1 for x in lines if x.strip() == lines[k].strip()) >= 2})
 
     def replace_ops(i1, i2, j1, j2):
         di = sorted({ua[k][1] for k in range(i1, i2)} - emitted_db)
@@ -349,7 +405,10 @@ def fix_doc(con, sid, allow_recut=True):
                     pass
                 prev = out[-1][0] if out else ''
                 nxt_text = ptoks[ib + 1].text if ib + 1 < len(ptoks) else ''
-                ws = choose_ws(prev, b.text, a.ws if not a.lb else ' ', b.ws, lang, nxt_text)
+                prev2 = out[-2][0] if len(out) > 1 else ''
+                ws = choose_ws(prev, b.text, a.ws if not a.lb else ' ', b.ws, lang, nxt_text, prev2)
+                if prev == ',' and prev2[-1:].isdigit() and re.fullmatch(r'\d{3}', b.text) and norm_ws(a.ws) == ' ' and ws == '':
+                    ch['number_space_removed'] += 1
                 if b.text != a.text:
                     ch['typography'] += 1
                 if norm_ws(a.ws if not a.lb else ' ') != ws and out and out[-1][2] == a.para:
@@ -447,9 +506,20 @@ def fix_doc(con, sid, allow_recut=True):
     added = collections.Counter(inserted_words)
     bad = []
     sm = difflib.SequenceMatcher(None, old_words, new_words, autojunk=False)
+    regions = []                                   # changes separated by at most 2 equal words are one change
     for op, i1, i2, j1, j2 in sm.get_opcodes():
         if op == 'equal':
+            if regions and i2 - i1 <= 2:
+                regions[-1][4] = True
+            elif regions:
+                regions[-1][4] = False
             continue
+        if regions and regions[-1][4]:
+            regions[-1][1], regions[-1][3] = i2, j2
+            regions[-1][4] = False
+        else:
+            regions.append([i1, i2, j1, j2, False])
+    for i1, i2, j1, j2, _ in regions:
         o, n = old_words[i1:i2], new_words[j1:j2]
         if ''.join(o) == ''.join(n):
             continue                               # same letters: words split or joined

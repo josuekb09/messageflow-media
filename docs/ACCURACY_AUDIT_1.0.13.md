@@ -172,3 +172,36 @@ Décision de Josué : oui aux deux points. Seule source : le PDF (`pdftotext`). 
 Les différences restantes viennent surtout du lecteur PDF : titres courants et numéros de page au milieu du texte (10 à 11 %), traits d'union en fin de ligne (2 %). Numérotation FR : 0 problème (194 avant). Résultats : `E:\Cache\mf\audit-1.0.13-after-1b\summary.txt`.
 
 PHASE 1b TERMINÉE
+
+## Phase 1c — Texte manquant
+
+Source : les PDF seulement. Liste ligne par ligne : `docs/TEXT_ADDED_1.0.13.md`.
+
+- Sauvegarde : `E:\Cache\mf\backup\messageflow-1.0.13-before-1c.db`
+- SHA-256 avant : `555f7dd81b73588460e772a08a947b746f1fceed1aaa8414824c78abc8bc443d`
+- SHA-256 après : `088916656d56274967fe790da16a4e5a62431fc8e10a76429178e4da0782c507`
+- Paragraphes : 535 694 (+8). `integrity_check` ok, les deux index FTS reconstruits, integrity-check ok. CL-2009-04 reste masqué.
+
+| Point | Résultat |
+|---|---|
+| 1. Sermons tronqués | FRN64-0417 §268–271 ajoutés ; FRN60-0402 et SWA60-0402 : fin du §160 + §161–162 |
+| 2. Mots manquants | 39 restaurations (numéros de liste, réponses de l'assemblée, fins de paragraphe, 3 débuts SW) ; 50-0808 « evening, » était déjà présent |
+| 3. Tableaux / légende | CL-1992-12 (20 paires + 3), CL-2011-05 (10 lignes), CL-2018-04 (légende, 4 §) : remis dans l'ordre du PDF, aucune lettre ajoutée |
+| 4. Nombres « 11, 000 » | 209 corrigés (Frank 187, SW 22) ; 23 EN/FR gardés : le PDF imprime des listes (« 85, 90, 95, 100 ») |
+| 5. 64-0205 §4 | séparé comme dans le PDF |
+| 6. Recherche dans toute la bibliothèque | 2 293 documents : seuls les 3 sermons du point 1 sont tronqués |
+
+Re-audit (même échantillon, même graine) :
+
+| Source | Après 1b | Après 1c |
+|---|---|---|
+| Branham EN | 85,0 % | 85,0 % |
+| Branham FR | 86,1 % | 86,2 % |
+| Branham SW | 85,4 % | 85,4 % |
+| Frank EN publications | 67,5 % | 68,3 % |
+| Frank EN retransmissions | 99,5 % | 99,5 % |
+| Frank FR retransmissions | 97,4 % | 97,4 % |
+
+Les 32 « missing » de Frank EN publications sont du bruit de scan (« if ff tf »), CL-2009-04 (masqué) et une étiquette de graphique : pas du texte. Résultats : `E:\Cache\mf\audit-1.0.13-after-1c\summary.txt`.
+
+PHASE 1c TERMINÉE
