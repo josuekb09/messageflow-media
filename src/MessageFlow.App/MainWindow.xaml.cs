@@ -568,20 +568,38 @@ public partial class MainWindow : Window
         if (ReferenceEquals(LibraryTabs.SelectedItem, SermonsTab) &&
             SermonWithinSearchBox.IsKeyboardFocusWithin)
         {
-            if (e.Key == Key.Enter || e.Key == Key.Return)
+            // 1.0.13 phase 3: Enter projects the paragraph found (or the number typed);
+            // Down / Up (and Shift+Enter) move between the paragraphs found.
+            if ((e.Key == Key.Enter || e.Key == Key.Return) && Keyboard.Modifiers == ModifierKeys.None)
             {
-                if ((Keyboard.Modifiers & ModifierKeys.Shift) == ModifierKeys.Shift)
-                {
-                    viewModel.PreviousSermonWithinMatchCommand.Execute(null);
-                }
-                else
-                {
-                    viewModel.NextSermonWithinMatchCommand.Execute(null);
-                }
+                e.Handled = true;
+                await viewModel.ProjectSermonFindSelectionAsync();
+                return;
+            }
 
+            if ((e.Key == Key.Enter || e.Key == Key.Return) && Keyboard.Modifiers == ModifierKeys.Shift)
+            {
+                viewModel.PreviousSermonWithinMatchCommand.Execute(null);
                 e.Handled = true;
                 return;
             }
+
+            if (e.Key is (Key.Down or Key.Up) && Keyboard.Modifiers == ModifierKeys.None)
+            {
+                (e.Key == Key.Down ? viewModel.NextSermonWithinMatchCommand : viewModel.PreviousSermonWithinMatchCommand).Execute(null);
+                e.Handled = true;
+                return;
+            }
+        }
+
+        if ((e.Key == Key.Enter || e.Key == Key.Return) &&
+            Keyboard.Modifiers == ModifierKeys.None &&
+            ParagraphResultsList.IsKeyboardFocusWithin &&
+            viewModel.ProjectCommand.CanExecute(null))
+        {
+            e.Handled = true;
+            viewModel.ProjectCommand.Execute(null);
+            return;
         }
 
         HandleNavigationKey(e);

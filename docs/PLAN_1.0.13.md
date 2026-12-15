@@ -102,4 +102,5 @@ On the church PC with a real second screen (HDMI TV), in EN, FR and SW.
 | 1b Text corrections | done (docs/ACCURACY_AUDIT_1.0.13.md, section Phase 1b) |
 | 1c Missing text | done (docs/TEXT_ADDED_1.0.13.md, docs/ACCURACY_AUDIT_1.0.13.md section Phase 1c) |
 | 2 Projection | done (docs/PROJECTION_1.0.13.md; paragraphs re-split in docs/ACCURACY_AUDIT_1.0.13.md) |
-| 3–10 | not started |
+| 3 Sermon search | done (docs/SEARCH_1.0.13.md) |
+| 4–10 | not started |

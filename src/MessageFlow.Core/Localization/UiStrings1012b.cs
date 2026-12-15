@@ -9,6 +9,11 @@ public static class UiStrings1012b
 {
     public static IReadOnlyDictionary<string, string> English { get; } = new Dictionary<string, string>(StringComparer.Ordinal)
     {
+        // ---- 1.0.13 phase 3: find inside an open sermon ----
+        ["SermonFind_Status"] = "{0}: {1} - paragraph {2} selected. Enter: project",
+        ["SermonFind_GoTo"] = "Paragraph {0}. Enter: project",
+        ["SermonFind_NoParagraph"] = "This document has no paragraph {0}.",
+        ["Preview_NextParagraph"] = "Next: paragraph {0} - {1}",
         ["Msg_ProjectionDisplaySet"] = "Projection display set to {0}.",
         ["Card_Author"] = "Author: {0}",
         ["Card_Source"] = "Source: {0}",
@@ -270,6 +275,11 @@ public static class UiStrings1012b
 
     public static IReadOnlyDictionary<string, string> French { get; } = new Dictionary<string, string>(StringComparer.Ordinal)
     {
+        // ---- 1.0.13 phase 3 : chercher dans la prédication ouverte ----
+        ["SermonFind_Status"] = "{0} : {1} - paragraphe {2} sélectionné. Entrée : projeter",
+        ["SermonFind_GoTo"] = "Paragraphe {0}. Entrée : projeter",
+        ["SermonFind_NoParagraph"] = "Ce document n'a pas de paragraphe {0}.",
+        ["Preview_NextParagraph"] = "Suivant : paragraphe {0} - {1}",
         ["Msg_ProjectionDisplaySet"] = "Écran de projection choisi : {0}.",
         ["Card_Author"] = "Auteur : {0}",
         ["Card_Source"] = "Source : {0}",
@@ -531,6 +541,11 @@ public static class UiStrings1012b
 
     public static IReadOnlyDictionary<string, string> Swahili { get; } = new Dictionary<string, string>(StringComparer.Ordinal)
     {
+        // ---- 1.0.13 phase 3: kutafuta ndani ya hotuba iliyofunguliwa ----
+        ["SermonFind_Status"] = "{0}: {1} - aya {2} imechaguliwa. Enter: onyesha",
+        ["SermonFind_GoTo"] = "Aya {0}. Enter: onyesha",
+        ["SermonFind_NoParagraph"] = "Hati hii haina aya {0}.",
+        ["Preview_NextParagraph"] = "Inayofuata: aya {0} - {1}",
         ["Msg_ProjectionDisplaySet"] = "Skrini ya projekta imewekwa: {0}.",
         ["Card_Author"] = "Mwandishi: {0}",
         ["Card_Source"] = "Chanzo: {0}",

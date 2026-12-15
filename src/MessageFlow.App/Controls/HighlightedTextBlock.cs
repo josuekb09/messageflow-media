@@ -145,13 +145,44 @@ public sealed class HighlightedTextBlock : TextBlock
             return FindPhraseRanges(normalized, pattern.NormalizedQuery);
         }
 
-        var phraseRanges = FindPhraseRanges(normalized, pattern.NormalizedQuery);
-        if (phraseRanges.Count > 0)
+        // 1.0.13: only the phrase itself, where it is (typing errors and missing words allowed),
+        // never every occurrence of every word.
+        return FindPhraseMatchRanges(source, query!);
+    }
+
+    internal static IReadOnlyList<(int Start, int Length)> FindPhraseMatches(string source, string query) =>
+        FindPhraseMatchRanges(source, query).Select(range => (range.Start, range.Length)).ToList();
+
+    private static IReadOnlyList<TextRange> FindPhraseMatchRanges(string source, string query)
+    {
+        var parsed = PhraseMatcher.ParseQuery(query);
+        var tokens = PhraseMatcher.Tokenize(source);
+        var ranges = new List<TextRange>();
+        var bestScore = 0.0;
+        var from = 0;
+        while (from < tokens.Count)
         {
-            return phraseRanges;
+            var rest = tokens.Skip(from).ToList();
+            var match = PhraseMatcher.Find(parsed, rest);
+            if (match is null)
+            {
+                break;
+            }
+
+            // The phrase again further on, not a weaker scatter of its words.
+            if (ranges.Count > 0 && match.Score < bestScore - 0.1)
+            {
+                break;
+            }
+
+            bestScore = Math.Max(bestScore, match.Score);
+            ranges.Add(new TextRange(match.Start, match.Length));
+            var end = match.Start + match.Length;
+            var consumed = rest.FindIndex(token => token.Start >= end);
+            from += consumed < 0 ? rest.Count : Math.Max(1, consumed);
         }
 
-        return FindTermRanges(normalized, pattern.Terms);
+        return ranges;
     }
 
     private static IReadOnlyList<TextRange> FindPhraseRanges(NormalizedTextMap normalized, string phrase)
@@ -173,42 +204,6 @@ public sealed class HighlightedTextBlock : TextBlock
 
             AddMappedRange(ranges, normalized, matchIndex, phrase.Length);
             searchIndex = matchIndex + phrase.Length;
-        }
-
-        return MergeRanges(ranges);
-    }
-
-    private static IReadOnlyList<TextRange> FindTermRanges(
-        NormalizedTextMap normalized,
-        IReadOnlyCollection<string> terms)
-    {
-        if (terms.Count == 0)
-        {
-            return [];
-        }
-
-        var termSet = terms.ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var ranges = new List<TextRange>();
-        var tokenStart = -1;
-        for (var index = 0; index <= normalized.Text.Length; index++)
-        {
-            var isWord = index < normalized.Text.Length &&
-                         (char.IsLetterOrDigit(normalized.Text[index]) || normalized.Text[index] == '\'');
-
-            if (isWord && tokenStart < 0)
-            {
-                tokenStart = index;
-            }
-            else if (!isWord && tokenStart >= 0)
-            {
-                var token = normalized.Text[tokenStart..index];
-                if (termSet.Contains(token))
-                {
-                    AddMappedRange(ranges, normalized, tokenStart, index - tokenStart);
-                }
-
-                tokenStart = -1;
-            }
         }
 
         return MergeRanges(ranges);

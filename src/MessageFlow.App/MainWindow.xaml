@@ -2093,12 +2093,30 @@
                                   MinHeight="0"
                                   VerticalScrollBarVisibility="Auto"
                                   HorizontalScrollBarVisibility="Disabled">
-                        <controls:HighlightedTextBlock SourceText="{Binding PreviewText}"
-                                                       HighlightQuery="{Binding PreviewHighlightQuery}"
-                                                       FontSize="19"
-                                                       LineHeight="26"
-                                                       TextWrapping="Wrap"
-                                                       Foreground="{DynamicResource PrimaryTextBrush}" />
+                        <StackPanel>
+                            <controls:HighlightedTextBlock SourceText="{Binding PreviewText}"
+                                                           HighlightQuery="{Binding PreviewHighlightQuery}"
+                                                           FontSize="19"
+                                                           LineHeight="26"
+                                                           TextWrapping="Wrap"
+                                                           Foreground="{DynamicResource PrimaryTextBrush}" />
+                            <!-- 1.0.13: the operator sees the next paragraph in advance. -->
+                            <TextBlock Text="{Binding NextParagraphPreview}"
+                                       Margin="0,12,0,0"
+                                       FontSize="14"
+                                       TextWrapping="Wrap"
+                                       Foreground="{DynamicResource SecondaryTextBrush}">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Style.Triggers>
+                                            <Trigger Property="Text" Value="">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                            </Trigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </StackPanel>
                     </ScrollViewer>
 
                     <StackPanel Grid.Row="2">

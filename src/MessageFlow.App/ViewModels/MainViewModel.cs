@@ -623,6 +623,7 @@ public sealed partial class MainViewModel : ObservableObject
                 OnPropertyChanged(nameof(PreviewHeader));
                 OnPropertyChanged(nameof(PreviewMeta));
                 OnPropertyChanged(nameof(PreviewText));
+                OnPropertyChanged(nameof(NextParagraphPreview));
                 OnPropertyChanged(nameof(ProjectionParagraphTitle));
                 OnPropertyChanged(nameof(ProjectionParagraphNumber));
                 OnPropertyChanged(nameof(SelectedParagraphText));
@@ -754,6 +755,7 @@ public sealed partial class MainViewModel : ObservableObject
                 OnPropertyChanged(nameof(PreviewHeader));
                 OnPropertyChanged(nameof(PreviewMeta));
                 OnPropertyChanged(nameof(PreviewText));
+                OnPropertyChanged(nameof(NextParagraphPreview));
                 OnPropertyChanged(nameof(ProjectionParagraphTitle));
                 OnPropertyChanged(nameof(ProjectionParagraphNumber));
                 OnPropertyChanged(nameof(SelectedParagraphText));
@@ -1255,6 +1257,35 @@ public sealed partial class MainViewModel : ObservableObject
             : IsSongsMode
                 ? SelectedSongSection?.Text ?? string.Empty
             : SelectedParagraph?.FullParagraphText ?? string.Empty;
+
+    /// <summary>1.0.13: in an open sermon, the start of the paragraph that comes after the selected one.</summary>
+    public string NextParagraphPreview
+    {
+        get
+        {
+            if (!IsSermonReadingMode || IsBibleMode || IsSongsMode || SelectedParagraph is not { } current)
+            {
+                return string.Empty;
+            }
+
+            var next = focusedSermonParagraphs
+                .Where(paragraph => paragraph.SermonId == current.SermonId && paragraph.ParagraphNumber > current.ParagraphNumber)
+                .MinBy(paragraph => paragraph.ParagraphNumber);
+            if (next is null)
+            {
+                return string.Empty;
+            }
+
+            var text = next.FullParagraphText.Trim();
+            if (text.Length > 160)
+            {
+                var cut = text.LastIndexOf(' ', 160);
+                text = text[..(cut > 80 ? cut : 160)] + " …";
+            }
+
+            return Loc.F("Preview_NextParagraph", next.ParagraphNumber, text);
+        }
+    }
 
     public string SermonHighlightQuery =>
         IsSermonReadingMode ? SermonWithinSearchText : SearchText;
@@ -3324,6 +3355,20 @@ public sealed partial class MainViewModel : ObservableObject
         await ExecuteSearchAsync(CreateSearchSnapshot(projectBestResult: false), CancellationToken.None);
     }
 
+    /// <summary>1.0.13: Enter in the find bar of an open sermon projects the paragraph found or typed.</summary>
+    public async Task ProjectSermonFindSelectionAsync()
+    {
+        if (!IsCurrentSermonWithinSearchResultSet())
+        {
+            await ApplySermonWithinSearchNowAsync();
+        }
+
+        if (ProjectCommand.CanExecute(null))
+        {
+            ProjectCommand.Execute(null);
+        }
+    }
+
     public async Task QuickProjectAsync()
     {
         searchDebounce?.Cancel();
@@ -4195,8 +4240,31 @@ public sealed partial class MainViewModel : ObservableObject
             // silently shrinks the page and can empty it entirely.
             var visibleSourceIds = snapshot.VisibleContentSourceIds;
 
-            IReadOnlyList<SearchResult> results;
-            if (snapshot.IsFilterOnlyBrowse)
+            IReadOnlyList<SearchResult> results = [];
+            if (!snapshot.IsFilterOnlyBrowse && !string.IsNullOrWhiteSpace(snapshot.QueryText) && !LooksLikeLookup(snapshot.QueryText))
+            {
+                // 1.0.13 phase 3: the phrase heard in church, typo tolerant, words in order first.
+                // The older search stays for what is not a phrase (codes, "title 12").
+                IReadOnlyList<int>? sources = visibleSourceIds;
+                if (snapshot.ContentSourceId is { } sourceId)
+                {
+                    sources = visibleSourceIds is null || visibleSourceIds.Contains(sourceId) ? [sourceId] : [];
+                }
+
+                if (sources is not { Count: 0 })
+                {
+                    var phraseSearch = scope.ServiceProvider.GetRequiredService<SermonPhraseSearch>();
+                    var hits = await phraseSearch.SearchAsync(
+                        snapshot.QueryText, snapshot.AuthorId, language, sources, snapshot.Year, cancellationToken: cancellationToken);
+                    results = SermonPhraseHit.ToSearchResults(hits);
+                }
+            }
+
+            if (results.Count > 0)
+            {
+                // The phrase was found: those sermons, best first.
+            }
+            else if (snapshot.IsFilterOnlyBrowse)
             {
                 results = await searchService.BrowseSermonsAsync(
                     snapshot.AuthorId,
@@ -4243,6 +4311,10 @@ public sealed partial class MainViewModel : ObservableObject
             return viewModels;
         }, cancellationToken);
     }
+
+    /// <summary>A sermon code ("65-1127", "CL-2005-09") or "title 12" (paragraph 12): the older search answers it.</summary>
+    private static bool LooksLikeLookup(string query) =>
+        System.Text.RegularExpressions.Regex.IsMatch(query.Trim(), @"^\S.*\s§?\d{1,3}$|^\d{2}-\d{3,4}|^CL-\d", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
 
     private void SetResults(
         List<ParagraphResultViewModel> results,
@@ -4504,8 +4576,7 @@ public sealed partial class MainViewModel : ObservableObject
             return;
         }
 
-        var query = SermonTextSearchPattern.Create(queryText);
-        if (query.IsEmpty)
+        if (string.IsNullOrWhiteSpace(queryText))
         {
             SermonWithinSearchStatus = Loc.T("Msg_FindInSermon");
             RaiseSermonWithinSearchCommandStates();
@@ -4521,17 +4592,37 @@ public sealed partial class MainViewModel : ObservableObject
 
         sermonWithinSearchAppliedText = queryText;
         sermonWithinSearchAppliedSermonId = focusedId;
-        sermonWithinMatches = focusedSermonParagraphs
-            .Where(paragraph => paragraph.SermonId == focusedId.Value)
-            .Select(paragraph => new
+        // 1.0.13 phase 3, level 2: a number goes to that paragraph; a phrase lists the exact
+        // paragraphs holding it, in the order of the sermon. Nothing is projected before Enter.
+        var inSermon = focusedSermonParagraphs.Where(paragraph => paragraph.SermonId == focusedId.Value).ToList();
+        var found = SermonPhraseSearch.FindInSermon(
+            inSermon.Select(paragraph => (paragraph.ParagraphNumber, paragraph.FullParagraphText)).ToList(), queryText);
+        var typedNumber = queryText.Trim().TrimStart('§', '#').Trim();
+        if (typedNumber.Length is > 0 and <= 4 && typedNumber.All(char.IsDigit))
+        {
+            var target = found.GoToParagraph is { } number
+                ? inSermon.FirstOrDefault(paragraph => paragraph.ParagraphNumber == number)
+                : null;
+            sermonWithinMatches = target is null ? [] : [target];
+            sermonWithinMatchIndex = target is null ? -1 : 0;
+            OnPropertyChanged(nameof(FocusedSermonMatchCount));
+            if (target is null)
             {
-                Paragraph = paragraph,
-                Match = query.Match(paragraph.FullParagraphText)
-            })
-            .Where(item => item.Match is not null)
-            .OrderBy(item => item.Match!.Value.Score)
-            .ThenBy(item => item.Paragraph.ParagraphNumber)
-            .Select(item => item.Paragraph)
+                SermonWithinSearchStatus = Loc.F("SermonFind_NoParagraph", typedNumber);
+            }
+            else
+            {
+                SelectedParagraph = target;
+                SermonWithinSearchStatus = Loc.F("SermonFind_GoTo", target.ParagraphNumber);
+            }
+
+            RaiseSermonWithinSearchCommandStates();
+            return;
+        }
+
+        sermonWithinMatches = found.Paragraphs
+            .Select(match => inSermon.FirstOrDefault(paragraph => paragraph.ParagraphNumber == match.Number))
+            .OfType<ParagraphResultViewModel>()
             .ToList();
         OnPropertyChanged(nameof(FocusedSermonMatchCount));
 
@@ -4663,14 +4754,10 @@ public sealed partial class MainViewModel : ObservableObject
         var matchCountText = sermonWithinMatches.Count == 1
             ? Loc.T("Msg_OneMatch")
             : Loc.F("Msg_ManyMatches", sermonWithinMatches.Count);
-        return Loc.F(
-            "Msg_MatchStatus",
-            matchCountText,
-            sermonWithinMatchIndex + 1,
-            sermonWithinMatches.Count,
-            paragraph.ParagraphNumber,
-            BuildSermonIdentity(paragraph),
-            CreateSearchStatusSnippet(paragraph.FullParagraphText, SermonWithinSearchText));
+        // "3 results: §12, §45, §88 - paragraph 45 selected. Enter: project"
+        var numbers = string.Join(", ", sermonWithinMatches.Take(15).Select(match => "§" + match.ParagraphNumber)) +
+                      (sermonWithinMatches.Count > 15 ? ", …" : string.Empty);
+        return Loc.F("SermonFind_Status", matchCountText, numbers, paragraph.ParagraphNumber);
     }
 
     private static string BuildSermonIdentity(SermonResultViewModel sermon)
@@ -5991,6 +6078,7 @@ public sealed partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(PreviewHeader));
         OnPropertyChanged(nameof(PreviewMeta));
         OnPropertyChanged(nameof(PreviewText));
+        OnPropertyChanged(nameof(NextParagraphPreview));
         OnPropertyChanged(nameof(PreviewHighlightQuery));
         OnPropertyChanged(nameof(ProjectionParagraphTitle));
         OnPropertyChanged(nameof(ProjectionParagraphNumber));
@@ -7546,6 +7634,7 @@ public sealed partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(PreviewHeader));
         OnPropertyChanged(nameof(PreviewMeta));
         OnPropertyChanged(nameof(PreviewText));
+        OnPropertyChanged(nameof(NextParagraphPreview));
         OnPropertyChanged(nameof(ProjectionParagraphTitle));
         OnPropertyChanged(nameof(ProjectionParagraphNumber));
         OnPropertyChanged(nameof(SelectedParagraphText));
