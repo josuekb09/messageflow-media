@@ -5392,7 +5392,15 @@ public sealed partial class MainViewModel : ObservableObject
 
     private void SelectBibleFavorite(BibleFavoriteVerseViewModel favorite)
     {
-        var verse = CreateBibleVerseResult(favorite);
+        SelectBibleVerse(CreateBibleVerseResult(favorite));
+        selectedBibleVerseIsFavorite = true;
+        OnPropertyChanged(nameof(FavoriteButtonText));
+        StatusText = Loc.F("Msg_SelectedItem", favorite.ReferenceDisplay);
+    }
+
+    /// <summary>Shows a verse in the preview without a search (favorites, "Already projected").</summary>
+    private void SelectBibleVerse(BibleVerseResultViewModel verse)
+    {
         var existingVerse = BibleResults.FirstOrDefault(result => result.VerseId == verse.VerseId);
         if (existingVerse is null)
         {
@@ -5410,9 +5418,6 @@ public sealed partial class MainViewModel : ObservableObject
         IsBibleMode = true;
         SelectedBibleNavigationItem = existingNavigationItem;
         SelectedBibleVerse = existingVerse;
-        selectedBibleVerseIsFavorite = true;
-        OnPropertyChanged(nameof(FavoriteButtonText));
-        StatusText = Loc.F("Msg_SelectedItem", favorite.ReferenceDisplay);
     }
 
     private void CopyBibleFavorite(BibleFavoriteVerseViewModel? favorite)
@@ -5620,6 +5625,7 @@ public sealed partial class MainViewModel : ObservableObject
 
         EndFreePageProjectionForLibraryContent();
         ActiveProjectionContent = snapshot;
+        RecordProjectedToday(snapshot);
         return true;
     }
 

@@ -105,4 +105,5 @@ On the church PC with a real second screen (HDMI TV), in EN, FR and SW.
 | 3 Sermon search | done (docs/SEARCH_1.0.13.md) |
 | 4 Bible search | done |
 | 5 Simplify | done (Settings, admin PIN) |
-| 6–10 | not started |
+| 6 Already projected | done |
+| 7–10 | not started |

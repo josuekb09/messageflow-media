@@ -39,3 +39,14 @@ PHASE 4 TERMINÉE 🏆
 - Tests : 306 réussis.
 
 PHASE 5 TERMINÉE 🏆
+
+## Phase 6 — Colonne « Déjà projeté »
+
+- Petite liste sous l'aperçu (panneau de droite), pas de nouvel onglet. Chaque projection s'ajoute en haut avec l'heure : « Jean 3:16 LSG », « Frère Branham — titre §45 », « Amazing Grace Couplet 2 » (un chant = une ligne qui retient la dernière partie projetée). Projeter à nouveau la même chose remonte la ligne, sans doublon.
+- Clic : la ligne s'ouvre dans l'aperçu (bon onglet, verset / paragraphe / partie de chant sélectionnés), l'écran de l'église ne change pas. Si la prédication est encore ouverte, le paragraphe y est sélectionné et les flèches continuent depuis lui. Entrée : projette à nouveau.
+- Étoile : la ligne reste en haut, au-dessus des plus récentes ; retirer l'étoile la remet à sa place par heure.
+- Culte du jour seulement : la liste est gardée si MessageFlow redémarre le même jour (`projected-today.json`), vide le lendemain (même si l'application est restée ouverte la nuit). 150 lignes au plus, plus les lignes épinglées.
+- Textes EN/FR/SW.
+- Tests : 314 réussis (ordre, doublons, chant, étoile, redémarrage, lendemain, fichier abîmé, un clic ne projette rien).
+
+PHASE 6 TERMINÉE 🏆

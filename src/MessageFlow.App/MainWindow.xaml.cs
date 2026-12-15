@@ -592,6 +592,19 @@ public partial class MainWindow : Window
             }
         }
 
+        // 1.0.13 phase 6: Enter on a line of "Already projected" projects it again.
+        if ((e.Key == Key.Enter || e.Key == Key.Return) &&
+            Keyboard.Modifiers == ModifierKeys.None &&
+            ProjectedTodayList.IsKeyboardFocusWithin &&
+            ProjectedTodayList.SelectedItem is ProjectedTodayEntry again)
+        {
+            e.Handled = true;
+            SelectTabFor(again);
+            await viewModel.ProjectAgainAsync(again);
+            ProjectedTodayList.Focus();
+            return;
+        }
+
         if ((e.Key == Key.Enter || e.Key == Key.Return) &&
             Keyboard.Modifiers == ModifierKeys.None &&
             ParagraphResultsList.IsKeyboardFocusWithin &&
@@ -903,6 +916,49 @@ public partial class MainWindow : Window
         {
             await viewModel.ProjectBibleFavoriteAsync(favoriteVerse);
         }
+    }
+
+    /// <summary>1.0.13 phase 6: a click shows the line in the preview; the church screen does not change.</summary>
+    private async void ProjectedTodayList_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        if (e.OriginalSource is not DependencyObject source ||
+            ItemsControl.ContainerFromElement(ProjectedTodayList, source) is not ListBoxItem item ||
+            item.DataContext is not ProjectedTodayEntry entry ||
+            FindAncestor<Button>(source) is not null)
+        {
+            return;
+        }
+
+        SelectTabFor(entry);
+        await viewModel.OpenProjectedTodayAsync(entry);
+        ProjectedTodayList.SelectedItem = entry;
+        ProjectedTodayList.Focus();
+    }
+
+    private void SelectTabFor(ProjectedTodayEntry entry)
+    {
+        var tab = entry.Kind switch
+        {
+            ProjectionContentType.Bible => BibleTab,
+            ProjectionContentType.Song => SongsTab,
+            _ => SermonsTab
+        };
+        if (!ReferenceEquals(LibraryTabs.SelectedItem, tab))
+        {
+            LibraryTabs.SelectedItem = tab;
+        }
+    }
+
+    private static T? FindAncestor<T>(DependencyObject? element) where T : DependencyObject
+    {
+        while (element is not null and not T)
+        {
+            element = element is System.Windows.Media.Visual or System.Windows.Media.Media3D.Visual3D
+                ? System.Windows.Media.VisualTreeHelper.GetParent(element)
+                : LogicalTreeHelper.GetParent(element);
+        }
+
+        return element as T;
     }
 
     private async void HistoryList_MouseDoubleClick(object sender, MouseButtonEventArgs e)

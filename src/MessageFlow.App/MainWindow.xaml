@@ -1955,6 +1955,7 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
                         <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
 
                     <StackPanel Grid.Row="0">
@@ -2061,7 +2062,88 @@
                         </StackPanel>
                     </ScrollViewer>
 
-                    <StackPanel Grid.Row="2">
+                    <!-- 1.0.13 phase 6: what reached the church screen today, newest first; star pins.
+                         Click: in the preview only. Enter: project again. -->
+                    <Border Grid.Row="2"
+                            Margin="0,8,0,8"
+                            Padding="0,6,0,0"
+                            BorderBrush="{DynamicResource BorderBrush}"
+                            BorderThickness="0,1,0,0">
+                        <StackPanel>
+                            <TextBlock Text="{loc:Tr ProjectedToday_Title}"
+                                       Margin="2,0,2,4"
+                                       FontSize="12"
+                                       FontWeight="SemiBold"
+                                       Foreground="{DynamicResource SecondaryTextBrush}" />
+                            <TextBlock Text="{loc:Tr ProjectedToday_Empty}"
+                                       Margin="2,0,2,2"
+                                       FontSize="12"
+                                       Foreground="{DynamicResource MutedTextBrush}"
+                                       TextWrapping="Wrap"
+                                       Visibility="{Binding IsProjectedTodayEmpty, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                            <ListBox x:Name="ProjectedTodayList"
+                                     AutomationProperties.AutomationId="ProjectedTodayList"
+                                     ItemsSource="{Binding ProjectedToday}"
+                                     MaxHeight="150"
+                                     BorderThickness="0"
+                                     Background="Transparent"
+                                     ToolTip="{loc:Tr ProjectedToday_Tooltip}"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                     PreviewMouseLeftButtonUp="ProjectedTodayList_MouseLeftButtonUp">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <Button AutomationProperties.AutomationId="ProjectedTodayPin"
+                                                          Command="{Binding DataContext.ToggleProjectedTodayPinCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
+                                                          CommandParameter="{Binding}"
+                                                          Focusable="False"
+                                                          Width="22"
+                                                          Height="22"
+                                                          Padding="0"
+                                                          Margin="0,0,4,0"
+                                                          FontSize="13"
+                                                          Background="Transparent"
+                                                          BorderThickness="0"
+                                                          ToolTip="{loc:Tr ProjectedToday_PinTooltip}">
+                                                <Button.Style>
+                                                    <Style TargetType="Button">
+                                                        <Setter Property="Content" Value="☆" />
+                                                        <Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsPinned}" Value="True">
+                                                                <Setter Property="Content" Value="★" />
+                                                                <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Button.Style>
+                                            </Button>
+                                            <TextBlock Grid.Column="1"
+                                                       VerticalAlignment="Center"
+                                                       FontSize="12"
+                                                       TextTrimming="CharacterEllipsis">
+                                                <Run Text="{Binding Label, Mode=OneWay}" />
+                                                <Run Text="{Binding Detail, Mode=OneWay}" Foreground="{DynamicResource MutedTextBrush}" />
+                                            </TextBlock>
+                                            <TextBlock Grid.Column="2"
+                                                       Margin="6,0,0,0"
+                                                       VerticalAlignment="Center"
+                                                       FontSize="11"
+                                                       Foreground="{DynamicResource MutedTextBrush}"
+                                                       Text="{Binding TimeText}" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </StackPanel>
+                    </Border>
+
+                    <StackPanel Grid.Row="3">
                         <TextBlock Text="{Binding RightPanelTitle}"
                                    Margin="2,0,2,4"
                                    Foreground="{DynamicResource MutedTextBrush}"
