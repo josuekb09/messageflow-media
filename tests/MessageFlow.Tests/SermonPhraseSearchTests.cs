@@ -149,7 +149,7 @@ public sealed class SermonPhraseSearchTests
         var search = new SermonPhraseSearch(context);
 
         // Brother Frank has no Swahili publication: 10 of Brother Branham there, 7 + 3 elsewhere.
-        var samples = new List<(int Author, int SermonId, string Title, string Phrase, string Kind)>();
+        var samples = new List<(int Author, int SermonId, string Title, string Phrase, string Kind, int ParagraphId)>();
         foreach (var (author, count) in language == "sw" ? new[] { (1, 10) } : new[] { (1, 7), (3, 3) })
         {
             samples.AddRange(await RealPhrasesAsync(connection, language, author, count, samples.Count));
@@ -175,6 +175,13 @@ public sealed class SermonPhraseSearchTests
 
             if (source is not null)
             {
+                // The right paragraph first (or tied with the first: the same words twice).
+                var own = source.Paragraphs.FirstOrDefault(paragraph => paragraph.ParagraphId == sample.ParagraphId);
+                if (own is null || own.Score < source.Paragraphs[0].Score - 1e-9)
+                {
+                    failures.Add($"\"{sample.Phrase}\" ({sample.Kind}): {sample.Title}, its paragraph is not first");
+                }
+
                 var best = source.Paragraphs[0];
                 Assert.InRange(best.HighlightStart, 0, best.Excerpt.Length - 1);
                 Assert.InRange(best.HighlightStart + best.HighlightLength, 1, best.Excerpt.Length);
@@ -189,11 +196,11 @@ public sealed class SermonPhraseSearchTests
     /// Seven words from the middle of paragraphs spread over the library: as read, with a typing
     /// error in the longest word, or with a word left out and a typing error.
     /// </summary>
-    private static async Task<List<(int, int, string, string, string)>> RealPhrasesAsync(SqliteConnection connection, string language, int author, int count, int offset)
+    private static async Task<List<(int, int, string, string, string, int)>> RealPhrasesAsync(SqliteConnection connection, string language, int author, int count, int offset)
     {
         await using var command = connection.CreateCommand();
         command.CommandText = """
-            SELECT p.SermonId, s.Title, p.Text
+            SELECT p.SermonId, s.Title, p.Text, p.Id
             FROM SermonParagraphs p JOIN Sermons s ON s.Id = p.SermonId
             WHERE s.Language = $language AND s.AuthorId = $author AND COALESCE(s.ContentType, '') <> 'NeedsReview'
               AND length(p.Text) BETWEEN 300 AND 900
@@ -201,19 +208,19 @@ public sealed class SermonPhraseSearchTests
             """;
         command.Parameters.AddWithValue("$language", language);
         command.Parameters.AddWithValue("$author", author);
-        var rows = new List<(int SermonId, string Title, string Text)>();
+        var rows = new List<(int SermonId, string Title, string Text, int ParagraphId)>();
         await using (var reader = await command.ExecuteReaderAsync())
         {
             while (await reader.ReadAsync())
             {
-                rows.Add((reader.GetInt32(0), reader.GetString(1), reader.GetString(2)));
+                rows.Add((reader.GetInt32(0), reader.GetString(1), reader.GetString(2), reader.GetInt32(3)));
             }
         }
 
-        var result = new List<(int, int, string, string, string)>();
+        var result = new List<(int, int, string, string, string, int)>();
         for (var index = 0; index < count; index++)
         {
-            var (sermonId, title, text) = rows[(int)((index + 0.5) * rows.Count / count)];
+            var (sermonId, title, text, paragraphId) = rows[(int)((index + 0.5) * rows.Count / count)];
             var words = text.Split(' ', StringSplitOptions.RemoveEmptyEntries)
                 .Select(word => word.Trim('.', ',', ';', ':', '!', '?', '"', '«', '»', '“', '”', '(', ')'))
                 .Where(word => word.Length > 0)
@@ -236,7 +243,7 @@ public sealed class SermonPhraseSearchTests
                 phraseWords.RemoveAt(3);
             }
 
-            result.Add((author, sermonId, title, string.Join(" ", phraseWords), kind));
+            result.Add((author, sermonId, title, string.Join(" ", phraseWords), kind, paragraphId));
         }
 
         return result;
