@@ -18,3 +18,12 @@ PHASE 2 TERMINÉE 🏆
 - Tests : tous réussis. Détails : `docs/SEARCH_1.0.13.md`.
 
 PHASE 3 TERMINÉE 🏆
+
+## Phase 4 — Recherche dans la Bible
+
+- Puces « Toute la Bible / Ancien Testament / Nouveau Testament » retirées. Au-dessus de la barre : « Chercher dans 1 Samuel », « Chercher dans 1 Samuel 1 » selon le livre ou le chapitre ouvert, sinon « Chercher dans toute la Bible ». Revenir à la liste des livres remet toute la Bible. Les puces Livre / Chapitre restent pour passer du chapitre au livre entier.
+- Même moteur que les prédications : une phrase de deux mots ou plus classe d'abord les versets qui la contiennent (fautes de frappe, mot manquant, mots dans l'ordre d'abord). Résultats groupés par chapitre ; un clic ouvre le chapitre au verset ; Entrée projette ; flèches verset suivant/précédent.
+- 10 versets réels par traduction (EN, FR, SW), cherchés dans toute la Bible puis dans leur livre : 59 recherches sur 60 donnent le verset 1er, 1 fois 2e (« capmèrent dans les plaines de Moab »). Les 30 phrases connues de la 1.0.12 restent dans le top 3, sous 300 ms.
+- Tests : 294 réussis. Les tests chronométrés sur la bibliothèque tournent maintenant l'un après l'autre (ils échouaient de temps en temps à 110–140 ms au lieu de 100 ms quand ils tournaient en même temps que les autres).
+
+PHASE 4 TERMINÉE 🏆

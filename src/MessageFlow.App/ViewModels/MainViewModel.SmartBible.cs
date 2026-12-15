@@ -48,23 +48,13 @@ public sealed partial class MainViewModel
 
     // ---- Scope chips ----
 
-    public bool IsBibleScopeAll
-    {
-        get => effectiveBibleScope.Kind == BibleSearchScopeKind.AllBible;
-        set => ChooseBibleScope(value, BibleSearchScopeKind.AllBible);
-    }
-
-    public bool IsBibleScopeOldTestament
-    {
-        get => effectiveBibleScope.Kind == BibleSearchScopeKind.OldTestament;
-        set => ChooseBibleScope(value, BibleSearchScopeKind.OldTestament);
-    }
-
-    public bool IsBibleScopeNewTestament
-    {
-        get => effectiveBibleScope.Kind == BibleSearchScopeKind.NewTestament;
-        set => ChooseBibleScope(value, BibleSearchScopeKind.NewTestament);
-    }
+    /// <summary>
+    /// 1.0.13 phase 4: where the words are looked for, above the search box: "Search in 1 Samuel",
+    /// "Search in 1 Samuel 1", or the whole Bible when no book is open. No All / Old / New Testament chips.
+    /// </summary>
+    public string BibleSearchScopeTitle => effectiveBibleScope.Kind == BibleSearchScopeKind.AllBible
+        ? Loc.T("BibleSearch_InAll")
+        : Loc.F("BibleSearch_In", DescribeBibleScope(effectiveBibleScope));
 
     public bool IsBibleScopeBook
     {
@@ -343,9 +333,7 @@ public sealed partial class MainViewModel
 
     private void RaiseBibleScopeProperties()
     {
-        OnPropertyChanged(nameof(IsBibleScopeAll));
-        OnPropertyChanged(nameof(IsBibleScopeOldTestament));
-        OnPropertyChanged(nameof(IsBibleScopeNewTestament));
+        OnPropertyChanged(nameof(BibleSearchScopeTitle));
         OnPropertyChanged(nameof(IsBibleScopeBook));
         OnPropertyChanged(nameof(IsBibleScopeChapter));
         OnPropertyChanged(nameof(HasBibleScopeBook));
@@ -357,6 +345,17 @@ public sealed partial class MainViewModel
     /// <summary>Records what the list now shows; a newly opened chapter or book resets a chosen scope.</summary>
     private void SetBibleListKind(BibleListKind kind, string? book = null, int? chapter = null)
     {
+        if (kind == BibleListKind.Books)
+        {
+            // Back to the list of books: no book chosen, the words are looked for in the whole Bible.
+            chosenBibleScopeKind = null;
+            openBibleBook = null;
+            openBibleChapter = null;
+            queryBibleBooks = [];
+            queryBibleChapter = null;
+            SetEffectiveBibleScope(BibleSearchScope.AllBible);
+        }
+
         if (kind is BibleListKind.ChapterVerses or BibleListKind.Chapters)
         {
             if (!string.Equals(openBibleBook, book, StringComparison.OrdinalIgnoreCase) || openBibleChapter != chapter)

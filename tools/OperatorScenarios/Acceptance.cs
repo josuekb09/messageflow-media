@@ -322,7 +322,8 @@ internal sealed partial class Runner
     {
         SearchBible(phrase);
         var counts = new List<string>();
-        foreach (var chip in new[] { "BibleScopeAll", "BibleScopeOT", "BibleScopeNT", "BibleScopeBook", "BibleScopeChapter" })
+        // 1.0.13: no All / Old / New Testament chips; the book or chapter open decides, shown as "Search in ...".
+        foreach (var chip in new[] { "BibleScopeBook", "BibleScopeChapter" })
         {
             var element = TryFind(chip);
             if (element is null || element.IsOffscreen)
@@ -337,11 +338,10 @@ internal sealed partial class Runner
             counts.Add($"{chip}={ItemCount("BibleNavigationList")}");
         }
 
-        Find("BibleScopeAll").Patterns.SelectionItem.Pattern.Select();
         Log($"bible scopes: {string.Join(' ', counts)}");
-        if (counts.Any(c => c.EndsWith("=0", StringComparison.Ordinal) && c.StartsWith("BibleScopeAll", StringComparison.Ordinal)))
+        if (counts.Any(c => c.EndsWith("=0", StringComparison.Ordinal)))
         {
-            throw new StepFailure($"no verse with the All scope ({string.Join(' ', counts)})");
+            throw new StepFailure($"no verse in a scope ({string.Join(' ', counts)})");
         }
     }
 

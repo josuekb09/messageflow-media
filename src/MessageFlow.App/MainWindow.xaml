@@ -807,6 +807,13 @@
                                                    VerticalAlignment="Center"
                                                    TextWrapping="Wrap" />
                                     </DockPanel>
+                                    <!-- 1.0.13: where the words are looked for: the book or chapter open, else the whole Bible. -->
+                                    <TextBlock Text="{Binding BibleSearchScopeTitle}"
+                                               AutomationProperties.AutomationId="BibleSearchScopeTitle"
+                                               Margin="2,0,0,4"
+                                               FontSize="13"
+                                               FontWeight="SemiBold"
+                                               Foreground="{DynamicResource SecondaryTextBrush}" />
                                     <TextBox x:Name="BibleSearchBox"
                                              Text="{Binding BibleSearchText, UpdateSourceTrigger=PropertyChanged}"
                                              ToolTip="{loc:Tr Bible_SearchTooltip}"
@@ -814,24 +821,6 @@
 
                                     <!-- 1.0.12: where to look for the words. Follows what is open; one click changes it. -->
                                     <WrapPanel x:Name="BibleScopeChips" Margin="0,10,0,0">
-                                        <RadioButton GroupName="BibleScope"
-                                                     Style="{StaticResource ScopeChipStyle}"
-                                                     ToolTip="{loc:Tr Tip_BibleScope}"
-                                                     Content="{loc:Tr BibleScope_All}"
-                                                     AutomationProperties.AutomationId="BibleScopeAll"
-                                                     IsChecked="{Binding IsBibleScopeAll, Mode=TwoWay}" />
-                                        <RadioButton GroupName="BibleScope"
-                                                     Style="{StaticResource ScopeChipStyle}"
-                                                     ToolTip="{loc:Tr Tip_BibleScope}"
-                                                     Content="{loc:Tr BibleScope_OT}"
-                                                     AutomationProperties.AutomationId="BibleScopeOT"
-                                                     IsChecked="{Binding IsBibleScopeOldTestament, Mode=TwoWay}" />
-                                        <RadioButton GroupName="BibleScope"
-                                                     Style="{StaticResource ScopeChipStyle}"
-                                                     ToolTip="{loc:Tr Tip_BibleScope}"
-                                                     Content="{loc:Tr BibleScope_NT}"
-                                                     AutomationProperties.AutomationId="BibleScopeNT"
-                                                     IsChecked="{Binding IsBibleScopeNewTestament, Mode=TwoWay}" />
                                         <RadioButton GroupName="BibleScope"
                                                      ToolTip="{loc:Tr Tip_BibleScope}"
                                                      Content="{Binding BibleScopeBookLabel}"

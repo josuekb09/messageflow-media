@@ -190,6 +190,8 @@ public class SmartBibleSearchTests
 /// The 30 real phrases (KJV, LSG, SWHULB) against the real library, opened read-only. Skipped
 /// with a message when the library database is not present (for example on a build server).
 /// </summary>
+// 1.0.13: the timed library tests run one after the other, not beside each other.
+[Collection("Library timing")]
 public class SmartBibleSearchLibraryTests(ITestOutputHelper output)
 {
     public static readonly (int Translation, string Text, string Expected)[] Phrases =
@@ -286,6 +288,81 @@ public class SmartBibleSearchLibraryTests(ITestOutputHelper output)
         }
 
         output.WriteLine($"Slowest: {slowest.TotalMilliseconds:F0} ms");
+        Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
+    }
+
+    /// <summary>
+    /// 1.0.13 phase 4: ten verses per translation taken from the database, six words from the
+    /// middle, as read, with a typing error or with a word missing; searched over the whole Bible
+    /// and inside the verse's book ("Chercher dans 1 Samuel"). The verse must be in the top 3.
+    /// </summary>
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public async Task Ten_real_verses_per_translation_are_found_in_the_top_three(int translation)
+    {
+        var opened = Open();
+        if (opened is null)
+        {
+            output.WriteLine("Library database not found: test skipped.");
+            return;
+        }
+
+        using var context = opened.Value.Context;
+        var service = opened.Value.Service;
+        var verses = await context.BibleVerses.AsNoTracking()
+            .Where(verse => verse.TranslationId == translation && verse.Text.Length >= 90 && verse.Text.Length <= 260)
+            .OrderBy(verse => verse.Id)
+            .Select(verse => new { verse.Id, verse.Text, Book = verse.BibleBook!.Name, verse.Chapter, verse.Verse })
+            .ToListAsync();
+        var failures = new List<string>();
+        var report = new System.Text.StringBuilder();
+        for (var index = 0; index < 10; index++)
+        {
+            var verse = verses[(int)((index + 0.5) * verses.Count / 10)];
+            var words = verse.Text.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+                .Select(word => word.Trim('.', ',', ';', ':', '!', '?', '"', '«', '»', '“', '”', '(', ')', '\u2019', '\''))
+                .Where(word => word.Length > 0)
+                .ToList();
+            var phrase = words.Skip(words.Count / 3).Take(6).ToList();
+            var kind = (index % 3) switch { 0 => "as read", 1 => "typing error", _ => "word missing" };
+            if (kind != "as read")
+            {
+                var longest = phrase.Select((word, at) => (word, at)).MaxBy(item => item.word.Length);
+                if (longest.word.Length >= 5)
+                {
+                    var letters = longest.word.ToCharArray();
+                    (letters[2], letters[3]) = (letters[3], letters[2]);
+                    phrase[longest.at] = new string(letters);
+                }
+            }
+
+            if (kind == "word missing")
+            {
+                phrase.RemoveAt(2);
+            }
+
+            var text = string.Join(' ', phrase);
+            foreach (var scope in new[] { BibleSearchScope.AllBible, BibleSearchScope.ForBook(verse.Book) })
+            {
+                var response = await service.SearchAsync(new SmartBibleSearchRequest(text, translation, LanguageOf(translation), ChosenScope: scope));
+                var rank = response.Hits.ToList().FindIndex(hit => hit.Result.VerseId == verse.Id) + 1;
+                // The same words in another verse (parallel passages, repeated verses) can tie.
+                var query = PhraseMatcher.ParseQuery(text);
+                var own = PhraseMatcher.Find(query, verse.Text)?.Score ?? 0;
+                var tied = rank > 3 && response.Hits.Take(rank - 1).All(hit => (PhraseMatcher.Find(query, hit.Result.Text)?.Score ?? 0) >= own - 1e-9);
+                var line = $"[{translation}] {kind,-13} {scope.Kind,-9} rank {rank,3}: \"{text}\" -> {verse.Book} {verse.Chapter}:{verse.Verse}";
+                output.WriteLine(line);
+                report.AppendLine(line);
+                if ((rank is < 1 or > 3) && !tied)
+                {
+                    failures.Add($"[{translation}] '{text}' ({kind}, {scope.Kind}): {verse.Book} {verse.Chapter}:{verse.Verse} at rank {rank}");
+                }
+            }
+        }
+
+        File.WriteAllText(Path.Combine(Path.GetTempPath(), $"mf-bible-phrase-{translation}.txt"), report.ToString());
         Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
     }
 

@@ -13,6 +13,8 @@ namespace MessageFlow.Tests;
 /// accents, numbers in words or digits; words in order first; only the phrase highlighted;
 /// inside an open sermon, the exact paragraphs or the paragraph number typed.
 /// </summary>
+// 1.0.13: the timed library tests run one after the other, not beside each other.
+[Collection("Library timing")]
 public sealed class SermonPhraseSearchTests
 {
     private static PhraseMatcher.Match? Find(string phrase, string text) => PhraseMatcher.Find(PhraseMatcher.ParseQuery(phrase), text);
