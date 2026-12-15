@@ -83,6 +83,7 @@
                         <TextBlock Text="{Binding ProjectionStatusText}" Margin="0,7,0,4" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="13" TextWrapping="Wrap" />
                         <TextBlock Text="{Binding CurrentBibleTranslationDisplay}" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="13" TextWrapping="Wrap" />
                         <TextBlock Text="{Binding CurrentBibleVerseCountDisplay}" Margin="0,4,0,0" Foreground="{DynamicResource MutedTextBrush}" FontSize="12" TextWrapping="Wrap" />
+                        <Button Content="{loc:Tr Pin_ChangeButton}" Margin="0,14,0,0" Click="ChangePin_Click" ToolTip="{loc:Tr Pin_ChangeTooltip}" AutomationProperties.AutomationId="AdminChangePinButton" />
                     </StackPanel>
                 </Border>
 

@@ -1028,17 +1028,32 @@ public partial class MainWindow : Window
         }
     }
 
-    private void Admin_Click(object sender, RoutedEventArgs e)
+    /// <summary>1.0.13 phase 5: the operator's settings; the administration from there asks for the PIN.</summary>
+    private void Settings_Click(object sender, RoutedEventArgs e)
     {
-        ShowAdminTools();
+        var window = new SettingsWindow(viewModel)
+        {
+            Owner = this
+        };
+        window.ShowDialog();
+        if (window.AdministrationRequested)
+        {
+            ShowAdminTools(unlocked: true);
+        }
     }
 
-    private void ShowAdminTools()
+    private void ShowAdminTools(bool unlocked = false)
     {
         if (adminToolsWindow is not null)
         {
             adminToolsWindow.Activate();
             adminToolsWindow.Focus();
+            return;
+        }
+
+        // 1.0.13 phase 5: library import, sources, backups and repairs only with the PIN.
+        if (!unlocked && !AdminPinWindow.Unlock(this))
+        {
             return;
         }
 

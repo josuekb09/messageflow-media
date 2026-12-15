@@ -25,6 +25,8 @@ public sealed class NoHardCodedStringsTests
         @"src\MessageFlow.App\MainWindow.FreePage.cs",
         @"src\MessageFlow.App\ProjectWindow.xaml.cs",
         @"src\MessageFlow.App\App.xaml.cs",
+        @"src\MessageFlow.App\SettingsWindow.xaml.cs",
+        @"src\MessageFlow.App\AdminPinWindow.xaml.cs",
     ];
 
     private static readonly string[] OperatorXaml =
@@ -33,6 +35,8 @@ public sealed class NoHardCodedStringsTests
         @"src\MessageFlow.App\ProjectWindow.xaml",
         @"src\MessageFlow.App\ThemeEditorWindow.xaml",
         @"src\MessageFlow.App\AdminToolsWindow.xaml",
+        @"src\MessageFlow.App\SettingsWindow.xaml",
+        @"src\MessageFlow.App\AdminPinWindow.xaml",
     ];
 
     /// <summary>
@@ -43,7 +47,7 @@ public sealed class NoHardCodedStringsTests
     {
         "MessageFlow", "OK", "KJV", "LSG", "SWHULB", "A-", "A+", "Menus", "Bible", "Ctrl+F", "Esc",
         "Sermons", "Sermons > {0}", "sermon", "document", "Centre", "Volume", "Logo (L)", "Auto", "Video",
-        "Page {0}",
+        "Page {0}", "Administration", "Administration…",
     };
 
     private static readonly Regex StatusAssignment = new(

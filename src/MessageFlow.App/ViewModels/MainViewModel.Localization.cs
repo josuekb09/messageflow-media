@@ -77,6 +77,26 @@ public sealed partial class MainViewModel
         }
     }
 
+    /// <summary>
+    /// 1.0.13 phase 5: the one language selector, in Settings. It sets the menus and the library
+    /// (sermons, Bible, songs) together.
+    /// </summary>
+    public AppLanguage SelectedLanguage
+    {
+        get => SelectedContentLanguage;
+        set
+        {
+            if (value is null)
+            {
+                return;
+            }
+
+            SelectedUiLanguage = value;
+            SelectedContentLanguage = value;
+            OnPropertyChanged();
+        }
+    }
+
     /// <summary>New menu language: labels and lists of choices are rewritten, content stays.</summary>
     private async Task RefreshInterfaceLanguageAsync(AppLanguage language)
     {

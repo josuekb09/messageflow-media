@@ -103,4 +103,6 @@ On the church PC with a real second screen (HDMI TV), in EN, FR and SW.
 | 1c Missing text | done (docs/TEXT_ADDED_1.0.13.md, docs/ACCURACY_AUDIT_1.0.13.md section Phase 1c) |
 | 2 Projection | done (docs/PROJECTION_1.0.13.md; paragraphs re-split in docs/ACCURACY_AUDIT_1.0.13.md) |
 | 3 Sermon search | done (docs/SEARCH_1.0.13.md) |
-| 4–10 | not started |
+| 4 Bible search | done |
+| 5 Simplify | done (Settings, admin PIN) |
+| 6–10 | not started |

@@ -27,3 +27,15 @@ PHASE 3 TERMINÉE 🏆
 - Tests : 294 réussis. Les tests chronométrés sur la bibliothèque tournent maintenant l'un après l'autre (ils échouaient de temps en temps à 110–140 ms au lieu de 100 ms quand ils tournaient en même temps que les autres).
 
 PHASE 4 TERMINÉE 🏆
+
+## Phase 5 — Simplifier
+
+- Une seule langue (menus + prédications, Bible, chants), choisie dans **Réglages** (bouton en bas à droite, que le clavier n'atteint pas). Les deux listes Menus / Contenu, la liste S/M/L/XL et la case « thème clair » ne sont plus dans la barre : les flèches pendant le culte ne peuvent plus rien changer. A- / Ajuster / A+ restent.
+- **Réglages** pour l'opérateur : langue, écran du projecteur (+ tester), logo (choisir / retirer), taille par défaut S/M/L/XL, thème (clair + éditeur de thèmes).
+- **Administration** (import de la bibliothèque, sources, Bible, sauvegardes, réparations, nettoyage) : depuis Réglages ou Ctrl+Maj+A, toujours derrière un code de 4 à 8 chiffres. Au premier accès, Josué choisit le code ; « Changer le code » dans l'administration. Seule une empreinte salée (PBKDF2) est gardée dans `admin-pin.txt`, jamais le code. Les outils d'import ne sont plus visibles ailleurs.
+- Textes EN/FR/SW ajoutés.
+- Le « blocage » de la première série de tests venait du manque de mémoire (moins de 500 Mo libres), pas d'un test : relancée avec le diagnostic de blocage, la série passe en 3 min 40 s. Garde-fous ajoutés quand même : chaque test d'interface (STA) a une limite de 2 min, et la fenêtre du code peut répondre sans s'ouvrir dans les tests. Aucun test n'ouvre de fenêtre modale.
+- `tools/OperatorScenarios` utilise les nouveaux contrôles : langue lue sur le bouton Réglages et changée dans la fenêtre Réglages, nouvelle étape « Ctrl+Maj+A demande le code, Échap ne l'ouvre pas ».
+- Tests : 306 réussis.
+
+PHASE 5 TERMINÉE 🏆

@@ -193,6 +193,7 @@ internal sealed partial class Runner : IDisposable
             ("free-page", () => FreePage(language, run)),
             ("black-logo", BlackAndLogo),
             ("switch-language", () => SwitchLanguage(language)),
+            ("admin-needs-pin", AdminNeedsPin),
             ("longest-sermon", () => { SearchSermon(language.LongestSermonCode, "code-search"); OpenFirstSermon("longest-sermon-open"); }),
         };
         if (language.FrankQuery is not null)
@@ -259,8 +260,9 @@ internal sealed partial class Runner : IDisposable
         DismissModalDialogs();
         CloseUnexpectedWindows();
 
-        var ui = ComboText("UiLanguageBox");
-        var content = ComboText("ContentLanguageBox");
+        // 1.0.13: one language (menus and content), set only in Settings.
+        var ui = ShownLanguage();
+        var content = ui;
         if (ui != expectedUi || content != expectedContent)
         {
             languageChanges++;
@@ -345,20 +347,12 @@ internal sealed partial class Runner : IDisposable
             Project();
         }
 
-        string[] targets = ["UiLanguageBox", "ContentLanguageBox", "TextSizeBox", "ParagraphResultsList", "ThisSermonChip", "LiveBackgroundBlack"];
+        // 1.0.13: language and S/M/L/XL are in Settings, out of the arrows' reach; the language
+        // is still checked after the keys by CheckInvariants.
+        string[] targets = ["ParagraphResultsList", "ThisSermonChip", "LiveBackgroundBlack", "SearchBox"];
         var focusTarget = targets[random.Next(targets.Length)];
         Foreground();
-        foreach (var comboId in new[] { "UiLanguageBox", "ContentLanguageBox", "TextSizeBox" })
-        {
-            if (TryFind(comboId) is { } open && open.Patterns.ExpandCollapse.TryGetPattern(out var expand) &&
-                expand.ExpandCollapseState.Value != FlaUI.Core.Definitions.ExpandCollapseState.Collapsed)
-            {
-                throw new StepFailure($"bench state: {comboId} drop-down was open before the keys");
-            }
-        }
-
         TryFind(focusTarget)?.Focus();
-        var sizeBefore = ComboText("TextSizeBox");
         VirtualKeyShort[] keys = [VirtualKeyShort.RIGHT, VirtualKeyShort.DOWN, VirtualKeyShort.NEXT, VirtualKeyShort.SPACE, VirtualKeyShort.LEFT, VirtualKeyShort.PRIOR, VirtualKeyShort.UP];
         for (var i = 0; i < count; i++)
         {
@@ -368,9 +362,9 @@ internal sealed partial class Runner : IDisposable
             Thread.Sleep(random.Next(15, 180));
         }
 
-        if (ComboText("TextSizeBox") != sizeBefore)
+        if (ShownLanguage() != expectedUi)
         {
-            throw new StepFailure($"text size changed by itself after keys on {focusTarget}: '{sizeBefore}' -> '{ComboText("TextSizeBox")}'");
+            throw new StepFailure($"language changed by itself after keys on {focusTarget}: '{expectedUi}' -> '{ShownLanguage()}'");
         }
     }
 
@@ -470,18 +464,97 @@ internal sealed partial class Runner : IDisposable
     {
         var others = Cases.Values.Where(other => other.Code != language.Code).ToList();
         var other = others[random.Next(others.Count)];
-        SelectComboItem("UiLanguageBox", other.NativeName);
-        expectedUi = other.NativeName;
+        ChooseLanguageInSettings(other);
         Thread.Sleep(random.Next(300, 1200));
         CheckInvariants();
-        if (ComboText("ContentLanguageBox") != expectedContent)
+        ChooseLanguageInSettings(language);
+        Thread.Sleep(300);
+    }
+
+    /// <summary>1.0.13: Settings button, the one language list, Close. Menus and content follow.</summary>
+    private void ChooseLanguageInSettings(LanguageCase language)
+    {
+        Foreground();
+        Find("SettingsButton").AsButton().Invoke();
+        var settings = WaitForDialog("SettingsLanguageBox", "Settings window did not open");
+        var combo = settings.FindFirstDescendant(cf => cf.ByAutomationId("SettingsLanguageBox")).AsComboBox();
+        combo.Expand();
+        Thread.Sleep(200);
+        var item = combo.Items.FirstOrDefault(candidate => candidate.Text == language.NativeName)
+            ?? throw new StepFailure($"{language.NativeName} not in the Settings language list");
+        item.Select();
+        Thread.Sleep(100);
+        combo.Collapse();
+        expectedUi = language.NativeName;
+        expectedContent = language.NativeName;
+        settings.FindFirstDescendant(cf => cf.ByAutomationId("SettingsCloseButton")).AsButton().Invoke();
+        Thread.Sleep(300);
+        if (ShownLanguage() != language.NativeName)
         {
-            throw new StepFailure("changing the menu language changed the content language");
+            throw new StepFailure($"Settings language {language.NativeName} not applied (shown: {ShownLanguage()})");
+        }
+    }
+
+    /// <summary>1.0.13: Ctrl+Shift+A asks for the PIN; Esc leaves without opening the administration.</summary>
+    private void AdminNeedsPin()
+    {
+        Foreground();
+        Keyboard.TypeSimultaneously(VirtualKeyShort.CONTROL, VirtualKeyShort.SHIFT, VirtualKeyShort.KEY_A);
+        var pin = WaitForDialog("AdminPinBox", "Ctrl+Shift+A did not ask for the administration PIN");
+        pin.Focus();
+        Keyboard.Type(VirtualKeyShort.ESCAPE);
+        Thread.Sleep(300);
+        if (app!.GetAllTopLevelWindows(automation).Any(w => w.FindFirstDescendant(cf => cf.ByAutomationId("AdminPinBox")) is not null))
+        {
+            throw new StepFailure("the PIN window did not close on Esc");
         }
 
-        SelectComboItem("UiLanguageBox", language.NativeName);
-        expectedUi = language.NativeName;
-        Thread.Sleep(300);
+        if (app.GetAllTopLevelWindows(automation).Any(w => w.Name == AdminTitles.GetValueOrDefault(CurrentContentCode())))
+        {
+            throw new StepFailure("the administration opened without the PIN");
+        }
+    }
+
+    private static readonly Dictionary<string, string> AdminTitles = new()
+    {
+        ["en"] = "Admin Tools",
+        ["fr"] = "Administration",
+        ["sw"] = "Zana za msimamizi",
+    };
+
+    private static readonly Dictionary<string, string> SettingsWords = new()
+    {
+        ["Settings"] = "en",
+        ["Réglages"] = "fr",
+        ["Mipangilio"] = "sw",
+    };
+
+    /// <summary>The language shown, read from the Settings button's text (menus and content share it).</summary>
+    private string ShownLanguage()
+    {
+        var name = TryFind("SettingsButton")?.Name ?? "";
+        return SettingsWords.TryGetValue(name, out var code) && Cases.TryGetValue(code, out var found)
+            ? found.NativeName
+            : $"(unknown: {name})";
+    }
+
+    private AutomationElement WaitForDialog(string automationId, string failure)
+    {
+        var end = DateTime.UtcNow.AddSeconds(10);
+        while (DateTime.UtcNow < end)
+        {
+            foreach (var candidate in app!.GetAllTopLevelWindows(automation))
+            {
+                if (candidate.FindFirstDescendant(cf => cf.ByAutomationId(automationId)) is not null)
+                {
+                    return candidate;
+                }
+            }
+
+            Thread.Sleep(150);
+        }
+
+        throw new StepFailure(failure);
     }
 
     private void CloseAndReopen(LanguageCase language, int run)
@@ -566,8 +639,8 @@ internal sealed partial class Runner : IDisposable
         projectionExpected = false;
         window!.SetForeground();
         Thread.Sleep(300);
-        var ui = ComboText("UiLanguageBox");
-        var content = ComboText("ContentLanguageBox");
+        var ui = ShownLanguage();
+        var content = ui;
         if (ui != expectedUi || content != expectedContent)
         {
             failures.Add($"{language.Code} run {run} launch: languages after start were '{ui}'/'{content}', expected '{expectedUi}'/'{expectedContent}'");
@@ -620,14 +693,7 @@ internal sealed partial class Runner : IDisposable
             // else uses it, and that would turn the next step into a false "projection lost".
             DismissModalDialogs();
             Foreground();
-            foreach (var comboId in new[] { "UiLanguageBox", "ContentLanguageBox", "TextSizeBox" })
-            {
-                if (TryFind(comboId) is { } combo && combo.Patterns.ExpandCollapse.TryGetPattern(out var expand) &&
-                    expand.ExpandCollapseState.Value != FlaUI.Core.Definitions.ExpandCollapseState.Collapsed)
-                {
-                    expand.Collapse();
-                }
-            }
+            // 1.0.13: no drop-down of the operator window can be left open by the keys any more.
         }
         catch (Exception ex)
         {
