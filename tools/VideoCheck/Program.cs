@@ -128,6 +128,8 @@ bool CleanFrame(VideoPlayback playback, string when)
     return ok;
 }
 
+(int, int)? expectedSize = null;
+
 async Task PlayAndCheck(string path, bool hardware)
 {
     using var playback = await OpenAsync(path, hardware, TimeSpan.FromSeconds(15));
@@ -139,7 +141,7 @@ async Task PlayAndCheck(string path, bool hardware)
 
     CleanFrame(playback, "first picture (buffered, before Play)");
     var name = Path.GetFileName(path);
-    var (expectedWidth, expectedHeight) = name.Contains("portrait") || name.Contains("rotated") ? (608, 1080) : (1920, 1080);
+    var (expectedWidth, expectedHeight) = expectedSize ?? (name.Contains("portrait") || name.Contains("rotated") ? (608, 1080) : (1920, 1080));
     Check(playback.Width == expectedWidth && playback.Height == expectedHeight, $"picture size {playback.Width}x{playback.Height} (expected {expectedWidth}x{expectedHeight}, upright)");
     var pausedAt = playback.Position;
     await Task.Delay(700);
@@ -172,8 +174,28 @@ foreach (var path in playable.Concat(real))
     Line($"\n== {Path.GetFileName(path)} ({new FileInfo(path).Length / 1_000_000.0:0.0} MB)");
     var assessment = await VideoOptimizer.AssessAsync(path);
     Line(assessment is null ? "  assessment: unreadable" : $"  {assessment.Codec} {assessment.Width}x{assessment.Height} {assessment.FramesPerSecond:0.##} fps {assessment.MegabitsPerSecond:0.#} Mbit/s, difficult: [{string.Join(", ", assessment.Difficulties)}]");
+    var isReal = real.Contains(path);
+    if (isReal && assessment is not null)
+    {
+        // Real footage may be legitimately flat (a dark screen, a wall): no flat-block limit,
+        // hardware and software must agree; the size is the file's own, never enlarged.
+        expectedSize = VideoFrameSize.Fit(assessment.Width, assessment.Height);
+        flatLimit = 1;
+    }
+
+    flatShares.Clear();
     await PlayAndCheck(path, hardware: true);
+    var realHardwareFlat = flatShares.DefaultIfEmpty().Average();
+    flatShares.Clear();
     await PlayAndCheck(path, hardware: false);
+    var realSoftwareFlat = flatShares.DefaultIfEmpty().Average();
+    if (isReal)
+    {
+        Check(Math.Abs(realHardwareFlat - realSoftwareFlat) < 0.02, $"real video: hardware and software pictures alike (flat blocks {realHardwareFlat:P1} / {realSoftwareFlat:P1})");
+        SavePicture(path, Path.Combine(work, Path.GetFileNameWithoutExtension(path) + ".png"));
+        expectedSize = null;
+        flatLimit = 0.02;
+    }
 
     if (assessment is { IsDifficult: true })
     {
@@ -292,3 +314,32 @@ foreach (var path in new[] { broken, truncated })
 Line($"\nRESULT: {(failures == 0 ? "PASS" : $"FAIL ({failures})")}");
 File.WriteAllText(Path.Combine(work, "video-check.txt"), report.ToString());
 return failures == 0 ? 0 : 1;
+
+// Saves the picture at 1.5 s (software decoding) as a PNG to look at.
+void SavePicture(string path, string png)
+{
+    using var playback = new VideoPlayback(path) { PreferHardware = false };
+    var ready = new ManualResetEventSlim();
+    playback.Ready += ready.Set;
+    playback.Failed += _ => ready.Set();
+    playback.Open();
+    if (!ready.Wait(TimeSpan.FromSeconds(10)) || !playback.IsReady)
+    {
+        return;
+    }
+
+    playback.Play(withSound: false);
+    Thread.Sleep(1500);
+    var bytes = playback.CopyFrameBytes();
+    if (bytes is null)
+    {
+        return;
+    }
+
+    var bitmap = System.Windows.Media.Imaging.BitmapSource.Create(playback.Width, playback.Height, 96, 96, System.Windows.Media.PixelFormats.Bgr32, null, bytes, playback.Width * 4);
+    var encoder = new System.Windows.Media.Imaging.PngBitmapEncoder();
+    encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bitmap));
+    using var stream = File.Create(png);
+    encoder.Save(stream);
+    Line($"  picture saved: {png}");
+}

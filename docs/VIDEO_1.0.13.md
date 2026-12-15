@@ -23,5 +23,5 @@ Generated clips, each with noise on every picture (any flat 16x16 block would be
 - Forced fallback (hardware limit 1 ms): software takes over, clean picture.
 - WPF surface: picture shown = picture decoded (100 % of pixels), still frame available.
 - Cancelling a conversion leaves no file.
-- **No real phone video was available** (`test-videos\` does not exist): to be tried on the TV test with a real iPhone / Android clip.
+- `test-videos\` does not exist, but a real phone clip was found next to the hymnal photos (`WhatsApp Video 2026-12-14 at 8.57.25 PM.mp4`, H.264 464x832 portrait, 30 fps): ready in 0.1 s in hardware and software, shown at its own size (never enlarged), hardware and software pictures alike, saved picture checked by eye (sharp, upright, right colours). An iPhone HEVC original straight from the camera is still to be tried on the TV test.
 - Two LibVLC crashes during development (a parsed `Media` released at once while LibVLC's parser still used it; reads during disposal) were fixed; the last three full runs had none.
