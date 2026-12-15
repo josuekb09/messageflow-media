@@ -151,7 +151,10 @@
                     <free:FreePageStage x:Name="PreviewStage" Width="1920" Height="1080" />
                 </Viewbox>
             </Border>
-            <Button Style="{StaticResource GhostButtonStyle}" Content="{loc:Tr Theme_UseForFreePage}" Command="{Binding UseForFreePageCommand}" HorizontalAlignment="Left" Margin="0,12,0,0" />
+            <WrapPanel Margin="0,12,0,0">
+                <Button Style="{StaticResource PrimaryButtonStyle}" Content="{loc:Tr Theme_UseForLibrary}" Command="{Binding UseForLibraryCommand}" Margin="0,0,8,8" />
+                <Button Style="{StaticResource GhostButtonStyle}" Content="{loc:Tr Theme_UseForFreePage}" Command="{Binding UseForFreePageCommand}" Margin="0,0,8,8" />
+            </WrapPanel>
             <Border Margin="0,18,0,0" Padding="12" CornerRadius="8" Background="{DynamicResource SecondaryPanelBrush}">
                 <StackPanel>
                     <CheckBox x:Name="ApplyToLibraryBox" Content="{loc:Tr Theme_ApplyToLibrary}" IsChecked="{Binding ApplyToLibrary}" FontWeight="SemiBold" />

@@ -7,6 +7,7 @@ using System.Windows;
 using MessageFlow.App.Localization;
 using MessageFlow.Core.Localization;
 using MessageFlow.App.Infrastructure;
+using MessageFlow.App.Services;
 using MessageFlow.Core.Bible;
 using MessageFlow.Core.ContentSources;
 using MessageFlow.Core.Sermons;
@@ -866,6 +867,12 @@ public sealed partial class MainViewModel : ObservableObject
         {
             if (SetProperty(ref selectedProjectionFontSize, value))
             {
+                if (value is not null && !loadingProjectionSizes)
+                {
+                    ProjectionSizePreference.Save(value.Key);
+                }
+
+                OnPropertyChanged(nameof(ProjectionSizePresetFactor));
                 projectionFontScaleStep = 0;
                 projectionFontSizeAdjustment = 0;
                 projectionFontSizeUsesSafeFit = true;
@@ -1326,6 +1333,11 @@ public sealed partial class MainViewModel : ObservableObject
     public bool IsLiveSermonProjection => ActiveProjectionContent?.ContentType == ProjectionContentType.Sermon;
 
     public int ProjectionFontScaleStep => projectionFontScaleStep;
+
+    /// <summary>S / M / L / XL as a factor of the base projection size (ProjectionSizeRule).</summary>
+    public double ProjectionSizePresetFactor => SelectedProjectionFontSize?.Factor ?? 1.0;
+
+    private bool loadingProjectionSizes;
 
     public double ProjectionFontScaleMultiplier => Math.Max(0.5, 1.0 + (projectionFontScaleStep * ProjectionFontScaleStepRatio));
 

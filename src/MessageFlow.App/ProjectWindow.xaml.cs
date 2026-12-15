@@ -396,6 +396,7 @@ public partial class ProjectWindow : Window
         }
 
         if (e.PropertyName == nameof(MainViewModel.ProjectionFontSize) ||
+            e.PropertyName == nameof(MainViewModel.ProjectionSizePresetFactor) ||
             e.PropertyName == nameof(MainViewModel.ProjectionLineHeight) ||
             e.PropertyName == nameof(MainViewModel.ProjectionFontSizeOffset) ||
             e.PropertyName == nameof(MainViewModel.ProjectionFontScaleMultiplier) ||
@@ -484,35 +485,23 @@ public partial class ProjectWindow : Window
             dpiScaleX,
             dpiScaleY,
             viewModel.ProjectionFontScaleMultiplier,
-            isTitleSlide);
+            isTitleSlide,
+            viewModel.ProjectionSizePresetFactor);
 
-        // Apply margins and header layout
+        // The same frame for every kind of text: margins, a header band with the reference or
+        // title line, the text block centred, and a footer band of the same height (page number).
         ProjectionRoot.Margin = layout.RootMargin;
-
-        // A header the layout does not show comes back with size 0, which WPF rejects as a font
-        // size; it is collapsed below, so its previous size is simply kept.
-        if (layout.TitleFontSize > 0)
-        {
-            TitleTextBlock.FontSize = layout.TitleFontSize;
-            TitleTextBlock.LineHeight = layout.TitleLineHeight;
-        }
-
-        TitleTextBlock.Text = contentType != ProjectionContentType.Song ? title : string.Empty;
-        TitleTextBlock.Visibility = string.IsNullOrWhiteSpace(TitleTextBlock.Text) ? Visibility.Collapsed : Visibility.Visible;
-        TitleTextBlock.FontWeight = contentType == ProjectionContentType.Sermon ? FontWeights.SemiBold : FontWeights.Bold;
-
-        if (layout.NumberFontSize > 0)
-        {
-            ParagraphNumberTextBlock.FontSize = layout.NumberFontSize;
-        }
-
-        ParagraphNumberTextBlock.Text = subtitle;
-        ParagraphNumberTextBlock.Visibility = string.IsNullOrWhiteSpace(subtitle) ? Visibility.Collapsed : Visibility.Visible;
-
-        if (layout.IndicatorFontSize > 0)
-        {
-            PageIndicatorTextBlock.FontSize = layout.IndicatorFontSize;
-        }
+        ProjectionRoot.RowDefinitions[0].Height = new GridLength(layout.HeaderBandHeight);
+        ProjectionRoot.RowDefinitions[1].Height = new GridLength(0);
+        ProjectionRoot.RowDefinitions[3].Height = new GridLength(layout.HeaderBandHeight);
+        TitleTextBlock.FontSize = layout.TitleFontSize;
+        TitleTextBlock.LineHeight = layout.TitleLineHeight;
+        TitleTextBlock.Text = layout.HeaderText;
+        TitleTextBlock.Visibility = Visibility.Visible;
+        TitleTextBlock.FontWeight = FontWeights.SemiBold;
+        ParagraphNumberTextBlock.Text = string.Empty;
+        ParagraphNumberTextBlock.Visibility = Visibility.Collapsed;
+        PageIndicatorTextBlock.FontSize = layout.IndicatorFontSize;
 
         // Apply pages
         projectionPages.Clear();
@@ -535,7 +524,7 @@ public partial class ProjectWindow : Window
         ParagraphTextBlock.LineHeight = layout.LineHeight;
         ParagraphTextBlock.Text = projectionPages[currentPageIndex];
         ParagraphTextBlock.TextAlignment = TextAlignment.Center;
-        ParagraphTextBlock.FontWeight = contentType == ProjectionContentType.Sermon ? FontWeights.SemiBold : FontWeights.Bold;
+        ParagraphTextBlock.FontWeight = ProjectionAutoFitEngine.BodyWeight;
 
         if (layout.IsPaginated && projectionPages.Count > 1)
         {

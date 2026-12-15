@@ -205,3 +205,100 @@ Re-audit (même échantillon, même graine) :
 Les 32 « missing » de Frank EN publications sont du bruit de scan (« if ff tf »), CL-2009-04 (masqué) et une étiquette de graphique : pas du texte. Résultats : `E:\Cache\mf\audit-1.0.13-after-1c\summary.txt`.
 
 PHASE 1c TERMINÉE
+
+## Phase 2: espaces dans les références et chiffres perdus
+
+### Espace après les deux-points (« Tim. 4: 6 »)
+
+Retiré seulement là où le PDF imprime la référence sans espace : **3 espaces**, dans CL-2004-11-12, CL-2005-12 et CL-2006-03-04.
+
+Gardés :
+- 594 références, parce que le PDF imprime l'espace. C'est le cas de « Isa. 61: 1-2 » et « Mal. 4: 5-6 » (CL-1992-12).
+- 33 références où le PDF va à la ligne à cet endroit.
+- 133 cas dans CL-2009-04 : la police de ce PDF est illisible et la lettre reste masquée.
+
+« Heb. 9:28 » et « Tim. 4:6 » étaient déjà sans espace.
+
+### Chiffres perdus dans 5 lettres de Frank
+
+Exemples dans la base : « Lk. 7: 0 » pour « Lk. 7:30 », « Mk. 3 and Lk. 2 » pour « Mk. 13 and Lk. 21 », « (. Cor.:) » pour « (1. Cor. 1:1) ». L'import d'origine avait perdu un chiffre partout : le « 1 », ou le « 3 » dans CL-2005-12. pdfplumber perd ces chiffres de la même manière. pdftotext et PyMuPDF les donnent tous les deux explicitement.
+
+Règle appliquée :
+- Un chiffre est remis seulement si pdftotext le donne **et** si PyMuPDF donne les mêmes chiffres au même endroit (les espaces ne comptent pas).
+- Le chiffre doit toucher une référence : un chiffre, « : », « - », « ) », un ordinal ou un nom de livre (« 1. John »). Cela exclut les numéros de page.
+- Rien d'autre n'est changé : 0 modification de lettre, de ponctuation ou d'espace ailleurs (vérifié sur les 152 paragraphes modifiés).
+
+| Lettre | Paragraphes modifiés | Chiffres remis |
+|---|---|---|
+| CL-2005-09 | 21 | 55 |
+| CL-2005-12 | 31 | 50 |
+| CL-2006-03-04 | 22 | 91 |
+| CL-2006-12 | 47 | 117 |
+| CL-2007-03 | 31 | 84 |
+| **Total** | **152** | **397** |
+
+Cas particulier : « (Isa. 14:1) » (CL-2006-12 §59) est donné par les deux extracteurs, mais le numéro de page qui suit diffère entre eux (13 ou 14). Ce chiffre a donc été appliqué à part, après vérification à la main.
+
+Restes et cas non touchés :
+- **CL-1999-12 : rien à corriger.** Les trois extracteurs donnent le même texte que la base ; les écarts de comptage étaient des numéros de page et des dates.
+- **Phrases non retrouvées.** 68 phrases de ces lettres ne sont pas retrouvées dans le PDF, pour d'autres raisons : petites capitales cassées par la source (« For t Hus s a it H t He Lo r d »), mots collés. Le comptage des chiffres autour de leur début ne montre plus de chiffre manquant, en dehors des numéros de page.
+- **Numéro de page dans le texte.** Le « 3 » qui finit CL-2006-12 §59 est un reste du numéro de page « 13 ». Il était déjà dans la base et n'est pas changé ici.
+
+Le résultat est que ces lettres ne sont pas masquées : chaque chiffre remis est donné explicitement par deux extracteurs.
+
+Scripts et fichiers : `E:\Cache\mf\fix-digits\` (`digits4.py`, `corrections-digits.final.jsonl`, `refused.txt`, `unlocated.txt`).
+
+## Phase 2: paragraphes anormaux (découpage selon le PDF)
+
+Règle : le texte reste exactement le même ; seules les limites (et les numéros) des paragraphes changent. Chaque document est vérifié en comparant le texte sans espaces avant et après : identique pour tous. Tous les autres sermons sont inchangés (vérifié ligne par ligne).
+
+Recherche sur toute la bibliothèque (EN, FR, SW, Branham et Frank) : paragraphes de plus de 4 000 caractères, ou contenant un numéro de paragraphe imprimé. **274 paragraphes dans 66 documents.**
+
+### 1. FRN62-0318 « La Parole parlée est la semence originelle » : deux documents
+
+Le PDF imprime deux parties ; la partie 2 a son propre titre (« … 2 ») et sa numérotation repart à 1 (le paragraphe 1 n'est pas numéroté, le suivant est « 2 »). La base avait la partie 1 (§1–402) puis toute la partie 2 dans un seul §403.
+
+Choix, d'après le PDF : **deux documents**, comme deux sermons du même jour.
+- Sermons.Id 5635 « La Parole Parlée Est la Semence Originelle (Partie 1) », §1–403.
+- Sermons.Id 6708 « La Parole Parlée Est la Semence Originelle (Partie 2) », code FRN62-0318-2, même source PDF (`#partie-2`), §1–466. Les numéros sont ceux du PDF.
+- Le §403 de la partie 1 finissait par le titre courant du PDF « L A PAROLEPARLÉEESTLA SEMENCEORIGINELLE 2 » (habillage de page, comme en phase 1b). Retiré avec l'accord de Josué ; rien d'autre n'a changé dans ce paragraphe.
+- Dans 6 paragraphes de la partie 2 (§190, 191, 201, 214, 217, 360), le numéro imprimé était resté dans le texte stocké ; il ouvre maintenant son paragraphe au lieu de finir le précédent.
+
+### 2. FRN59-0628E « Questions et réponses » : renuméroté
+
+La base avait 237 paragraphes numérotés jusqu'à 589 (numéros de page du livre). Maintenant : 199 paragraphes, §1–199, comme le PDF. Le §171 (7 185 caractères) est un seul paragraphe imprimé, pages 36 à 39 du PDF.
+
+### 3. Quatorze documents sans numéro imprimé : découpés sur les retraits du PDF
+
+Le PDF de ces documents n'imprime aucun numéro de paragraphe ; la base avait un paragraphe par page. Découpage sur les retraits du PDF : une ligne de texte décalée d'environ 18 pt depuis la marge du document, précédée d'un espace plus grand que l'interligne. Les blocs de citation biblique (retrait de 28 pt et plus) restent dans leur paragraphe, comme dans les livres numérotés. Numérotation 1, 2, 3… dans l'ordre.
+
+| Document | Avant | Après | Plus long (caractères) |
+|---|---|---|---|
+| FRN59-0419A | 24 | 411 | 1 319 |
+| FRN60-0515M | 16 | 209 | 1 418 |
+| SWA59-0419A | 24 | 410 | 1 238 |
+| SWA60-0515M | 17 | 208 | 1 253 |
+| SWA60-0925 | 12 | 140 | 1 867 |
+| SWA62-0311 | 31 | 422 | 1 548 |
+| SWA62-1104M | 25 | 275 | 1 916 |
+| SWA62-1230E | 30 | 394 | 1 290 |
+| SWA62-1230M | 28 | 439 | 1 570 |
+| SWA63-0714M | 25 | 305 | 2 405 |
+| SWA65-0829 | 15 | 162 | 1 143 |
+| 63-1201X | 1 | 16 | 568 |
+| 65-0116X | 1 | 20 | 736 |
+| 65-0220X | 1 | 16 | 769 |
+
+Les retraits sont nets dans les 14 documents : aucun n'a été laissé tel quel. Deux débuts du PDF ne sont pas coupés et restent dans le paragraphe précédent : « — Oui.” » (FRN60-0515M, page 22, trop court pour être retrouvé sans ambiguïté) et l'élément de liste « 1 Siri ya Ufalme wa Mbinguni » (SWA62-1230E, page 30, le « 1 » n'est pas dans le texte stocké).
+
+### 4. Conformes au PDF : rien à changer
+
+Il reste 55 paragraphes de plus de 4 000 caractères, dans 51 documents (31 EN, 10 FR, 10 SW, tous Branham). Dans chacun, le PDF n'imprime aucun numéro à l'intérieur du paragraphe : c'est un long passage non numéroté (introduction, ligne de prière) ou un long paragraphe imprimé. Les numéros de la base suivent ceux du PDF. Le plus long : SWA64-0401 (23 316 caractères), 56-0611 §44 (21 850), 64-0401 (21 464).
+
+Numéro imprimé à l'intérieur d'un paragraphe : un seul cas, EF-1981-05-27-KREFELD FR098 §8. Ce ne sont pas des numéros de paragraphe mais les numéros de versets de 2 Timothée 3:5-15 cités dans un seul paragraphe imprimé (« 4 ») du PDF : rien à changer.
+
+Scripts et fichiers : `E:\Cache\mf\fix-split\` (`resplit.py`, `resplit_indent.py`, `corrections-split.jsonl`, `corrections-indent.jsonl`, `indent\*.json`). Sauvegardes : `E:\Cache\mf\backup\messageflow-1.0.13-before-split.db`, `…-before-indent.db`.
+
+### Chant « Christ Returneth », diapositive 3
+
+Texte tapé sans espaces dans la source ; remplacé, avec l'accord de Josué, par le refrain identique des diapositives 7 et 9 du même fichier. Détails et liste des mots collés : `docs/SONG_SOURCE_ISSUES.md`.

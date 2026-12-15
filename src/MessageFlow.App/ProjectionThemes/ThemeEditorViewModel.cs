@@ -75,6 +75,7 @@ public sealed class ThemeEditorViewModel : ObservableObject
         DeleteCommand = new RelayCommand(Delete, () => !editIsBuiltIn && service.Find(editId) is not null);
         ChoosePictureCommand = new RelayCommand(ChoosePicture);
         UseForFreePageCommand = new RelayCommand(() => useForFreePage?.Invoke(SelectedTheme?.Id), () => useForFreePage is not null && SelectedTheme is not null);
+        UseForLibraryCommand = new RelayCommand(() => UseForLibrary(SelectedTheme?.Id), () => SelectedTheme is not null);
 
         ReloadThemes(selectedId);
     }
@@ -101,6 +102,9 @@ public sealed class ThemeEditorViewModel : ObservableObject
 
     public RelayCommand UseForFreePageCommand { get; }
 
+    /// <summary>1.0.13: the selected theme becomes the theme of sermons, Bible and songs, remembered.</summary>
+    public RelayCommand UseForLibraryCommand { get; }
+
     /// <summary>Raised when the theme being edited changes, so the preview redraws.</summary>
     public event Action? PreviewChanged;
 
@@ -115,6 +119,7 @@ public sealed class ThemeEditorViewModel : ObservableObject
             }
 
             UseForFreePageCommand.RaiseCanExecuteChanged();
+            UseForLibraryCommand.RaiseCanExecuteChanged();
         }
     }
 
@@ -304,6 +309,20 @@ public sealed class ThemeEditorViewModel : ObservableObject
         }
     }
 
+    private void UseForLibrary(string? themeId)
+    {
+        if (themeId is null || service.Find(themeId) is not { } theme)
+        {
+            return;
+        }
+
+        service.SaveSettings(new ProjectionThemeSettings { ApplyToLibrary = true, LibraryThemeId = themeId });
+        OnPropertyChanged(nameof(ApplyToLibrary));
+        OnPropertyChanged(nameof(LibraryThemeText));
+        Message = Loc.F("Theme_UsedForLibrary", ProjectionThemeService.DisplayName(theme));
+        App.LogStartupMessage($"Theme for sermons, Bible and songs: {themeId}.");
+    }
+
     public string LibraryThemeText => Loc.F(
         "Theme_LibraryCurrent",
         service.LibraryTheme is { } theme ? ProjectionThemeService.DisplayName(theme) : Loc.T("Theme_Default"));
@@ -457,6 +476,13 @@ public sealed class ThemeEditorViewModel : ObservableObject
             service.SaveCustom(theme);
             Message = Loc.F("Theme_Saved", theme.Name);
             ReloadThemes(theme.Id);
+
+            // 1.0.13: with "also for sermons, Bible and songs" on, the theme just saved is the one
+            // they show (before, they kept the theme that was selected when the box was ticked).
+            if (service.Settings.ApplyToLibrary)
+            {
+                UseForLibrary(theme.Id);
+            }
         }
         catch (Exception ex)
         {
