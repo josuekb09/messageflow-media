@@ -343,6 +343,8 @@ public sealed partial class MainViewModel
         OnPropertyChanged(nameof(CanProjectFreePage));
         ProjectFreePageCommand.RaiseCanExecuteChanged();
         SaveFreePageCommand.RaiseCanExecuteChanged();
+        RaiseVideoReadiness();
+        _ = AssessDraftVideoAsync();
     }
 
     private void SetFreePageAlignment(bool isChecked, TextAlignment alignment)
@@ -366,6 +368,7 @@ public sealed partial class MainViewModel
         OnPropertyChanged(nameof(IsPreviewVideoOnProjector));
         ProjectFreePageCommand.RaiseCanExecuteChanged();
         SaveFreePageCommand.RaiseCanExecuteChanged();
+        RaiseVideoReadiness();
         FreePageDraftChanged?.Invoke();
     }
 
@@ -669,12 +672,23 @@ public sealed partial class MainViewModel
         if (live && liveFreePage is not null)
         {
             // Never leave the congregation in front of an empty screen: the projector goes back
-            // to what it showed before the video.
-            EndFreePageProjectionForLibraryContent();
+            // to what it showed before the video (a text or picture page, else the library).
+            var previous = freePageBeforeVideo;
+            freePageBeforeVideo = null;
+            if (previous is not null && previous.Kind != FreePageKind.Video)
+            {
+                LiveFreePage = previous;
+            }
+            else
+            {
+                EndFreePageProjectionForLibraryContent();
+            }
+
             StatusText = Loc.T("FreePage_VideoFailedLive");
         }
 
         OnPropertyChanged(nameof(CanProjectFreePage));
+        RaiseVideoReadiness();
         ProjectFreePageCommand.RaiseCanExecuteChanged();
         SaveFreePageCommand.RaiseCanExecuteChanged();
     }
@@ -725,7 +739,9 @@ public sealed partial class MainViewModel
         }
         else if (page.Kind == FreePageKind.Video)
         {
-            // The preview releases its copy of the video; the projector plays it with sound.
+            freePageBeforeVideo = liveFreePage;
+
+            // The projector takes the decoder the preview preloaded and plays it with sound.
             FreePageVideoRequested?.Invoke(false, "close", 0);
             liveVideoAutoPlay = true;
         }

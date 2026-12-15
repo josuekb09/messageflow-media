@@ -50,3 +50,15 @@ PHASE 5 TERMINÉE 🏆
 - Tests : 314 réussis (ordre, doublons, chant, étoile, redémarrage, lendemain, fichier abîmé, un clic ne projette rien).
 
 PHASE 6 TERMINÉE 🏆
+
+## Phase 7 — Vidéo
+
+- MediaElement remplacé par LibVLC (64 bits seulement). Les images sont décodées en mémoire et affichées comme une image WPF : écran noir, logo, thèmes et aperçu fonctionnent par-dessus.
+- Décodée une seule fois : choisir une vidéo la précharge (première image en mémoire, en pause, sans son) avec le témoin **« Prête »** (orange « Chargement… » avant). L'opérateur voit une image fixe renouvelée chaque seconde, position / durée, lecture / pause / déplacement / volume / boucle. « Projeter » donne le même décodeur au projecteur, qui joue avec le son. L'écran de l'église ne change qu'une fois la première image prête : **pas de départ noir**.
+- Décodage matériel d'abord, logiciel automatiquement si le matériel échoue, ne donne rien en 4 s, ou donne des blocs verts.
+- Fichier cassé : message clair, le projecteur revient à la page précédente (texte ou image) ou à la bibliothèque.
+- **« Optimiser la vidéo »** pour les fichiers difficiles (HEVC iPhone, 4K, 60 i/s, gros débit) : copie H.264 1080p 30 i/s avec progression et Annuler, l'original n'est jamais modifié. Utilise ffmpeg, livré par l'installateur dans `ffmpeg\` (programme séparé, licence GPL notée dans NOTICE.md).
+- Contrôle réel (`tools/VideoCheck`) : 206 contrôles réussis sur des clips générés (H.264 1080p30, HEVC 10 bits 1080p60 type iPhone, 4K60 60 Mbit/s, portrait, rotation 90°, fichier aléatoire, fichier tronqué), en matériel et en logiciel, avant et après optimisation : aucun bloc vert ou gris, image WPF identique au pixel près. **Pas de vraie vidéo de téléphone disponible** (`test-videos\` absent) : à essayer pendant le test sur la télé.
+- Textes EN/FR/SW. Tests : 341 réussis. Détails : `docs/VIDEO_1.0.13.md`.
+
+PHASE 7 TERMINÉE 🏆

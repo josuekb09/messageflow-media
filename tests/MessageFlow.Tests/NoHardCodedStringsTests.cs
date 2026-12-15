@@ -22,6 +22,7 @@ public sealed class NoHardCodedStringsTests
         @"src\MessageFlow.App\ViewModels\MainViewModel.SermonFinder.cs",
         @"src\MessageFlow.App\ViewModels\MainViewModel.LiveBackground.cs",
         @"src\MessageFlow.App\ViewModels\MainViewModel.ProjectedToday.cs",
+        @"src\MessageFlow.App\ViewModels\MainViewModel.Video.cs",
         @"src\MessageFlow.App\MainWindow.xaml.cs",
         @"src\MessageFlow.App\MainWindow.FreePage.cs",
         @"src\MessageFlow.App\ProjectWindow.xaml.cs",

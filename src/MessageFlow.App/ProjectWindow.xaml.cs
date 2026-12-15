@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -9,6 +10,7 @@ using MessageFlow.App.FreePages;
 using MessageFlow.App.Infrastructure;
 using MessageFlow.App.ProjectionThemes;
 using MessageFlow.App.Services;
+using MessageFlow.App.Video;
 using MessageFlow.App.ViewModels;
 using MessageFlow.Core.Localization;
 using Forms = System.Windows.Forms;
@@ -71,7 +73,7 @@ public partial class ProjectWindow : Window
             // Some damaged files never raise a failure: after 10 s without a picture the
             // projector goes back to what it showed before, as for a failure.
             liveVideoWatchdog.Stop();
-            if (viewModel.LiveFreePage is { Kind: FreePageKind.Video })
+            if (waitingVideo is not null || (viewModel.LiveFreePage is { Kind: FreePageKind.Video } && !LiveFreeStage.IsVideoReady))
             {
                 viewModel.ReportFreePageVideoFailed("the video did not open within 10 s", live: !isTestProjection);
             }
@@ -223,10 +225,61 @@ public partial class ProjectWindow : Window
 
     private string? shownLogoPath;
 
+    /// <summary>A video waiting for its first picture before it replaces what the screen shows.</summary>
+    private VideoSlot? waitingVideo;
+
+    /// <summary>
+    /// 1.0.13: a new video replaces the screen only once its first picture is decoded (no black
+    /// start); until then the congregation keeps seeing what was there. True while waiting.
+    /// </summary>
+    private bool WaitForFirstPicture(FreePage? page)
+    {
+        if (page is not { Kind: FreePageKind.Video } || page.SameContent(LiveFreeStage.Page) ||
+            LiveFreeStage.Store.MediaPath(page) is not { } path || !File.Exists(path))
+        {
+            StopWaitingForVideo();
+            return false;
+        }
+
+        var slot = VideoHub.Find(path) ?? VideoHub.Prepare(path);
+        if (slot.Playback.IsReady || slot.Playback.HasFailed)
+        {
+            StopWaitingForVideo();
+            return false;
+        }
+
+        if (!ReferenceEquals(waitingVideo, slot))
+        {
+            StopWaitingForVideo();
+            waitingVideo = slot;
+            slot.Playback.Ready += WaitingVideo_Changed;
+            slot.Playback.Failed += WaitingVideo_Failed;
+            liveVideoWatchdog.Stop();
+            liveVideoWatchdog.Start();
+        }
+
+        return true;
+    }
+
+    private void WaitingVideo_Changed() => Dispatcher.BeginInvoke(UpdateFreePageLayers);
+
+    private void WaitingVideo_Failed(string detail) => Dispatcher.BeginInvoke(UpdateFreePageLayers);
+
+    private void StopWaitingForVideo()
+    {
+        if (waitingVideo is not null)
+        {
+            waitingVideo.Playback.Ready -= WaitingVideo_Changed;
+            waitingVideo.Playback.Failed -= WaitingVideo_Failed;
+            waitingVideo = null;
+        }
+    }
+
     private void UpdateFreePageLayers()
     {
         var page = viewModel.LiveFreePage;
-        if (page is null ? LiveFreeStage.Page is not null : !page.SameContent(LiveFreeStage.Page))
+        var waiting = WaitForFirstPicture(page);
+        if (!waiting && (page is null ? LiveFreeStage.Page is not null : !page.SameContent(LiveFreeStage.Page)))
         {
             if (page?.ThemeId != LiveFreeStage.Page?.ThemeId || page is null)
             {
@@ -235,20 +288,22 @@ public partial class ProjectWindow : Window
 
             LiveFreeStage.Show(page);
             liveVideoWatchdog.Stop();
-            // A video that has opened knows its length; a new one does not until it opens.
-            if (page is { Kind: FreePageKind.Video } && LiveFreeStage.VideoState.Duration <= TimeSpan.Zero)
+            if (page is { Kind: FreePageKind.Video } && !LiveFreeStage.IsVideoReady)
             {
                 liveVideoWatchdog.Start();
             }
         }
 
-        if (page is { Kind: FreePageKind.Video } && viewModel.TakeLiveVideoAutoPlay())
+        if (!waiting)
         {
-            LiveFreeStage.Play();
-        }
+            if (page is { Kind: FreePageKind.Video } && viewModel.TakeLiveVideoAutoPlay())
+            {
+                LiveFreeStage.Play();
+            }
 
-        LiveFreeStage.Visibility = page is null ? Visibility.Collapsed : Visibility.Visible;
-        ProjectionRoot.Visibility = page is null ? Visibility.Visible : Visibility.Hidden;
+            LiveFreeStage.Visibility = page is null ? Visibility.Collapsed : Visibility.Visible;
+            ProjectionRoot.Visibility = page is null ? Visibility.Visible : Visibility.Hidden;
+        }
 
         var overlay = viewModel.ProjectorOverlayState;
         if (overlay == ProjectorOverlay.Logo)

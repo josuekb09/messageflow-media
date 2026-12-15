@@ -65,6 +65,8 @@ public sealed class BrokenVideoNeverReachesProjectorTests
         Assert.Contains("private readonly DispatcherTimer liveVideoWatchdog = new() { Interval = TimeSpan.FromSeconds(10) };", projector);
         Assert.Contains("LiveFreeStage.VideoOpened += (_, _) => liveVideoWatchdog.Stop();", projector);
         Assert.Contains("viewModel.ReportFreePageVideoFailed(\"the video did not open within 10 s\", live: !isTestProjection);", projector);
-        Assert.Contains("if (page is { Kind: FreePageKind.Video } && LiveFreeStage.VideoState.Duration <= TimeSpan.Zero)", projector);
+        // 1.0.13: a new video replaces the screen only once its first picture is decoded.
+        Assert.Contains("if (page is { Kind: FreePageKind.Video } && !LiveFreeStage.IsVideoReady)", projector);
+        Assert.Contains("var waiting = WaitForFirstPicture(page);", projector);
     }
 }

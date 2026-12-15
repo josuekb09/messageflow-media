@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using MessageFlow.App.ProjectionThemes;
+using MessageFlow.App.Video;
 
 namespace MessageFlow.App.FreePages;
 
@@ -19,13 +20,8 @@ public sealed class FreePageStage : Grid
 {
     private readonly ThemeBackdrop backdrop = new();
     private readonly Image image = new();
-    private readonly MediaElement video = new()
-    {
-        LoadedBehavior = MediaState.Manual,
-        UnloadedBehavior = MediaState.Close,
-        Stretch = Stretch.Uniform,
-        ScrubbingEnabled = true
-    };
+    /// <summary>1.0.13: LibVLC pictures (live) or still pictures of them (operator preview).</summary>
+    private readonly Image video = new() { Stretch = Stretch.Uniform };
     private readonly TextBlock text = new()
     {
         TextWrapping = TextWrapping.Wrap,
@@ -49,7 +45,7 @@ public sealed class FreePageStage : Grid
 
     private FreePage? page;
     private string? loadedVideoPath;
-    private bool isPlaying;
+    private VideoSlot? slot;
     private int pageIndex;
     private FreeTextLayout? layout;
 
@@ -66,26 +62,7 @@ public sealed class FreePageStage : Grid
         Background = Brushes.Black;
         text.Foreground = Brushes.White;
         reference.Foreground = Brushes.White;
-        video.MediaOpened += (_, _) => VideoOpened?.Invoke(this, EventArgs.Empty);
-        video.MediaFailed += (_, args) =>
-        {
-            loadedVideoPath = null;
-            isPlaying = false;
-            VideoFailed?.Invoke(this, args.ErrorException?.Message ?? string.Empty);
-        };
-        video.MediaEnded += (_, _) =>
-        {
-            if (page?.VideoLoop == true)
-            {
-                video.Position = TimeSpan.Zero;
-                video.Play();
-            }
-            else
-            {
-                isPlaying = false;
-                video.Pause();
-            }
-        };
+        RenderOptions.SetBitmapScalingMode(video, BitmapScalingMode.HighQuality);
         SizeChanged += (_, _) => Refresh();
     }
 
@@ -94,7 +71,10 @@ public sealed class FreePageStage : Grid
 
     public event EventHandler? VideoOpened;
 
-    /// <summary>The projector plays sound; the preview is always silent.</summary>
+    /// <summary>
+    /// The projector plays the video with sound; the preview never decodes its own copy, it shows
+    /// still pictures of the same decoder (<see cref="RefreshStill"/>).
+    /// </summary>
     public bool IsLive { get; set; }
 
     public FreePageStore Store { get; set; } = FreePageStore.Default;
@@ -130,7 +110,11 @@ public sealed class FreePageStage : Grid
     /// <summary>Where the theme drawings are, for checks.</summary>
     public IReadOnlyList<Rect> MotifBounds => backdrop.MotifBounds;
 
-    public MediaElement VideoElement => video;
+    /// <summary>First picture of the video buffered (or shown).</summary>
+    public bool IsVideoReady => slot?.Playback.IsReady == true;
+
+    /// <summary>Software decoding is used (hardware decoding failed for this file).</summary>
+    public bool VideoUsesSoftwareDecoding => slot?.Playback is { IsReady: true, UsesHardwareDecoding: false };
 
     public void Show(FreePage? newPage)
     {
@@ -224,8 +208,12 @@ public sealed class FreePageStage : Grid
             case FreePageKind.Video:
                 video.Stretch = page.ImageMode == FreePageImageMode.Fill ? Stretch.UniformToFill : Stretch.Uniform;
                 video.Visibility = Visibility.Visible;
-                video.IsMuted = !IsLive;
-                video.Volume = Math.Clamp(page.VideoVolume, 0, 1);
+                if (IsLive)
+                {
+                    slot?.Playback.SetVolume(page.VideoVolume);
+                    slot?.Playback.SetLoop(page.VideoLoop);
+                }
+
                 break;
         }
     }
@@ -324,33 +312,21 @@ public sealed class FreePageStage : Grid
 
     public void Play()
     {
-        if (loadedVideoPath is null)
+        if (slot is null)
         {
             return;
         }
 
-        video.Play();
-        isPlaying = true;
+        slot.Playback.SetVolume(page?.VideoVolume ?? 0.8);
+        slot.Playback.SetLoop(page?.VideoLoop == true);
+        slot.Playback.Play(withSound: IsLive);
     }
 
-    public void Pause()
-    {
-        video.Pause();
-        isPlaying = false;
-    }
+    public void Pause() => slot?.Playback.Pause();
 
-    public void Seek(TimeSpan position)
-    {
-        if (loadedVideoPath is not null)
-        {
-            video.Position = position < TimeSpan.Zero ? TimeSpan.Zero : position;
-        }
-    }
+    public void Seek(TimeSpan position) => slot?.Playback.Seek(position < TimeSpan.Zero ? TimeSpan.Zero : position);
 
-    public void SetVolume(double volume)
-    {
-        video.Volume = Math.Clamp(volume, 0, 1);
-    }
+    public void SetVolume(double volume) => slot?.Playback.SetVolume(volume);
 
     public void SetLoop(bool loop)
     {
@@ -358,23 +334,117 @@ public sealed class FreePageStage : Grid
         {
             page = page with { VideoLoop = loop };
         }
+
+        slot?.Playback.SetLoop(loop);
     }
 
     public FreePageVideoState VideoState =>
-        new(
-            loadedVideoPath is null ? TimeSpan.Zero : video.Position,
-            video.NaturalDuration.HasTimeSpan ? video.NaturalDuration.TimeSpan : TimeSpan.Zero,
-            isPlaying,
-            loadedVideoPath is not null);
+        slot is null
+            ? new(TimeSpan.Zero, TimeSpan.Zero, false, false)
+            : new(slot.Playback.Position, slot.Playback.Duration, slot.Playback.IsPlaying, true);
 
-    /// <summary>Stops and releases the video file (the projector and the preview never both decode it).</summary>
+    /// <summary>The operator preview takes a new still picture of the video (about once a second).</summary>
+    public void RefreshStill()
+    {
+        if (!IsLive && slot is not null && video.Visibility == Visibility.Visible && slot.Surface.Still() is { } still)
+        {
+            video.Source = still;
+        }
+    }
+
+    /// <summary>
+    /// Stops showing the video. The projector also closes its decoder; the preview closes the
+    /// preloaded one only when it is not the video on the projector.
+    /// </summary>
     public void CloseVideo()
     {
-        video.Stop();
-        video.Close();
-        video.Source = null;
+        var closing = slot;
+        DetachVideo();
+        if (closing is null)
+        {
+            return;
+        }
+
+        if (IsLive && ReferenceEquals(VideoHub.Live, closing))
+        {
+            VideoHub.ReleaseLive();
+        }
+        else if (!IsLive && !ReferenceEquals(VideoHub.Live, closing))
+        {
+            VideoHub.ReleaseNext();
+        }
+    }
+
+    /// <summary>Stops showing the video without closing its decoder (the projector is taking it).</summary>
+    public void DetachVideo()
+    {
+        if (slot is not null)
+        {
+            slot.Playback.Ready -= OnVideoReady;
+            slot.Playback.Failed -= OnVideoFailed;
+            slot.Surface.BitmapChanged -= OnVideoBitmapChanged;
+        }
+
+        slot = null;
         loadedVideoPath = null;
-        isPlaying = false;
+        video.Source = null;
+    }
+
+    private void AttachVideo(string path)
+    {
+        DetachVideo();
+        var opened = IsLive ? VideoHub.TakeForLive(path) : VideoHub.Find(path) ?? VideoHub.Prepare(path);
+        slot = opened;
+        loadedVideoPath = path;
+        opened.Playback.Ready += OnVideoReady;
+        opened.Playback.Failed += OnVideoFailed;
+        opened.Surface.BitmapChanged += OnVideoBitmapChanged;
+        OnVideoBitmapChanged();
+        if (opened.Playback.HasFailed)
+        {
+            Dispatcher.BeginInvoke(() => OnVideoFailed(opened.Playback.FailureDetail ?? string.Empty));
+        }
+        else if (opened.Playback.IsReady)
+        {
+            Dispatcher.BeginInvoke(OnVideoReady);
+        }
+    }
+
+    private void OnVideoBitmapChanged()
+    {
+        if (slot is null)
+        {
+            return;
+        }
+
+        video.Source = IsLive ? slot.Surface.Bitmap : slot.Surface.Still();
+    }
+
+    private void OnVideoReady()
+    {
+        if (slot is null)
+        {
+            return;
+        }
+
+        if (!IsLive)
+        {
+            video.Source = slot.Surface.Still();
+        }
+
+        VideoOpened?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void OnVideoFailed(string detail)
+    {
+        var failedSlot = slot;
+        DetachVideo();
+        if (failedSlot is not null && IsLive && ReferenceEquals(VideoHub.Live, failedSlot))
+        {
+            VideoHub.ReleaseLive();
+        }
+
+        VideoFailed?.Invoke(this, detail);
     }
 
     private void LoadMedia()
@@ -402,15 +472,7 @@ public sealed class FreePageStage : Grid
         }
         else if (page.Kind == FreePageKind.Video && loadedVideoPath != path)
         {
-            loadedVideoPath = path;
-            video.Source = new Uri(path, UriKind.Absolute);
-            video.IsMuted = !IsLive;
-            video.Volume = Math.Clamp(page.VideoVolume, 0, 1);
-
-            // Show the first picture without playing.
-            video.Play();
-            video.Pause();
-            isPlaying = false;
+            AttachVideo(path);
         }
     }
 

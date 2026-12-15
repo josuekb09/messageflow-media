@@ -34,7 +34,16 @@ public partial class MainWindow
         viewModel.FreePageVideoRequested += HandleFreePageVideoRequest;
         viewModel.ThemeEditorRequested += OpenThemeEditor;
         viewModel.PropertyChanged += FreePage_ViewModelPropertyChanged;
-        freePageVideoTimer.Tick += (_, _) => ReportFreePageVideoState();
+        freePageVideoTimer.Tick += (_, _) =>
+        {
+            ReportFreePageVideoState();
+
+            // 1.0.13: the operator sees a still picture of the video, renewed about once a second.
+            if (++stillTicks % 4 == 0)
+            {
+                FreePreviewStage.RefreshStill();
+            }
+        };
         viewModel.EnsureChurchLogoLoaded();
         ProjectionThemeService.Instance.Changed += () =>
         {
@@ -44,6 +53,7 @@ public partial class MainWindow
     }
 
     private string? previewThemeId;
+    private int stillTicks;
 
     private void SetFreePageTabActive(bool active)
     {
@@ -95,16 +105,8 @@ public partial class MainWindow
 
         var showDraft = viewModel.CanPreviewFreePage || draft.Kind == FreePageKind.Text ? draft : null;
 
-        // While this video plays on the projector, the preview does not decode a second copy.
-        if (draft.Kind == FreePageKind.Video && viewModel.VideoControlsDriveProjector)
-        {
-            FreePreviewStage.CloseVideo();
-        }
-        else if (draft.Kind == FreePageKind.Video && !FreePreviewStage.VideoState.IsOpen)
-        {
-            FreePreviewStage.Show(null);
-        }
-
+        // 1.0.13: the preview never decodes a copy of its own: it preloads the video for the
+        // projector (one decoder) and shows still pictures of it.
         FreePreviewStage.Show(showDraft);
         WatchPreviewVideo(showDraft);
         FreePreviewPageText.Text = FreePreviewStage.PageCount > 1
@@ -119,7 +121,7 @@ public partial class MainWindow
     private void WatchPreviewVideo(FreePage? shown)
     {
         var waiting = shown is { Kind: FreePageKind.Video } && !viewModel.VideoControlsDriveProjector
-            && FreePreviewStage.VideoState.IsOpen && FreePreviewStage.VideoState.Duration <= TimeSpan.Zero;
+            && FreePreviewStage.VideoState.IsOpen && !FreePreviewStage.IsVideoReady;
         if (!waiting)
         {
             previewVideoWatchdog.Stop();
@@ -136,7 +138,7 @@ public partial class MainWindow
     {
         previewVideoWatchdog.Stop();
         if (viewModel.IsFreePageVideo && !viewModel.VideoControlsDriveProjector
-            && FreePreviewStage.VideoState.IsOpen && FreePreviewStage.VideoState.Duration <= TimeSpan.Zero)
+            && FreePreviewStage.VideoState.IsOpen && !FreePreviewStage.IsVideoReady)
         {
             viewModel.ReportFreePageVideoFailed("the video did not open within 10 s");
         }
@@ -191,7 +193,7 @@ public partial class MainWindow
                 stage.SetLoop(value > 0.5);
                 break;
             case "close":
-                FreePreviewStage.CloseVideo();
+                // 1.0.13: nothing to close: the projector takes the preview's preloaded decoder.
                 break;
         }
 

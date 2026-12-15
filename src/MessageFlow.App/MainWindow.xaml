@@ -2509,6 +2509,7 @@
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto" />
                                     <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
                                 </Grid.RowDefinitions>
                                 <Button AutomationProperties.AutomationId="FreePagePlayPauseButton" Style="{StaticResource GhostButtonStyle}" Command="{Binding FreePagePlayPauseCommand}" Content="{Binding FreePagePlayPauseText}" MinWidth="90" />
                                 <Slider x:Name="FreePageVideoSlider"
@@ -2524,6 +2525,40 @@
                                     <CheckBox AutomationProperties.AutomationId="FreePageVideoLoopBox" Content="{loc:Tr Video_Loop}" IsChecked="{Binding FreePageVideoLoop}" VerticalAlignment="Center" Margin="0,0,18,0" />
                                     <TextBlock Text="{loc:Tr Video_Volume}" VerticalAlignment="Center" Margin="0,0,8,0" />
                                     <Slider AutomationProperties.AutomationId="FreePageVideoVolumeSlider" Width="140" Minimum="0" Maximum="1" Value="{Binding FreePageVideoVolume, Mode=TwoWay}" VerticalAlignment="Center" />
+                                    <!-- 1.0.13: the first picture is buffered before projecting (no black start). -->
+                                    <Ellipse Width="10" Height="10" Margin="18,0,6,0" VerticalAlignment="Center">
+                                        <Ellipse.Style>
+                                            <Style TargetType="Ellipse">
+                                                <Setter Property="Fill" Value="{DynamicResource WarningBrush}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsFreePageVideoReady}" Value="True">
+                                                        <Setter Property="Fill" Value="#22C55E" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding FreePageVideoReadinessText}" Value="">
+                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Ellipse.Style>
+                                    </Ellipse>
+                                    <TextBlock AutomationProperties.AutomationId="FreePageVideoReadiness" Text="{Binding FreePageVideoReadinessText}" VerticalAlignment="Center" FontWeight="SemiBold" />
+                                </StackPanel>
+                                <!-- 1.0.13: a difficult file (iPhone HEVC, 4K, 60 fps, high bitrate) can be converted. -->
+                                <StackPanel Grid.Row="2" Grid.ColumnSpan="3" Margin="0,8,0,0">
+                                    <DockPanel Visibility="{Binding HasVideoAdvice, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                        <Button DockPanel.Dock="Right"
+                                                AutomationProperties.AutomationId="OptimizeVideoButton"
+                                                Content="{loc:Tr Video_Optimize}"
+                                                ToolTip="{loc:Tr Video_OptimizeTooltip}"
+                                                Command="{Binding OptimizeVideoCommand}"
+                                                Margin="10,0,0,0" />
+                                        <TextBlock Text="{Binding VideoAdviceText}" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{DynamicResource WarningBrush}" />
+                                    </DockPanel>
+                                    <DockPanel Visibility="{Binding IsOptimizingVideo, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                        <Button DockPanel.Dock="Right" Content="{loc:Tr Common_Cancel}" Command="{Binding CancelOptimizeVideoCommand}" Margin="10,0,0,0" />
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding VideoOptimizeProgressText}" VerticalAlignment="Center" Margin="10,0,0,0" />
+                                        <ProgressBar AutomationProperties.AutomationId="OptimizeVideoProgress" Minimum="0" Maximum="1" Value="{Binding VideoOptimizeProgress}" Height="10" VerticalAlignment="Center" />
+                                    </DockPanel>
                                 </StackPanel>
                             </Grid>
                         </Border>
