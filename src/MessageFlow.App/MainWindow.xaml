@@ -2557,7 +2557,7 @@
                                     <DockPanel Visibility="{Binding IsOptimizingVideo, Converter={StaticResource BooleanToVisibilityConverter}}">
                                         <Button DockPanel.Dock="Right" Content="{loc:Tr Common_Cancel}" Command="{Binding CancelOptimizeVideoCommand}" Margin="10,0,0,0" />
                                         <TextBlock DockPanel.Dock="Right" Text="{Binding VideoOptimizeProgressText}" VerticalAlignment="Center" Margin="10,0,0,0" />
-                                        <ProgressBar AutomationProperties.AutomationId="OptimizeVideoProgress" Minimum="0" Maximum="1" Value="{Binding VideoOptimizeProgress}" Height="10" VerticalAlignment="Center" />
+                                        <ProgressBar AutomationProperties.AutomationId="OptimizeVideoProgress" Minimum="0" Maximum="1" Value="{Binding VideoOptimizeProgress, Mode=OneWay}" Height="10" VerticalAlignment="Center" />
                                     </DockPanel>
                                 </StackPanel>
                             </Grid>

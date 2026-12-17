@@ -167,6 +167,13 @@ public partial class MainWindow : Window
                 WindowState = WindowState.Maximized;
             }
         }
+
+        // 1.0.13: on a screen scaled to 150 % the window is taller than the room above the
+        // taskbar, which hid the Settings button (bottom right): open full screen instead.
+        if (Height > SystemParameters.WorkArea.Height || Width > SystemParameters.WorkArea.Width)
+        {
+            WindowState = WindowState.Maximized;
+        }
     }
 
     protected override void OnClosing(CancelEventArgs e)
