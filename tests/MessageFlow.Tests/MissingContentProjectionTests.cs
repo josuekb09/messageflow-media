@@ -168,4 +168,48 @@ public sealed class MissingContentProjectionTests : IDisposable
             Assert.True(viewModel.IsProjectionFontAuto);
         });
     }
+
+    [Fact]
+    public void Back_is_not_grey_in_an_open_sermon_after_a_visit_to_the_bible()
+    {
+        Sta.Run(() =>
+        {
+            var viewModel = CreateViewModel();
+            void Set(string property, bool value) => typeof(MainViewModel).GetProperty(property)!.SetValue(viewModel, value);
+            var shownEnabled = false;
+            viewModel.BackToSermonSearchResultsCommand.CanExecuteChanged += (_, _) =>
+                shownEnabled = viewModel.BackToSermonSearchResultsCommand.CanExecute(null);
+
+            Set(nameof(MainViewModel.IsSermonReadingMode), true);
+            Assert.True(shownEnabled);
+            foreach (var other in new[] { nameof(MainViewModel.IsBibleMode), nameof(MainViewModel.IsSongsMode) })
+            {
+                Set(other, true);
+                Assert.False(shownEnabled);
+                Set(other, false);
+                Assert.True(viewModel.IsSermonReadingMode);
+                Assert.True(shownEnabled);
+            }
+        });
+    }
+
+    [Fact]
+    public void One_minus_makes_a_long_text_visibly_smaller_even_at_the_largest_size()
+    {
+        Sta.Run(() =>
+        {
+            var viewModel = CreateViewModel();
+            SetLive(viewModel, LiveVerse());
+            // Shown at 80 % of the chosen size to fit the screen.
+            viewModel.ReportProjectionFitState(isPaginated: false, atLargestFit: true, atSmallestReadable: false, shownFraction: 0.8);
+            viewModel.DecreaseProjectionTextSizeCommand.Execute(null);
+            Assert.InRange(viewModel.ProjectionFontScaleMultiplier, 0.74, 0.79);
+
+            // Nothing smaller is possible: the size asked for does not move.
+            viewModel.ResetProjectionTextSizeCommand.Execute(null);
+            viewModel.ReportProjectionFitState(isPaginated: false, atLargestFit: true, atSmallestReadable: false, shownFraction: 0.6);
+            viewModel.DecreaseProjectionTextSizeCommand.Execute(null);
+            Assert.Equal(1.0, viewModel.ProjectionFontScaleMultiplier);
+        });
+    }
 }

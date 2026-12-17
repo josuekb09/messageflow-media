@@ -581,7 +581,8 @@ public partial class ProjectWindow : Window
         viewModel.ReportProjectionPageState(currentPageIndex, projectionPages.Count);
         if (!isTestProjection)
         {
-            viewModel.ReportProjectionFitState(layout.IsPaginated, layout.IsAtLargestFit, layout.IsAtSmallestReadable);
+            viewModel.ReportProjectionFitState(layout.IsPaginated, layout.IsAtLargestFit, layout.IsAtSmallestReadable,
+                layout.BaseFontSize > 0 ? layout.FontSize / layout.BaseFontSize : 1);
         }
     }
 

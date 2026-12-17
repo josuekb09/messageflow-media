@@ -78,4 +78,16 @@ public sealed class FinalAuditTests
         Assert.Contains("Key.Right or Key.Down or Key.Space or Key.PageDown)", projector, StringComparison.Ordinal);
         Assert.Contains("Key.Left or Key.Up or Key.Back or Key.PageUp)", projector, StringComparison.Ordinal);
     }
+
+    [Theory]
+    [InlineData("private void ShowProjectionWindow()")]
+    [InlineData("private void ShowWindowedProjectionPreview()")]
+    public void The_test_screen_closes_after_the_live_window_exists_or_the_first_projection_is_black(string method)
+    {
+        var main = Read(@"src\MessageFlow.App\MainWindow.xaml.cs");
+        var start = main.IndexOf(method, StringComparison.Ordinal);
+        var created = main.IndexOf("projectWindow = new ProjectWindow(viewModel);", start, StringComparison.Ordinal);
+        var closed = main.IndexOf("CloseTestProjectionWindow();", start, StringComparison.Ordinal);
+        Assert.True(start > 0 && created > start && closed > created);
+    }
 }

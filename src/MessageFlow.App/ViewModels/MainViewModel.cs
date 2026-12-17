@@ -93,6 +93,9 @@ public sealed partial class MainViewModel : ObservableObject
     private int projectionFontScaleStep;
     private bool projectionAtLargestFit;
     private bool projectionAtSmallestReadable;
+
+    /// <summary>Size on the screen divided by the size asked for: below 1 when a long text was reduced to fit.</summary>
+    private double projectionShownFraction = 1;
     private double projectionFontSizeAdjustment;
     private bool projectionFontSizeUsesSafeFit = true;
     private int projectionPageIndex;
@@ -5379,8 +5382,10 @@ public sealed partial class MainViewModel : ObservableObject
     /// Called by the projection window after each layout so A+ and A- are only enabled while
     /// they can still change what the congregation sees.
     /// </summary>
-    public void ReportProjectionFitState(bool isPaginated, bool atLargestFit, bool atSmallestReadable)
+    public void ReportProjectionFitState(bool isPaginated, bool atLargestFit, bool atSmallestReadable, double shownFraction = 1)
     {
+        projectionShownFraction = shownFraction is > 0 and < 1 ? shownFraction : 1;
+
         // On a single screen the size is already capped at the largest fit, so a positive step
         // does nothing; keeping it would make the next A- presses look dead.
         if (!isPaginated && atLargestFit && projectionFontScaleStep > 0)
@@ -6862,7 +6867,23 @@ public sealed partial class MainViewModel : ObservableObject
 
         if (projectionFontScaleStep > MinProjectionFontScaleStep)
         {
-            projectionFontScaleStep--;
+            // A long text is already shown smaller than the chosen size so that it fits. Go at once
+            // to the first step below what is on the screen, or A- seems to do nothing.
+            var shown = ProjectionFontScaleMultiplier * projectionShownFraction;
+            var before = projectionFontScaleStep;
+            do
+            {
+                projectionFontScaleStep--;
+            }
+            while (projectionFontScaleStep > MinProjectionFontScaleStep && ProjectionFontScaleMultiplier > shown - 0.01);
+
+            if (ProjectionFontScaleMultiplier > shown - 0.01)
+            {
+                projectionFontScaleStep = before;
+                StatusText = Loc.T("Msg_ProjectionTextAlreadyAtSmallest");
+                return;
+            }
+
             ApplyFontScaleChange();
             StatusText = Loc.F("Msg_ProjectionTextDecreased", projectionFontScaleStep * 5);
         }
@@ -7854,6 +7875,9 @@ public sealed partial class MainViewModel : ObservableObject
 
     private void RaiseCommandStates()
     {
+        // Back stayed grey in an open sermon after a visit to the Bible or the songs.
+        OpenSermonCommand.RaiseCanExecuteChanged();
+        BackToSermonSearchResultsCommand.RaiseCanExecuteChanged();
         PreviousParagraphCommand.RaiseCanExecuteChanged();
         NextParagraphCommand.RaiseCanExecuteChanged();
         CopyCommand.RaiseCanExecuteChanged();

@@ -71,6 +71,7 @@ internal sealed partial class Runner
             Log($"GROUP STOPPED {name}: {ex.Message}");
             Row($"({name})", "the whole group runs", "BROKEN", "stopped: " + ex.Message);
             Screenshot($"group-{auditLanguage}-{name}");
+            LogState();
         }
 
         CloseExtraWindows();
@@ -100,6 +101,22 @@ internal sealed partial class Runner
             failures.Add($"{auditLanguage} {auditWindow} / {control}: {ex.Message}");
             Row(control, expected, "BROKEN", ex.Message);
             Screenshot($"broken-{auditLanguage}-{failures.Count}");
+            LogState();
+        }
+    }
+
+    /// <summary>Where the keyboard is and what is projected, to tell a fault of the app from one of this tool.</summary>
+    private void LogState()
+    {
+        try
+        {
+            var focus = window?.Automation.FocusedElement();
+            Log($"  state: front '{ForegroundTitle()}', focus {focus?.ClassName} '{Shorten(focus?.Name ?? "")}' id '{focus?.Properties.AutomationId.ValueOrDefault}', " +
+                $"projection window {ProjectionWindow() is not null}, text '{Shorten(ProjectionText())}'");
+        }
+        catch (Exception ex)
+        {
+            Log($"  state: unreadable ({ex.Message})");
         }
     }
 
@@ -561,6 +578,26 @@ internal sealed partial class Runner
 
     private void AuditFavoritesAndHistory()
     {
+        // Run alone, this group makes its own favourites.
+        SelectTab("4");
+        if (ItemCount("FavoritesList") == 0)
+        {
+            OpenByCodeForAudit(Acceptance[auditLanguage].LongCode);
+            SelectParagraph(2);
+            AddToFavorites("FavoritesList");
+        }
+
+        SelectTab("4");
+        if (ItemCount("BibleFavoritesList") == 0)
+        {
+            SelectTab("2");
+            ClearBox("BibleSearchBox");
+            TypeBible(Acceptance[auditLanguage].BiblePhrases[^1]);
+            Keyboard.Type(VirtualKeyShort.RETURN);
+            Thread.Sleep(900);
+            AddToFavorites("BibleFavoritesList");
+        }
+
         // As in a service: the favourites are used while another sermon is open.
         OpenByCodeForAudit(Acceptance[auditLanguage].ShortCode);
         ProjectSomething();
@@ -852,7 +889,7 @@ internal sealed partial class Runner
         Audit("Motif: watermark", "large motif behind the text", () => ToPreviewPair(dialog, "Theme_MotifWatermark", "Theme_MotifCorners", Preview));
         Audit("Motif: corners", "motif in the corners", () => ToPreviewPair(dialog, "Theme_MotifCorners", "Theme_MotifWatermark", Preview));
         Audit("Font list", "changes the letters of the preview", () => Preview(() => PickCombo(Combo(2).AsComboBox(), (_, index) => index == 2)));
-        Audit("Text colour list", "changes the colour of the letters", () => Preview(() => PickCombo(Combo(3).AsComboBox(), (_, index) => index == 2)));
+        Audit("Text colour list", "changes the colour of the letters", () => Preview(() => PickCombo(Combo(3).AsComboBox(), (_, index) => index == 3)));
         Audit("Margin slider", "changes the margins", () => Preview(() =>
         {
             var slider = dialog.FindAllDescendants(cf => cf.ByControlType(ControlType.Slider))[^1].Patterns.RangeValue.Pattern;
@@ -1044,7 +1081,7 @@ internal sealed partial class Runner
         {
             OpenSettings();
             PinBox();
-            Need(DialogOrNull("Admin_Title") is null, "the administration opened without a PIN");
+            Need(!AppWindows().Any(w => CtlOrNull(w, "Admin_BackupDatabaseTooltip") is not null), "the administration opened without a PIN");
             return "PIN asked";
         });
         Audit("Cancel (PIN)", "back to Settings, administration closed", () =>
@@ -1555,7 +1592,7 @@ internal sealed partial class Runner
             Type(VirtualKeyShort.CONTROL, VirtualKeyShort.SHIFT, VirtualKeyShort.KEY_A);
             AutomationElement? PinBox() => AppWindows().Select(w => w.FindFirstDescendant(cf => cf.ByAutomationId("AdminPinBox"))).FirstOrDefault(found => found is not null);
             Wait(() => PinBox() is not null, "no PIN asked");
-            Need(DialogOrNull("Admin_Title") is null, "the administration opened without a PIN");
+            Need(!AppWindows().Any(w => CtlOrNull(w, "Admin_BackupDatabaseTooltip") is not null), "the administration opened without a PIN");
             PinBox()!.Focus();
             Keyboard.Type(VirtualKeyShort.ESCAPE);
             Wait(() => PinBox() is null, "Esc does not close it");
@@ -1567,6 +1604,7 @@ internal sealed partial class Runner
     private void AuditProjectorKeys(AcceptanceCase data)
     {
         auditWindow = "Shortcuts, projector window";
+        OpenByCodeForAudit(data.LongCode); // the arrows move inside an open sermon, not in a list of results
         ProjectSomething();
         var projector = ProjectionWindow() ?? throw new StepFailure("no projection window");
         var handle = projector.Properties.NativeWindowHandle.ValueOrDefault;
@@ -1648,7 +1686,7 @@ internal sealed partial class Runner
 
     private void LeaveSermon()
     {
-        if (CtlOrNull(window!, "Sermon_Back") is { IsOffscreen: false } back)
+        if (CtlOrNull(window!, "Sermon_Back") is { IsOffscreen: false, IsEnabled: true } back)
         {
             Press(back);
             Thread.Sleep(300);
@@ -2380,19 +2418,11 @@ internal static class AuditNative
     [DllImport("user32.dll")]
     public static extern IntPtr GetDlgItem(IntPtr handle, int id);
 
-    [DllImport("user32.dll")]
-    private static extern bool SetForegroundWindow(IntPtr handle);
-
     public static void Activate(IntPtr handle)
     {
         for (var attempt = 0; attempt < 6 && NativeMethods.GetForegroundWindow() != handle; attempt++)
         {
-            if (attempt > 0)
-            {
-                Keyboard.TapAlt();
-            }
-
-            SetForegroundWindow(handle);
+            InputGuard.BringToFront(handle);
             Thread.Sleep(80);
         }
     }

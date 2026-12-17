@@ -26,7 +26,7 @@ internal static class InputGuard
     {
         if (!WaitUntilOurs(() => Owner(NativeMethods.GetForegroundWindow())))
         {
-            throw new StepFailure("nothing typed: another program has the keyboard");
+            StopRun();
         }
     }
 
@@ -37,6 +37,46 @@ internal static class InputGuard
             throw new StepFailure("not clicked: another window covers the button");
         }
     }
+
+    /// <summary>Another program kept the front: end the whole run, with nothing typed, and say which one.</summary>
+    private static void StopRun()
+    {
+        var front = "unknown";
+        try
+        {
+            front = System.Diagnostics.Process.GetProcessById(Owner(NativeMethods.GetForegroundWindow())).ProcessName;
+        }
+        catch (ArgumentException)
+        {
+            // It has just closed.
+        }
+
+        Console.WriteLine($"{DateTime.Now:yyyy-MM-dd HH:mm:ss} PAUSED: '{front}' is in front, not MessageFlow. Nothing typed; run stopped.");
+        Console.Out.Flush();
+        Environment.Exit(7);
+    }
+
+    /// <summary>Brings a MessageFlow window to the front without any keystroke.</summary>
+    public static void BringToFront(IntPtr handle)
+    {
+        var front = GetWindowThreadProcessId(NativeMethods.GetForegroundWindow(), out _);
+        var here = GetCurrentThreadId();
+        var attached = front != 0 && front != here && AttachThreadInput(here, front, true);
+        SetForegroundWindow(handle);
+        if (attached)
+        {
+            AttachThreadInput(here, front, false);
+        }
+    }
+
+    [DllImport("user32.dll")]
+    private static extern bool SetForegroundWindow(IntPtr handle);
+
+    [DllImport("user32.dll")]
+    private static extern bool AttachThreadInput(uint from, uint to, bool attach);
+
+    [DllImport("kernel32.dll")]
+    private static extern uint GetCurrentThreadId();
 
     private static bool WaitUntilOurs(Func<int> owner)
     {
@@ -88,13 +128,6 @@ internal static class Keyboard
     {
         InputGuard.NeedKeyboard();
         RealKeyboard.TypeSimultaneously(keys);
-    }
-
-    /// <summary>A lone Alt, so that Windows lets MessageFlow come back to the front. Types nothing.</summary>
-    public static void TapAlt()
-    {
-        RealKeyboard.Press(VirtualKeyShort.ALT);
-        RealKeyboard.Release(VirtualKeyShort.ALT);
     }
 }
 

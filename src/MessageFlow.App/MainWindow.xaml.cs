@@ -250,8 +250,6 @@ public partial class MainWindow : Window
             var displayTarget = viewModel.ResolveLiveProjectionDisplayTarget();
             var useFullscreen = ProjectionDisplayService.ShouldUseFullscreenProjection(displayTarget);
             var targetSignature = CreateDisplayTargetSignature(displayTarget);
-            CloseTestProjectionWindow();
-
             var isNewWindow = projectWindow is null;
             if (projectWindow is null)
             {
@@ -269,6 +267,10 @@ public partial class MainWindow : Window
                     UpdateProjectionClosedStatus();
                 };
             }
+
+            // Only now that the live window exists: closing the last projection window clears the
+            // projected text, so the first projection after "Test the projector" was a black screen.
+            CloseTestProjectionWindow();
 
             var targetChanged = !string.Equals(
                 liveProjectionTargetKey,
@@ -387,8 +389,6 @@ public partial class MainWindow : Window
         try
         {
             var displayTarget = viewModel.ResolveProjectionDisplayTarget();
-            CloseTestProjectionWindow();
-
             if (projectWindow is null)
             {
                 projectWindow = new ProjectWindow(viewModel);
@@ -401,6 +401,8 @@ public partial class MainWindow : Window
                 ProjectionDisplayService.PrepareWindowedPreviewWindow(projectWindow, displayTarget);
                 projectWindow.Show();
             }
+
+            CloseTestProjectionWindow();
 
             ProjectionDisplayService.ShowWindowedPreviewOnTarget(projectWindow, displayTarget);
             liveProjectionIsFullscreen = false;
@@ -678,6 +680,8 @@ public partial class MainWindow : Window
         RightPanelReadingMeta.Visibility = detail;
         RightPanelHeading.Visibility = detail;
         LiveBackgroundNote.Visibility = detail;
+        // In Kiswahili this word pushed the chips onto a second line and the "already projected" list off the panel.
+        LiveBackgroundLabel.Visibility = detail;
         ProjectedTodayList.MaxHeight = sizes.List;
         ProjectedTodayPanel.Visibility = sizes.List > 0 ? Visibility.Visible : Visibility.Collapsed;
         RightPanelActionsScroll.MaxHeight = sizes.Actions;

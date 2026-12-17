@@ -773,13 +773,7 @@ internal sealed partial class Runner : IDisposable
         // would go to it. Bring the operator window back and check it really has the keyboard.
         for (var attempt = 0; attempt < 30; attempt++)
         {
-            if (attempt > 0)
-            {
-                // A lone Alt press lets SetForegroundWindow succeed when Windows refuses it.
-                Keyboard.TapAlt();
-            }
-
-            window.SetForeground();
+            InputGuard.BringToFront(window.Properties.NativeWindowHandle.ValueOrDefault);
             Thread.Sleep(60 + Math.Min(attempt, 10) * 40);
             // Compare the window, not the process: the projection window belongs to the app too,
             // and on one screen it takes the keyboard after each projection (Ctrl+1 is lost there,
@@ -790,6 +784,7 @@ internal sealed partial class Runner : IDisposable
             }
         }
 
+        InputGuard.NeedKeyboard();
         throw new StepFailure($"focus: another program kept the foreground ({ForegroundTitle()})");
     }
 
