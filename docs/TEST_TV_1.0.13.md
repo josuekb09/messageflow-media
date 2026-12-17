@@ -2,7 +2,7 @@
 
 Pour Josué, sur le PC de l'église avec la télé (ou le projecteur) en HDMI. Cochez, et notez à côté ce qui ne va pas.
 
-**Installateur :** `E:\MessageFlow Releases\1.0.13-beta\MessageFlowMediaSetup.exe` (version du 17 décembre, 13 h 12 ; si une version plus ancienne est déjà installée, relancer simplement celui-ci)
+**Installateur :** `E:\MessageFlow Releases\1.0.13-beta\MessageFlowMediaSetup.exe` (version du 17 décembre, 21 h 03 ; si une version plus ancienne est déjà installée, relancer simplement celui-ci)
 Il installe **« MessageFlow TEST »** à côté de votre MessageFlow actuel, dans un autre dossier : la version de l'église n'est pas touchée. Pour l'enlever : Paramètres Windows > Applications > « MessageFlow TEST ».
 
 ## 0. Préparation (avant les 20 minutes)
@@ -16,6 +16,7 @@ Il installe **« MessageFlow TEST »** à côté de votre MessageFlow actuel, da
 ## 1. Réglages (2 min)
 
 - [ ] « Réglages » (en bas à droite) : langue **Français**, écran du projecteur = la télé, « Tester l'écran de projection » : la mire est sur la télé.
+- [ ] **À vérifier absolument :** juste après « Tester l'écran de projection », fermer Réglages et projeter un paragraphe. Le texte s'affiche sur la télé, **pas un écran noir**.
 - [ ] Choisir le logo. « Fonds et thèmes… » : choisir un fond, fermer, rouvrir Réglages : le choix est gardé.
 - [ ] Ctrl+Maj+A demande un code. Le choisir (4 à 8 chiffres) et le noter. Un mauvais code est refusé.
 
@@ -54,7 +55,8 @@ Il installe **« MessageFlow TEST »** à côté de votre MessageFlow actuel, da
 - [ ] Réglages > Kiswahili.
 - [ ] Prédications : `jicho la tai`, ouvrir, projeter.
 - [ ] Bible : `Yohana 3:16`. Chants : en ouvrir un et le projeter.
-- [ ] Revenir en français.
+- [ ] **À vérifier absolument :** ajouter un paragraphe aux favoris (« Ongeza kipendwa »), ouvrir une **autre** prédication, puis Favoris (Ctrl+4) > « Onyesha » sur ce paragraphe. Il s'affiche sur la télé.
+- [ ] Revenir en français et refaire ce même contrôle : Favoris > « Projeter ».
 
 ## 5. Déjà projeté (2 min)
 

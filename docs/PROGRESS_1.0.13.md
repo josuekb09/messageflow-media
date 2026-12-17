@@ -101,4 +101,32 @@ PHASE 8 TERMINÉE 🏆
 - Tests : 392 réussis.
 - Installateur de test : 696 774 721 octets, SHA-256 `7750e38d46c64bd00ae0143489807e30b29dda37654a8bc57c4ca7dce3bb1424`. Installé et ouvert : « emblem of suffering » donne le 167 en premier ; 180 en 3 couplets. Contenu identique à la base de référence, sauf favoris et historique, retirés exprès.
 
+### Audit final (17 décembre 2026, au soir)
+
+**Contrôlé**
+- 201 boutons, menus et raccourcis, actionnés dans la vraie fenêtre. OK : 200 en anglais, 158 en français, 199 en kiswahili (plus la liste des traductions de la Bible, masquée exprès). Détail : `docs/BUTTON_AUDIT_1.0.13.md`.
+- Tests automatiques : 411 réussis sur 411.
+- Installateur : installé une fois, l'application s'ouvre sans erreur, base intègre, puis désinstallée.
+- Aucun texte de prédication, de Bible ou de chant modifié : la base est la même (SHA-256 `75afe0b2…`).
+
+**Corrigé**
+- **Écran noir** à la première projection après « Tester le projecteur ».
+- Prédication longue lente à ouvrir : entre 0,07 et 0,35 s en kiswahili (avant : 2,8 à 4,7 s pour SWA62-0318). En anglais, une ouverture à 1,1 s ce soir ; en français, 0,15 s pour FRN63-0728.
+- Puce « Livre » de la Bible qui disparaissait.
+- « Retour » gris après la Bible ou les Chants ; A- sans effet visible sur un long texte ; boutons coupés à 150 % ; « Déjà projeté » absent en kiswahili sur un petit écran ; « Projeter » sans effet dans Favoris et Historique quand une autre prédication est ouverte ; restauration sans message ; dossier de sauvegarde gris.
+- Retirés : « Nettoyage avancé » dans l'administration et F11 sur le projecteur.
+
+**PAS vérifié**
+- Le scénario complet **sur deux écrans** avec cette version : aucune des trois langues. C'est le test de Josué sur la télé.
+- **Favoris > Projeter (paragraphe)** en français et en kiswahili : l'outil ne trouve pas le bouton, pourtant visible. Cause non prouvée.
+- En français : l'historique et presque toute l'administration (erreur de l'outil). Les mêmes boutons sont OK en anglais et en kiswahili.
+- « Retour » après la Bible : contrôlé par un test automatique, pas dans la vraie fenêtre.
+- L'audit a tourné sur une copie de test, pas sur la version installée, et surtout avec un seul écran.
+- Encore en anglais dans les menus FR et SW : les lignes du rapport « Vérifier les données » et quelques valeurs par défaut de l'import d'une Bible.
+- Une vidéo HEVC d'origine d'iPhone, et les tonalités des chants 66 et 90.
+
+**Incidents pendant l'audit :** l'après-midi, au moins un clic de l'outil est tombé dans la zone de réponse de WhatsApp ; vers 19 h 10, « 64-0401 » a été tapé dans Netflix. Aucun signe de message envoyé. L'outil ne tape plus rien hors de MessageFlow.
+
+**Installateur de test :** `E:\MessageFlow Releases\1.0.13-beta\MessageFlowMediaSetup.exe`, 696 785 394 octets, SHA-256 `a184c24f47264f7c5eb2823811170484aae4d1b977e232acc723b06a4571bca6`. Il remplace celui de 13 h 12.
+
 PRÊT POUR TON TEST SUR LA TÉLÉ

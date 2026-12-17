@@ -1,3 +1,5 @@
+> **Audit finished on 17 December 2026, evening.** This page is history; the result is in `PROGRESS_1.0.13.md` and `BUTTON_AUDIT_1.0.13.md`.
+
 # Final audit 1.0.13: where it stopped (17 December 2026, 16:07)
 
 Stopped on request, the E: drive was about to be unplugged. Nothing is running.
