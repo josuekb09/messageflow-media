@@ -2,7 +2,7 @@
 
 Pour Josué, sur le PC de l'église avec la télé (ou le projecteur) en HDMI. Cochez, et notez à côté ce qui ne va pas.
 
-**Installateur :** `E:\MessageFlow Releases\1.0.13-beta\MessageFlowMediaSetup.exe`
+**Installateur :** `E:\MessageFlow Releases\1.0.13-beta\MessageFlowMediaSetup.exe` (version du 17 décembre, 13 h 12 ; si une version plus ancienne est déjà installée, relancer simplement celui-ci)
 Il installe **« MessageFlow TEST »** à côté de votre MessageFlow actuel, dans un autre dossier : la version de l'église n'est pas touchée. Pour l'enlever : Paramètres Windows > Applications > « MessageFlow TEST ».
 
 ## 0. Préparation (avant les 20 minutes)
@@ -46,7 +46,8 @@ Il installe **« MessageFlow TEST »** à côté de votre MessageFlow actuel, da
 - [ ] Chants : `25` : « 25. I SURRENDER ALL », The Christian Hymnal, « Key: Eb ».
 - [ ] Projeter : le **refrain revient après chaque couplet**, et la tonalité **n'apparaît jamais sur la télé**.
 - [ ] Chercher par titre (`old rugged cross`) et par paroles (`all to Jesus I surrender`).
-- [ ] Ouvrir 2 ou 3 autres chants du recueil et comparer avec le livre. (57, 67, 167, 171 et 180 ont encore l'ancien texte dans cette version de test ; ils sont déjà corrigés pour la prochaine.)
+- [ ] Ouvrir 2 ou 3 autres chants du recueil et comparer avec le livre. 57, 67, 167, 171 et 180 suivent maintenant le livre : 180 a 3 couplets de 8 lignes, sans CHORUS séparé.
+- [ ] Taper `emblem of suffering` : « 167. THE OLD RUGGED CROSS » en premier, et la télé montre « suff'ring » comme dans le livre. De même, `over` trouve « o'er », `every` trouve « ev'ry ».
 
 ## 4. Kiswahili (2 min)
 
@@ -89,4 +90,4 @@ Page libre (Ctrl+6) > « Vidéo » > choisir la vidéo de l'iPhone.
 
 En cas de problème, envoyer aussi le fichier `app-startup.log`, dans le dossier `logs` de MessageFlow TEST.
 
-À part, sans la télé : relire `docs\HYMNAL_REVIEW.md` (6 chants où le livre et le PDF diffèrent, tonalités à confirmer).
+À part, sans la télé : relire `docs\HYMNAL_REVIEW.md` (tonalités de 66 et 90 à lire dans le livre).

@@ -90,7 +90,15 @@ PHASE 8 TERMINÉE 🏆
 - Le livre imprimé est la vraie source. 57, 67, 167, 171 et 180 suivent le livre ; 18 garde « thrones » ; tonalités 66 et 90 vides.
 - Comparaison avant / après : seuls ces 5 chants ont changé. Les 6 chants revus à l'écran : 0 débordement, 0 mot coupé.
 - Nouvelle base : SHA-256 `fd05bd1ca28e770d5e4aea201762a641aef74cb68818db92f08583d5b4b1e86c`, integrity_check et les 2 index FTS ok. L'ancienne : `E:\Cache\mf\backup\messageflow-1.0.13-before-book-corrections.db`.
-- L'installateur de test n'est pas reconstruit : il contient encore l'ancien texte de ces 5 chants.
+- L'installateur de test a été reconstruit ensuite avec ces 5 chants (voir ci-dessous).
 - Tests : 345 réussis.
+
+### Recherche : mots élidés des chants, et nouvel installateur de test (17 décembre 2026)
+
+- `PoeticElision` (dans `SongTextNormalizer`, index et requête) : « suffering » trouve « suff'ring », « over » « o'er », « every » « ev'ry », « heaven » « heav'n »… La forme imprimée marche aussi, même pendant la frappe. Possessifs, contractions, français et kiswahili inchangés.
+- `tools/ReindexSongSearch` : 295 passages réindexés sur 8 869. 24 tables comparées : seule la colonne de recherche a changé. Base : SHA-256 `75afe0b289e13eec673d483e1614cc951bd85f938d0c71f989984669f196a76a`. L'ancienne : `E:\Cache\mf\backup\messageflow-1.0.13-before-reindex.db`.
+- Après tout import de chants fait avec une ancienne version de la normalisation, relancer `ReindexSongSearch` ; un test le vérifie.
+- Tests : 392 réussis.
+- Installateur de test : 696 774 721 octets, SHA-256 `7750e38d46c64bd00ae0143489807e30b29dda37654a8bc57c4ca7dce3bb1424`. Installé et ouvert : « emblem of suffering » donne le 167 en premier ; 180 en 3 couplets. Contenu identique à la base de référence, sauf favoris et historique, retirés exprès.
 
 PRÊT POUR TON TEST SUR LA TÉLÉ

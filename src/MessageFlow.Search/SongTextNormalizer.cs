@@ -14,7 +14,7 @@ public static class SongTextNormalizer
         var builder = new StringBuilder(value.Length);
         var pendingSpace = false;
 
-        foreach (var character in value.Normalize(NormalizationForm.FormKD))
+        foreach (var character in PoeticElision.Expand(value).Normalize(NormalizationForm.FormKD))
         {
             if (char.IsWhiteSpace(character) || char.IsPunctuation(character) || char.IsSymbol(character))
             {
