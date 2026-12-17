@@ -17,7 +17,9 @@ param(
     [string]$WorkRoot,
     # 1.0.13: ffmpeg.exe for "Optimise the video" (shipped in {app}\ffmpeg with its licence).
     # Default: the ffmpeg.exe found on the PATH.
-    [string]$FfmpegExe
+    [string]$FfmpegExe,
+    # TEST installer: installs beside the normal MessageFlow instead of replacing it.
+    [switch]$Beta
 )
 
 $ErrorActionPreference = "Stop"
@@ -147,7 +149,9 @@ if (-not $iscc) {
 }
 
 Write-Host "Compiling installer with $iscc..."
-& $iscc "/DDatabaseFile=$snapshotDb" "/DPublishDir=$publishDir" "/DOutputDir=$outputDir" $issFile
+$isccArguments = @("/DDatabaseFile=$snapshotDb", "/DPublishDir=$publishDir", "/DOutputDir=$outputDir")
+if ($Beta) { $isccArguments += "/DBeta" }
+& $iscc @isccArguments $issFile
 if ($LASTEXITCODE -ne 0) {
     throw "ISCC failed."
 }

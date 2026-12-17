@@ -7,8 +7,18 @@
 ; or:
 ;   ISCC.exe messageflow.iss
 
-#define MyAppName "MessageFlow Media"
-#define MyAppVersion "1.0.12"
+; /DBeta builds the TEST installer: it installs beside the normal MessageFlow (own name, folder,
+; shortcut and uninstaller), so the version used in church stays untouched and can be reopened.
+#define MyAppVersion "1.0.13"
+#ifdef Beta
+  #define MyAppName "MessageFlow TEST"
+  #define MyAppId "{{5F0C2B7E-6C1D-4E0E-9A53-1013BE7A0001}"
+  #define MyAppFolder "MessageFlowTest"
+#else
+  #define MyAppName "MessageFlow Media"
+  #define MyAppId "{{9B80F0B7-51E2-4B42-9E0F-4E0D5C4F6B91}"
+  #define MyAppFolder "MessageFlowMedia"
+#endif
 #define MyAppPublisher "MessageFlow Media"
 #define MyAppExeName "MessageFlow.App.exe"
 
@@ -32,7 +42,7 @@
 #endif
 
 [Setup]
-AppId={{9B80F0B7-51E2-4B42-9E0F-4E0D5C4F6B91}
+AppId={#MyAppId}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 AppVerName={#MyAppName} {#MyAppVersion}
@@ -108,7 +118,7 @@ var
   Root, SystemDrive: String;
   FreeMB, TotalMB, BestFreeMB: Cardinal;
 begin
-  Result := ExpandConstant('{localappdata}\Programs\MessageFlowMedia');
+  Result := ExpandConstant('{localappdata}\Programs\{#MyAppFolder}');
   SystemDrive := Uppercase(ExtractFileDrive(ExpandConstant('{win}')));
   BestFreeMB := 0;
   for Index := Ord('C') to Ord('Z') do
@@ -121,7 +131,7 @@ begin
        (FreeMB >= MinimumFreeMB) and (FreeMB > BestFreeMB) then
     begin
       BestFreeMB := FreeMB;
-      Result := Root + 'MessageFlowMedia';
+      Result := Root + '{#MyAppFolder}';
     end;
   end;
 end;
