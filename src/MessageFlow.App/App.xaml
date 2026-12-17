@@ -11,6 +11,24 @@
             <ResourceDictionary Source="Themes/DarkTheme.xaml" />
         </ResourceDictionary.MergedDictionaries>
 
+        <!-- The one MessageFlow logo, as in assets\logo\messageflow.svg. Same colours in both themes. -->
+        <DrawingImage x:Key="MessageFlowLogo">
+            <DrawingImage.Drawing>
+                <DrawingGroup>
+                    <GeometryDrawing Brush="#2563EB">
+                        <GeometryDrawing.Geometry>
+                            <RectangleGeometry Rect="0,0,120,120" RadiusX="26" RadiusY="26" />
+                        </GeometryDrawing.Geometry>
+                    </GeometryDrawing>
+                    <GeometryDrawing Geometry="M34,86 V42 L60,70 L86,42 V86">
+                        <GeometryDrawing.Pen>
+                            <Pen Brush="#FFFFFF" Thickness="12" StartLineCap="Round" EndLineCap="Round" LineJoin="Round" />
+                        </GeometryDrawing.Pen>
+                    </GeometryDrawing>
+                </DrawingGroup>
+            </DrawingImage.Drawing>
+        </DrawingImage>
+
         <sys:Double x:Key="SpacingSmall">10</sys:Double>
         <sys:Double x:Key="SpacingMedium">14</sys:Double>
         <sys:Double x:Key="SpacingLarge">18</sys:Double>

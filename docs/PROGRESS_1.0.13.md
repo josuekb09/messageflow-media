@@ -130,3 +130,16 @@ PHASE 8 TERMINÉE 🏆
 **Installateur de test :** `E:\MessageFlow Releases\1.0.13-beta\MessageFlowMediaSetup.exe`, 696 785 394 octets, SHA-256 `a184c24f47264f7c5eb2823811170484aae4d1b977e232acc723b06a4571bca6`. Il remplace celui de 13 h 12.
 
 PRÊT POUR TON TEST SUR LA TÉLÉ
+
+## Plan final (docs/PLAN_FINAL_1.0.13.md)
+
+### F1 — Un seul logo partout (17 décembre 2026)
+
+- Le logo de Josué (M blanc sur carré bleu arrondi) est dans `assets\logo\messageflow.svg`. L'icône (16 à 256 px) et les images PNG sont dessinées à partir des mêmes mesures par `tools\Brand\make_logo.py`.
+- Remplacé : barre de titre, barre des tâches, icône du programme, en-tête, écran de démarrage, installateur (icône et images des pages). Les raccourcis prennent l'icône du programme. Les anciens fichiers jaunes et bleus sont supprimés.
+- Il n'y a pas de fenêtre « À propos » dans l'application.
+- Vérifié sur photo dans la vraie application : démarrage, barre de titre, en-tête, barre des tâches. À 16 px, le M reste net. L'installateur avec le nouveau logo sera regardé en F7.
+- Site : même logo et même favicon préparés sur la branche locale `release-site-1.0.13` (pas fusionnée, pas envoyée, site pas reconstruit).
+- Tests : 413 sur 413.
+
+PHASE F1 TERMINÉE 🏆

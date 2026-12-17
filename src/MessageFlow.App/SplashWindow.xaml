@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:loc="clr-namespace:MessageFlow.App.Localization"
         Title="MessageFlow"
-        Icon="pack://application:,,,/Assets/Brand/messageflow-app-icon-1024.png"
+        Icon="pack://application:,,,/Assets/MessageFlow.ico"
         Width="380"
         Height="300"
         WindowStartupLocation="CenterScreen"
@@ -19,10 +19,9 @@
          looks like loading rather than a frozen window. Draggable, but not closable. -->
     <Grid Margin="32">
         <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-            <Image Source="pack://application:,,,/Assets/Brand/messageflow-app-icon-1024.png"
+            <Image Source="{StaticResource MessageFlowLogo}"
                    Width="96"
                    Height="96"
-                   RenderOptions.BitmapScalingMode="HighQuality"
                    HorizontalAlignment="Center" />
             <TextBlock Text="MessageFlow"
                        FontSize="24"

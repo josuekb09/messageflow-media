@@ -38,7 +38,7 @@
   #define NoticeFile RepoRoot + "tools\Installer\CHURCH_NOTICE.txt"
 #endif
 #ifndef SetupIconFile
-  #define SetupIconFile RepoRoot + "src\MessageFlow.App\Assets\Brand\MessageFlow.ico"
+  #define SetupIconFile RepoRoot + "assets\logo\MessageFlow.ico"
 #endif
 
 [Setup]
@@ -78,6 +78,8 @@ InfoBeforeFile={#NoticeFile}
 Compression=lzma2/fast
 SolidCompression=no
 WizardStyle=modern
+WizardSmallImageFile={#RepoRoot}assets\logo\wizard-small-100.bmp,{#RepoRoot}assets\logo\wizard-small-150.bmp,{#RepoRoot}assets\logo\wizard-small-200.bmp
+WizardImageFile={#RepoRoot}assets\logo\wizard-large-100.bmp,{#RepoRoot}assets\logo\wizard-large-150.bmp,{#RepoRoot}assets\logo\wizard-large-200.bmp
 CloseApplications=yes
 RestartApplications=no
 ChangesAssociations=no

@@ -26,7 +26,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
     <UseWindowsForms>true</UseWindowsForms>
-    <ApplicationIcon>Assets\Brand\MessageFlow.ico</ApplicationIcon>
+    <ApplicationIcon>..\..\assets\logo\MessageFlow.ico</ApplicationIcon>
     <Version>1.0.13</Version>
     <AssemblyVersion>1.0.13.0</AssemblyVersion>
     <FileVersion>1.0.13.0</FileVersion>
@@ -44,8 +44,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Resource Include="Assets\Brand\messageflow-app-icon-1024.png" />
-    <Resource Include="Assets\Brand\messageflow-mark-256.png" />
+    <Resource Include="..\..\assets\logo\MessageFlow.ico" Link="Assets\MessageFlow.ico" />
   </ItemGroup>
 
 </Project>

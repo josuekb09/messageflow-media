@@ -10,7 +10,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         mc:Ignorable="d"
         Title="MessageFlow"
-        Icon="pack://application:,,,/Assets/Brand/messageflow-app-icon-1024.png"
+        Icon="pack://application:,,,/Assets/MessageFlow.ico"
         Height="720"
         Width="1180"
         MinHeight="600"
@@ -204,20 +204,10 @@
                             Orientation="Horizontal"
                             Margin="0,0,18,4"
                             VerticalAlignment="Center">
-                    <!-- Inline mark only. This follows AccentBrush, so it reads sky blue in
-                         the dark theme and gold in the light one. The app's fixed identity -
-                         window/taskbar icon, the .exe icon, the shortcut and the installer -
-                         stays permanently gold and is unaffected by this. -->
-                    <Path Data="M5.7,19.7 L5.7,7.7 L14,15.9 L22.3,7.7 L22.3,19.7"
-                          Stroke="{DynamicResource AccentBrush}"
-                          StrokeThickness="3.2"
-                          StrokeStartLineCap="Round"
-                          StrokeEndLineCap="Round"
-                          StrokeLineJoin="Round"
-                          Width="28"
-                          Height="28"
-                          Stretch="None"
-                          Margin="0,0,9,0" />
+                    <Image Source="{StaticResource MessageFlowLogo}"
+                           Width="30"
+                           Height="30"
+                           Margin="0,0,10,0" />
                     <TextBlock Text="MessageFlow"
                                FontSize="20"
                                FontWeight="SemiBold"
