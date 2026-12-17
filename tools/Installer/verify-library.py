@@ -13,7 +13,8 @@ import sys
 #
 # 1.0.11 adds the Brother Frank broadcast transcriptions (tools/ImportFrankRetransmissions):
 # 66 English (en 1288 -> 1354) and 732 French (fr 384 -> 1116); Swahili is unchanged.
-EXPECTED_SERMONS = {"en": 1354, "fr": 1116, "sw": 622}
+# 1.0.13 splits FRN62-0318 into Part 1 and Part 2, as in its PDF (fr 1116 -> 1117).
+EXPECTED_SERMONS = {"en": 1354, "fr": 1117, "sw": 622}
 # 1.0.13 adds The Christian Hymnal (tools/ImportChristianHymnal): 203 English songs (357 -> 560).
 EXPECTED_SONGS = {"en": 560, "fr": 499, "sw": 281}
 EXPECTED_BIBLES = {"KJV", "LSG", "SWHULB"}

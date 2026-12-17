@@ -1,0 +1,92 @@
+# Test sur la télé — MessageFlow 1.0.13 (20 minutes)
+
+Pour Josué, sur le PC de l'église avec la télé (ou le projecteur) en HDMI. Cochez, et notez à côté ce qui ne va pas.
+
+**Installateur :** `E:\MessageFlow Releases\1.0.13-beta\MessageFlowMediaSetup.exe`
+Il installe **« MessageFlow TEST »** à côté de votre MessageFlow actuel, dans un autre dossier : la version de l'église n'est pas touchée. Pour l'enlever : Paramètres Windows > Applications > « MessageFlow TEST ».
+
+## 0. Préparation (avant les 20 minutes)
+
+- [ ] Installer « MessageFlow TEST » (environ 3 Go libres). Si Windows affiche un avertissement : « Informations complémentaires », puis « Exécuter quand même ».
+- [ ] Fermer l'ancien MessageFlow : les deux ne s'ouvrent pas en même temps.
+- [ ] Brancher la télé en HDMI. Touche Windows + P > « Étendre ».
+- [ ] Copier sur le PC une vidéo prise avec un iPhone (le fichier d'origine, pas une copie WhatsApp).
+- [ ] Ouvrir « MessageFlow TEST ». Une personne au clavier, une personne **au fond de la salle**.
+
+## 1. Réglages (2 min)
+
+- [ ] « Réglages » (en bas à droite) : langue **Français**, écran du projecteur = la télé, « Tester l'écran de projection » : la mire est sur la télé.
+- [ ] Choisir le logo. « Fonds et thèmes… » : choisir un fond, fermer, rouvrir Réglages : le choix est gardé.
+- [ ] Ctrl+Maj+A demande un code. Le choisir (4 à 8 chiffres) et le noter. Un mauvais code est refusé.
+
+## 2. Français (5 min)
+
+**Prédications (Ctrl+1)**
+- [ ] Taper `titre de propriété` : une liste de prédications, seule la phrase est surlignée, **la télé ne change pas**.
+- [ ] Ouvrir une prédication. Dans la barre de recherche de la prédication, retaper `titre de propriété` : les paragraphes exacts (§…). Taper un numéro : il va à ce paragraphe.
+- [ ] Entrée : projeté. Flèches : suivant / précédent. Le paragraphe suivant est visible à l'avance sur le PC.
+- [ ] Au fond de la salle : un paragraphe court et un paragraphe long se lisent. Un long est coupé en pages, aucun mot coupé.
+
+**Bible (Ctrl+2)**
+- [ ] `Jean 3:16`, Entrée : projeté.
+- [ ] Ouvrir 1 Samuel : la barre dit « Chercher dans 1 Samuel ». Taper `parle, car ton serviteur écoute` : 1 Samuel 3:10 sort en premier (puis 3:9). Revenir aux livres : « Chercher dans toute la Bible ».
+
+**Chants (Ctrl+3)**
+- [ ] Taper `25` : « 25. L'AMOUR DE DIEU » en premier. Projeter couplet et refrain.
+
+**Tailles**
+- [ ] Réglages : S, M, L, XL changent vraiment la taille sur la télé. Garder celle qui convient au fond de la salle : **____**
+- [ ] A-, Ajuster, A+ fonctionnent pendant la projection.
+
+## 3. Anglais et The Christian Hymnal (4 min)
+
+- [ ] Réglages > English. Les menus, les prédications, la Bible et les chants passent en anglais. **La télé ne change pas toute seule.**
+- [ ] Prédications : `abstract title deed`, ouvrir un résultat, projeter le paragraphe.
+- [ ] Bible : `John 3:16`.
+- [ ] Chants : `25` : « 25. I SURRENDER ALL », The Christian Hymnal, « Key: Eb ».
+- [ ] Projeter : le **refrain revient après chaque couplet**, et la tonalité **n'apparaît jamais sur la télé**.
+- [ ] Chercher par titre (`old rugged cross`) et par paroles (`all to Jesus I surrender`).
+- [ ] Ouvrir 2 ou 3 autres chants du recueil et comparer avec le livre.
+
+## 4. Kiswahili (2 min)
+
+- [ ] Réglages > Kiswahili.
+- [ ] Prédications : `jicho la tai`, ouvrir, projeter.
+- [ ] Bible : `Yohana 3:16`. Chants : en ouvrir un et le projeter.
+- [ ] Revenir en français.
+
+## 5. Déjà projeté (2 min)
+
+- [ ] Sous l'aperçu, tout ce qui a été projeté est dans la liste, avec l'heure.
+- [ ] Cliquer une ligne : elle s'ouvre dans l'aperçu, **la télé ne change pas**. Entrée : elle est projetée.
+- [ ] Étoile : la ligne reste en haut.
+- [ ] Fermer et rouvrir MessageFlow TEST : la liste est toujours là.
+
+## 6. Vidéo (4 min)
+
+Page libre (Ctrl+6) > « Vidéo » > choisir la vidéo de l'iPhone.
+- [ ] Le témoin passe à **« Prête »**. La télé n'a pas encore changé.
+- [ ] Projeter : **pas d'écran noir au départ**, image nette, pas de blocs verts ou gris, le son sort sur la télé.
+- [ ] Lecture, pause, déplacement, volume.
+- [ ] Si « Optimiser la vidéo » est proposé : le lancer, puis projeter la copie. Elle est fluide.
+- [ ] Pendant la vidéo : **B** (noir), **L** (logo), **Échap** (retour).
+
+## 7. Incident (1 min)
+
+- [ ] Débrancher le câble HDMI 5 secondes, puis le rebrancher : la projection revient sur la télé et MessageFlow ne se ferme pas.
+
+## Résultat
+
+| | OK | Problème (quoi, quelle langue, à quelle heure) |
+|---|---|---|
+| Lisible au fond de la salle | | |
+| Recherche prédications FR / EN / SW | | |
+| Bible FR / EN / SW | | |
+| Chants et Christian Hymnal | | |
+| Déjà projeté | | |
+| Vidéo et son | | |
+| Réglages et code | | |
+
+En cas de problème, envoyer aussi le fichier `app-startup.log`, dans le dossier `logs` de MessageFlow TEST.
+
+À part, sans la télé : relire `docs\HYMNAL_REVIEW.md` (6 chants où le livre et le PDF diffèrent, tonalités à confirmer).

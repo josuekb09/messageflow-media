@@ -107,4 +107,6 @@ On the church PC with a real second screen (HDMI TV), in EN, FR and SW.
 | 5 Simplify | done (Settings, admin PIN) |
 | 6 Already projected | done |
 | 7 Video | done (docs/VIDEO_1.0.13.md) |
-| 8–10 | not started |
+| 8 Christian Hymnal | done (docs/HYMNAL_REVIEW.md, waiting for Josué's proofreading) |
+| 9 Rehearsal | test installer and docs/TEST_TV_1.0.13.md ready, waiting for Josué's test on the TV |
+| 10 Release | not started |

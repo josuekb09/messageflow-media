@@ -62,3 +62,15 @@ PHASE 6 TERMINÉE 🏆
 - Textes EN/FR/SW. Tests : 341 réussis. Détails : `docs/VIDEO_1.0.13.md`.
 
 PHASE 7 TERMINÉE 🏆
+
+## Phase 8 — The Christian Hymnal
+
+- 203 chants importés du PDF, mot pour mot (64 n'existe pas, 113 à 130 absents exprès). 153 ont un refrain, répété après chaque couplet. Recherche par numéro (`25`), titre et paroles.
+- Tonalité : 159 lues sur les photos, montrées à l'opérateur seulement, jamais projetées. 2 incertaines (66, 90), 3 sans tonalité imprimée (59, 63, 215), 39 chants non photographiés.
+- Livre et PDF diffèrent sur 6 chants (18, 57, 67, 167, 171, 180) : rien n'a été changé, à trancher dans `docs/HYMNAL_REVIEW.md`.
+- Projection : chants numérotés du recueil et des autres recueils sur 3 écrans, 10 302 mesures, 0 débordement, 0 mot coupé, 0 texte modifié.
+- Disque E: débranché pendant la phase : aucun fichier perdu. La base de référence était intacte (SHA-256 `44fddc4a19cc8f623b52dfd6bdc9e56f3e05c93bcf79ff7f6f9756dd7eb815d2`, integrity_check ok). L'erreur « malformed » d'un test n'est pas revenue.
+- Nouvelle base avec le recueil : SHA-256 `99bc60c19993a6679245201702b9f4d0f7a42ecc35987c1afc079831d6ebd435`, integrity_check et les 2 index FTS ok. L'ancienne est gardée : `E:\Cache\mf\backup\messageflow-1.0.13-before-hymnal.db`.
+- Tests : 344 réussis.
+
+PHASE 8 TERMINÉE 🏆
