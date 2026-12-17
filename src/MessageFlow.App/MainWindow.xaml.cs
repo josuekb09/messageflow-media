@@ -42,6 +42,12 @@ public partial class MainWindow : Window
         viewModel.ProjectionPreviewRequested += ShowWindowedProjectionPreview;
         viewModel.PropertyChanged += ViewModel_PropertyChanged;
         viewModel.BibleScrollRequested += ViewModel_BibleScrollRequested;
+        viewModel.BiblePhraseFocusRequested += inPhraseBox => Dispatcher.BeginInvoke(DispatcherPriority.Input, () =>
+        {
+            TextBox box = inPhraseBox ? BiblePhraseBox : BibleSearchBox;
+            box.Focus();
+            box.CaretIndex = box.Text.Length;
+        });
         InitializeFreePage();
         SystemEvents.DisplaySettingsChanged += SystemEvents_DisplaySettingsChanged;
 
@@ -539,7 +545,7 @@ public partial class MainWindow : Window
         }
 
         if (ReferenceEquals(LibraryTabs.SelectedItem, BibleTab) &&
-            (BibleSearchBox.IsKeyboardFocusWithin || BibleNavigationList.IsKeyboardFocusWithin))
+            (BibleSearchBox.IsKeyboardFocusWithin || BiblePhraseBox.IsKeyboardFocusWithin || BibleNavigationList.IsKeyboardFocusWithin))
         {
             if (e.Key == Key.Enter || e.Key == Key.Return)
             {
@@ -551,12 +557,16 @@ public partial class MainWindow : Window
                     return;
                 }
 
-                viewModel.RememberBibleSearch(viewModel.BibleSearchText);
+                if (!viewModel.IsBiblePhraseOpen)
+                {
+                    viewModel.RememberBibleSearch(viewModel.BibleSearchText);
+                }
+
                 await viewModel.ActivateSelectedBibleNavigationItemAsync();
                 return;
             }
 
-            if (e.Key is Key.Down or Key.Up && BibleSearchBox.IsKeyboardFocusWithin)
+            if (e.Key is Key.Down or Key.Up && !BibleNavigationList.IsKeyboardFocusWithin)
             {
                 MoveBibleNavigationSelection(e.Key == Key.Down ? 1 : -1);
                 BibleNavigationList.Focus();
@@ -769,6 +779,22 @@ public partial class MainWindow : Window
         if (SearchBox.IsKeyboardFocusWithin && !string.IsNullOrEmpty(viewModel.SearchText))
         {
             viewModel.SearchText = string.Empty;
+            e.Handled = true;
+            return;
+        }
+
+        if (BiblePhraseBox.IsKeyboardFocusWithin)
+        {
+            // Esc empties the second box, then closes it.
+            if (viewModel.BiblePhraseText.Length > 0)
+            {
+                viewModel.BiblePhraseText = string.Empty;
+            }
+            else
+            {
+                viewModel.CloseBiblePhraseCommand.Execute(null);
+            }
+
             e.Handled = true;
             return;
         }

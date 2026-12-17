@@ -9,13 +9,20 @@ public static class UiStrings1012b
 {
     public static IReadOnlyDictionary<string, string> English { get; } = new Dictionary<string, string>(StringComparer.Ordinal)
     {
+        // ---- 1.0.13 F2: search inside a book or chapter ----
+        ["BiblePhrase_Open"] = "Search a phrase in {0}",
+        ["BiblePhrase_In"] = "In {0}",
+        ["BiblePhrase_Placeholder"] = "Type a few words",
+        ["BiblePhrase_Status"] = "{0} in {1}.",
+        ["Tip_BiblePhraseOpen"] = "Opens a second box that searches only there",
+        ["Tip_BiblePhraseClose"] = "Close and go back to the normal search (Esc)",
+        ["Bible_SearchPlaceholder"] = "John 3:16, or a few words",
+        ["Tip_SearchClear"] = "Clear",
         // ---- 1.0.13 phase 3: find inside an open sermon ----
         ["SermonFind_Status"] = "{0}: {1} - paragraph {2} selected. Enter: project",
         ["SermonFind_GoTo"] = "Paragraph {0}. Enter: project",
         ["SermonFind_NoParagraph"] = "This document has no paragraph {0}.",
         ["Preview_NextParagraph"] = "Next: paragraph {0} - {1}",
-        ["BibleSearch_In"] = "Search in {0}",
-        ["BibleSearch_InAll"] = "Search in the whole Bible",
         ["Settings_Title"] = "Settings",
         ["Settings_Button"] = "Settings",
         ["Settings_ButtonTooltip"] = "Language, projector screen, logo, default size and theme",
@@ -353,13 +360,20 @@ public static class UiStrings1012b
 
     public static IReadOnlyDictionary<string, string> French { get; } = new Dictionary<string, string>(StringComparer.Ordinal)
     {
+        // ---- 1.0.13 F2: search inside a book or chapter ----
+        ["BiblePhrase_Open"] = "Chercher une phrase dans {0}",
+        ["BiblePhrase_In"] = "Dans {0}",
+        ["BiblePhrase_Placeholder"] = "Tapez quelques mots",
+        ["BiblePhrase_Status"] = "{0} dans {1}.",
+        ["Tip_BiblePhraseOpen"] = "Ouvre une deuxième case qui ne cherche que là",
+        ["Tip_BiblePhraseClose"] = "Fermer et revenir à la recherche normale (Échap)",
+        ["Bible_SearchPlaceholder"] = "Jean 3:16, ou quelques mots",
+        ["Tip_SearchClear"] = "Effacer",
         // ---- 1.0.13 phase 3 : chercher dans la prédication ouverte ----
         ["SermonFind_Status"] = "{0} : {1} - paragraphe {2} sélectionné. Entrée : projeter",
         ["SermonFind_GoTo"] = "Paragraphe {0}. Entrée : projeter",
         ["SermonFind_NoParagraph"] = "Ce document n'a pas de paragraphe {0}.",
         ["Preview_NextParagraph"] = "Suivant : paragraphe {0} - {1}",
-        ["BibleSearch_In"] = "Chercher dans {0}",
-        ["BibleSearch_InAll"] = "Chercher dans toute la Bible",
         ["Settings_Title"] = "Réglages",
         ["Settings_Button"] = "Réglages",
         ["Settings_ButtonTooltip"] = "Langue, écran du projecteur, logo, taille par défaut et thème",
@@ -697,13 +711,20 @@ public static class UiStrings1012b
 
     public static IReadOnlyDictionary<string, string> Swahili { get; } = new Dictionary<string, string>(StringComparer.Ordinal)
     {
+        // ---- 1.0.13 F2: search inside a book or chapter ----
+        ["BiblePhrase_Open"] = "Tafuta maneno katika {0}",
+        ["BiblePhrase_In"] = "Katika {0}",
+        ["BiblePhrase_Placeholder"] = "Andika maneno machache",
+        ["BiblePhrase_Status"] = "{0} katika {1}.",
+        ["Tip_BiblePhraseOpen"] = "Hufungua kisanduku cha pili kinachotafuta humo tu",
+        ["Tip_BiblePhraseClose"] = "Funga na urudi kwenye utafutaji wa kawaida (Esc)",
+        ["Bible_SearchPlaceholder"] = "Yohana 3:16, au maneno machache",
+        ["Tip_SearchClear"] = "Futa",
         // ---- 1.0.13 phase 3: kutafuta ndani ya hotuba iliyofunguliwa ----
         ["SermonFind_Status"] = "{0}: {1} - aya {2} imechaguliwa. Enter: onyesha",
         ["SermonFind_GoTo"] = "Aya {0}. Enter: onyesha",
         ["SermonFind_NoParagraph"] = "Hati hii haina aya {0}.",
         ["Preview_NextParagraph"] = "Inayofuata: aya {0} - {1}",
-        ["BibleSearch_In"] = "Tafuta katika {0}",
-        ["BibleSearch_InAll"] = "Tafuta katika Biblia yote",
         ["Settings_Title"] = "Mipangilio",
         ["Settings_Button"] = "Mipangilio",
         ["Settings_ButtonTooltip"] = "Lugha, skrini ya projekta, nembo, ukubwa wa kawaida na mandhari",

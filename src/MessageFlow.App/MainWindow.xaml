@@ -703,7 +703,7 @@
 
                                 <StackPanel>
                                     <DockPanel Margin="4,0,4,8"
-                                               LastChildFill="True">
+                                               LastChildFill="False">
                                         <ComboBox DockPanel.Dock="Right"
                                                   ItemsSource="{Binding BibleTranslations}"
                                                   ToolTip="{loc:Tr Tip_BibleTranslation}"
@@ -752,59 +752,61 @@
                                                        FontWeight="SemiBold" />
                                         </Border>
 
-                                        <TextBlock Text="{loc:Tr Bible_SearchHint}"
-                                                   Foreground="{DynamicResource MutedTextBrush}"
-                                                   FontSize="13"
-                                                   VerticalAlignment="Center"
-                                                   TextWrapping="Wrap" />
                                     </DockPanel>
-                                    <!-- 1.0.13: where the words are looked for: the book or chapter open, else the whole Bible. -->
-                                    <TextBlock Text="{Binding BibleSearchScopeTitle}"
-                                               AutomationProperties.AutomationId="BibleSearchScopeTitle"
-                                               Margin="2,0,0,4"
-                                               FontSize="13"
-                                               FontWeight="SemiBold"
-                                               Foreground="{DynamicResource SecondaryTextBrush}" />
-                                    <TextBox x:Name="BibleSearchBox"
+                                    <controls:SearchTextBox x:Name="BibleSearchBox"
                                              Text="{Binding BibleSearchText, UpdateSourceTrigger=PropertyChanged}"
+                                             Placeholder="{loc:Tr Bible_SearchPlaceholder}"
                                              ToolTip="{loc:Tr Bible_SearchTooltip}"
                                              VerticalContentAlignment="Center" />
 
-                                    <!-- 1.0.12: where to look for the words. Follows what is open; one click changes it. -->
-                                    <WrapPanel x:Name="BibleScopeChips" Margin="0,10,0,0">
-                                        <RadioButton GroupName="BibleScope"
-                                                     ToolTip="{loc:Tr Tip_BibleScope}"
-                                                     Content="{Binding BibleScopeBookLabel}"
-                                                     AutomationProperties.AutomationId="BibleScopeBook"
-                                                     IsChecked="{Binding IsBibleScopeBook, Mode=TwoWay}">
-                                            <RadioButton.Style>
-                                                <Style TargetType="RadioButton" BasedOn="{StaticResource ScopeChipStyle}">
-                                                    <Setter Property="Visibility" Value="Collapsed" />
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding HasBibleScopeBook}" Value="True">
-                                                            <Setter Property="Visibility" Value="Visible" />
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </RadioButton.Style>
-                                        </RadioButton>
-                                        <RadioButton GroupName="BibleScope"
-                                                     ToolTip="{loc:Tr Tip_BibleScope}"
-                                                     Content="{Binding BibleScopeChapterLabel}"
-                                                     AutomationProperties.AutomationId="BibleScopeChapter"
-                                                     IsChecked="{Binding IsBibleScopeChapter, Mode=TwoWay}">
-                                            <RadioButton.Style>
-                                                <Style TargetType="RadioButton" BasedOn="{StaticResource ScopeChipStyle}">
-                                                    <Setter Property="Visibility" Value="Collapsed" />
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding HasBibleScopeChapter}" Value="True">
-                                                            <Setter Property="Visibility" Value="Visible" />
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </RadioButton.Style>
-                                        </RadioButton>
-                                    </WrapPanel>
+                                    <!-- 1.0.13 F2: a reference in the box offers to search inside that book or chapter. -->
+                                    <Button x:Name="OpenBiblePhraseButton"
+                                            Margin="0,8,0,0"
+                                            HorizontalAlignment="Stretch"
+                                            Style="{StaticResource CompactGhostButtonStyle}"
+                                            BorderBrush="{DynamicResource AccentBrush}"
+                                            AutomationProperties.AutomationId="OpenBiblePhraseButton"
+                                            AutomationProperties.Name="{Binding OpenBiblePhraseText}"
+                                            ToolTip="{loc:Tr Tip_BiblePhraseOpen}"
+                                            Command="{Binding OpenBiblePhraseCommand}"
+                                            Visibility="{Binding CanOpenBiblePhrase, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                        <TextBlock Text="{Binding OpenBiblePhraseText}" TextWrapping="Wrap" TextAlignment="Center" />
+                                    </Button>
+
+                                    <Border Margin="0,8,0,0"
+                                            Padding="8,4,8,8"
+                                            Background="{DynamicResource CardBackgroundBrush}"
+                                            BorderBrush="{DynamicResource AccentBrush}"
+                                            BorderThickness="1"
+                                            CornerRadius="8"
+                                            Visibility="{Binding IsBiblePhraseOpen, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                        <StackPanel>
+                                            <DockPanel LastChildFill="True">
+                                                <Button DockPanel.Dock="Right"
+                                                        Style="{StaticResource CompactGhostButtonStyle}"
+                                                        Content="&#x2715;"
+                                                        AutomationProperties.AutomationId="CloseBiblePhraseButton"
+                                                        ToolTip="{loc:Tr Tip_BiblePhraseClose}"
+                                                        AutomationProperties.Name="{loc:Tr Tip_BiblePhraseClose}"
+                                                        Command="{Binding CloseBiblePhraseCommand}" />
+                                                <TextBlock Text="{Binding BiblePhraseScopeText}"
+                                                           AutomationProperties.AutomationId="BiblePhraseScope"
+                                                           Margin="2,0,6,0"
+                                                           VerticalAlignment="Center"
+                                                           FontWeight="SemiBold"
+                                                           FontSize="14"
+                                                           Foreground="{DynamicResource AccentBrush}"
+                                                           TextTrimming="CharacterEllipsis" />
+                                            </DockPanel>
+                                            <controls:SearchTextBox x:Name="BiblePhraseBox"
+                                                                    Margin="0,4,0,0"
+                                                                    MinHeight="38"
+                                                                    Text="{Binding BiblePhraseText, UpdateSourceTrigger=PropertyChanged}"
+                                                                    Placeholder="{loc:Tr BiblePhrase_Placeholder}"
+                                                                    AutomationProperties.Name="{Binding BiblePhraseScopeText}"
+                                                                    VerticalContentAlignment="Center" />
+                                        </StackPanel>
+                                    </Border>
 
                                     <Button Margin="2,2,0,0"
                                             Style="{StaticResource LinkButtonStyle}"
@@ -972,6 +974,7 @@
                                                         <controls:HighlightedTextBlock Grid.Row="2"
                                                                    SourceText="{Binding PreviewText}"
                                                                    MatchStems="{Binding HighlightStems}"
+                                                                   MatchRanges="{Binding HighlightRanges}"
                                                                    Foreground="{DynamicResource SecondaryTextBrush}"
                                                                    FontSize="14"
                                                                    LineHeight="21"

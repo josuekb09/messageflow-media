@@ -35,13 +35,6 @@ public sealed class FinalAuditTests
     }
 
     [Fact]
-    public void Clicking_the_bible_scope_chip_keeps_the_book_it_names()
-    {
-        var code = Read(@"src\MessageFlow.App\ViewModels\MainViewModel.SmartBible.cs");
-        Assert.Contains("request.ChosenScope is not { Kind: BibleSearchScopeKind.Book or BibleSearchScopeKind.Chapter }", code, StringComparison.Ordinal);
-    }
-
-    [Fact]
     public void The_one_time_cleanup_tools_are_no_longer_offered()
     {
         var admin = Read(@"src\MessageFlow.App\AdminToolsWindow.xaml");

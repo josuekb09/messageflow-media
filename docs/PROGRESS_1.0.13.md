@@ -143,3 +143,14 @@ PRÊT POUR TON TEST SUR LA TÉLÉ
 - Tests : 413 sur 413.
 
 PHASE F1 TERMINÉE 🏆
+
+### F2 — Chercher une phrase dans un livre ou un chapitre (17 décembre 2026)
+
+- Une référence dans la case de la Bible fait apparaître le bouton « Chercher une phrase dans 1 Samuel 2 ». « 1 Thessaloniciens » = tout le livre, « 1 Thessaloniciens 4 » = le chapitre 4, « 1 Samuel 2:7 » = tout le chapitre 2.
+- Le bouton ouvre une deuxième case, curseur dedans, avec « Dans 1 Samuel 2 » et un ×. Elle lit tous les versets du livre ou du chapitre et rien d'autre : fautes de frappe acceptées, mots dans l'ordre d'abord, seuls les mots trouvés sont surlignés. Un clic montre le verset, « Projeter » le projette, la liste reste. Échap vide la case, puis la ferme.
+- La case normale a une loupe, un texte gris et un × pour effacer.
+- Les puces Livre / Chapitre et la ligne « Chercher dans… » sont retirées. **Changement :** la case normale cherche maintenant toujours dans toute la Bible, même quand un chapitre est ouvert (« Jean lumière » cherche toujours dans Jean).
+- Vérifié dans la vraie fenêtre : 8 contrôles en EN, FR et SW, tous bons.
+- Tests : 438 sur 438.
+
+PHASE F2 TERMINÉE 🏆

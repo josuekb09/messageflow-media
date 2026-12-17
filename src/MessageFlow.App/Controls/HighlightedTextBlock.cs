@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using System.Windows;
 using System.Windows.Controls;
@@ -35,6 +36,20 @@ public sealed class HighlightedTextBlock : TextBlock
             typeof(HighlightedTextBlock),
             new PropertyMetadata(string.Empty, OnHighlightPropertyChanged));
 
+    /// <summary>The exact words to highlight, "start+length" separated by spaces. Wins over the two others.</summary>
+    public static readonly DependencyProperty MatchRangesProperty =
+        DependencyProperty.Register(
+            nameof(MatchRanges),
+            typeof(string),
+            typeof(HighlightedTextBlock),
+            new PropertyMetadata(string.Empty, OnHighlightPropertyChanged));
+
+    public string MatchRanges
+    {
+        get => (string)GetValue(MatchRangesProperty);
+        set => SetValue(MatchRangesProperty, value);
+    }
+
     public string MatchStems
     {
         get => (string)GetValue(MatchStemsProperty);
@@ -70,7 +85,9 @@ public sealed class HighlightedTextBlock : TextBlock
             return;
         }
 
-        var ranges = string.IsNullOrWhiteSpace(MatchStems)
+        var ranges = !string.IsNullOrWhiteSpace(MatchRanges)
+            ? ReadRanges(source, MatchRanges)
+            : string.IsNullOrWhiteSpace(MatchStems)
             ? FindHighlightRanges(source, HighlightQuery).ToList()
             : FindStemRanges(source, MatchStems).ToList();
         if (ranges.Count == 0)
@@ -106,6 +123,13 @@ public sealed class HighlightedTextBlock : TextBlock
             Inlines.Add(new Run(source[position..]));
         }
     }
+
+    private static List<TextRange> ReadRanges(string source, string ranges) =>
+        ranges.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .Select(range => range.Split('+'))
+            .Select(parts => new TextRange(int.Parse(parts[0], CultureInfo.InvariantCulture), int.Parse(parts[1], CultureInfo.InvariantCulture)))
+            .Where(range => range.Start + range.Length <= source.Length)
+            .ToList();
 
     internal static IReadOnlyList<(int Start, int Length)> FindStemMatches(string source, string stems)
     {

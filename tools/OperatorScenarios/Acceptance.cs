@@ -113,7 +113,6 @@ internal sealed partial class Runner
             Check(language, $"bible-phrase-{i + 1}", () => BiblePhrase(phrase, expected));
         }
 
-        Check(language, "bible-scopes", () => BibleScopes(data.BiblePhrases[^1]));
         Check(language, "bible-find-in-chapter", () => BibleFindInChapter(language.Code switch { "en" => "John 1", "fr" => "Jean 1", _ => "Yohana 1" }, data.BibleExpected[^1]));
         Check(language, "bible-project-next-previous", () => ProjectAndStep(6));
 
@@ -326,33 +325,6 @@ internal sealed partial class Runner
         SearchBible(phrase);
         WaitUntil(() => FirstItemsText("BibleNavigationList", 3).Contains(Fold(expected), StringComparison.Ordinal),
             TimeSpan.FromSeconds(5), $"'{phrase}': no verse with '{expected}' in the first three ({Shorten(FirstItemsText("BibleNavigationList", 3))})");
-    }
-
-    private void BibleScopes(string phrase)
-    {
-        SearchBible(phrase);
-        var counts = new List<string>();
-        // 1.0.13: no All / Old / New Testament chips; the book or chapter open decides, shown as "Search in ...".
-        foreach (var chip in new[] { "BibleScopeBook", "BibleScopeChapter" })
-        {
-            var element = TryFind(chip);
-            if (element is null || element.IsOffscreen)
-            {
-                counts.Add($"{chip}=hidden");
-                continue;
-            }
-
-            element.Patterns.SelectionItem.Pattern.Select();
-            WaitUntil(() => IsChecked(chip), TimeSpan.FromSeconds(5), $"{chip} could not be chosen");
-            Thread.Sleep(600);
-            counts.Add($"{chip}={ItemCount("BibleNavigationList")}");
-        }
-
-        Log($"bible scopes: {string.Join(' ', counts)}");
-        if (counts.Any(c => c.EndsWith("=0", StringComparison.Ordinal)))
-        {
-            throw new StepFailure($"no verse in a scope ({string.Join(' ', counts)})");
-        }
     }
 
     private void BibleFindInChapter(string chapter, string word)

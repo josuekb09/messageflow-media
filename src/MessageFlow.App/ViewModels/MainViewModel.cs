@@ -840,8 +840,16 @@ public sealed partial class MainViewModel : ObservableObject
         get => bibleSearchText;
         set
         {
-            if (SetProperty(ref bibleSearchText, value) && !suppressBibleSearchQueue)
+            if (!SetProperty(ref bibleSearchText, value))
             {
+                return;
+            }
+
+            UpdateReferenceBibleScope();
+            if (!suppressBibleSearchQueue)
+            {
+                // Typing in the normal box is the normal search again.
+                SetPhraseScope(null, string.Empty);
                 QueueBibleSearch();
             }
         }
@@ -3482,7 +3490,9 @@ public sealed partial class MainViewModel : ObservableObject
             return;
         }
 
-        if (string.IsNullOrWhiteSpace(queryText))
+        var phraseScope = phraseBibleScope;
+        var phrase = BiblePhraseText;
+        if (phraseScope is null && string.IsNullOrWhiteSpace(queryText))
         {
             ClearBibleNavigation(clearSelectedVerse: true);
             StatusText = Loc.T("Bible_SearchHint");
@@ -3494,7 +3504,9 @@ public sealed partial class MainViewModel : ObservableObject
             IsSearching = true;
             StatusText = Loc.T("Status_SearchingBible");
 
-            var result = await BuildBibleNavigationAsync(queryText, cancellationToken);
+            var result = phraseScope is null
+                ? await BuildBibleNavigationAsync(queryText, cancellationToken)
+                : await BuildBiblePhraseNavigationAsync(phraseScope, phrase, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
             if (!IsCurrentBibleSearch(version))
             {
@@ -3605,9 +3617,7 @@ public sealed partial class MainViewModel : ObservableObject
                         Localizer.Instance.BookReference(reference.BookName, reference.Chapter, reference.Verse)),
             AutoPreviewFirstVerse: reference.Verse is null,
             SelectedVerseNumber: reference.Verse,
-            Kind: BibleListKind.ChapterVerses,
-            OpenBook: reference.BookName,
-            OpenChapter: reference.Chapter);
+            Kind: BibleListKind.ChapterVerses);
     }
 
     private async Task<IReadOnlyList<BibleVerseResultViewModel>> LoadBibleVersesForReferenceAsync(
@@ -3648,7 +3658,8 @@ public sealed partial class MainViewModel : ObservableObject
 
         SelectedBibleNavigationItem = null;
         SelectedBibleVerse = null;
-        SetBibleListKind(BibleListKind.Chapters, item.BookName);
+        SetPhraseScope(null, string.Empty);
+        SetBibleListKind(BibleListKind.Chapters);
         StatusText = Loc.F(
             "Status_ChaptersFound",
             Loc.Count(chapters.Count, "Count_Chapter_One", "Count_Chapter_Many"),
@@ -3663,6 +3674,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         KeepBibleSearchResults();
+        SetPhraseScope(null, string.Empty);
 
         suppressBibleSearchQueue = true;
         // Keep the search box in the active UI language (Genèse 1 / Mwanzo 1), not canonical English.
@@ -3680,9 +3692,7 @@ public sealed partial class MainViewModel : ObservableObject
                     Loc.Count(verses.Count, "Count_Verse_One", "Count_Verse_Many"),
                     Localizer.Instance.BookReference(item.BookName, item.Chapter.Value)),
                 AutoPreviewFirstVerse: false,
-                Kind: BibleListKind.ChapterVerses,
-                OpenBook: item.BookName,
-                OpenChapter: item.Chapter.Value),
+                Kind: BibleListKind.ChapterVerses),
             selectExactOrKeywordVerse: false);
     }
 
@@ -3763,7 +3773,7 @@ public sealed partial class MainViewModel : ObservableObject
         // screen until the new ones are ready, and the UI thread rebuilds each list once.
         BibleResults.ReplaceAll(result.Verses);
         BibleNavigationItems.ReplaceAll(result.Items);
-        SetBibleListKind(result.Kind, result.OpenBook, result.OpenChapter);
+        SetBibleListKind(result.Kind);
 
         var selectedVerseItem = result.SelectedVerseNumber is null
             ? null
@@ -3789,11 +3799,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         BibleResults.Clear();
         BibleNavigationItems.Clear();
-        chosenBibleScopeKind = null;
-        queryBibleBooks = [];
-        queryBibleChapter = null;
         SetBibleListKind(BibleListKind.None);
-        RaiseBibleScopeProperties();
         SelectedBibleNavigationItem = null;
         if (clearSelectedVerse)
         {
@@ -3862,7 +3868,8 @@ public sealed partial class MainViewModel : ObservableObject
             return;
         }
 
-        if (item.IsSearchHit)
+        // F2: a click on a verse found in the second box only previews it, the list stays.
+        if (item.IsSearchHit && !IsBiblePhraseOpen)
         {
             await OpenBibleSearchHitAsync(item);
             return;
@@ -3903,6 +3910,7 @@ public sealed partial class MainViewModel : ObservableObject
             suppressBibleSearchQueue = true;
             BibleSearchText = queryText;
             suppressBibleSearchQueue = false;
+            SetPhraseScope(null, string.Empty);
             BibleResults.Clear();
             BibleNavigationItems.Clear();
             SetBibleListKind(BibleListKind.None);
@@ -7978,9 +7986,7 @@ public sealed partial class MainViewModel : ObservableObject
         string StatusText,
         bool AutoPreviewFirstVerse,
         int? SelectedVerseNumber = null,
-        BibleListKind Kind = BibleListKind.None,
-        string? OpenBook = null,
-        int? OpenChapter = null);
+        BibleListKind Kind = BibleListKind.None);
 
     private sealed record PdfSourceScanResult(
         List<string> PdfFilePaths,

@@ -40,6 +40,7 @@ internal sealed partial class Runner
         Group("sermons", () => AuditSermons(language, data));
         Group("live", () => AuditLivePanel(data));
         Group("bible", () => AuditBible(language, data));
+        Group("phrase", () => AuditBiblePhrase());
         Group("songs", () => AuditSongs(data));
         Group("today", () => AuditProjectedToday());
         Group("favorites", () => AuditFavoritesAndHistory());
@@ -405,30 +406,6 @@ internal sealed partial class Runner
             Wait(() => FirstItemsText("BibleNavigationList", 3).Contains(Fold(data.BibleExpected[^1]), StringComparison.Ordinal), "the results did not come back");
             return "results shown";
         });
-        TypeBible(chapter);
-        Keyboard.Type(VirtualKeyShort.RETURN);
-        Wait(() => TryFind("BibleScopeBook") is { IsOffscreen: false } && TryFind("BibleScopeChapter") is { IsOffscreen: false }, $"no chips after opening {chapter}", 8);
-        TypeBible(word);
-        foreach (var chip in new[] { "BibleScopeBook", "BibleScopeChapter" })
-        {
-            Audit(chip == "BibleScopeBook" ? "Chip: search in this book" : "Chip: search in this chapter", "searches there and stays on screen", () =>
-            {
-                Press(Find(chip));
-                Wait(() => IsChecked(chip), "not chosen");
-                Thread.Sleep(900);
-                Need(TryFind(chip) is { IsOffscreen: false }, "the chip disappeared");
-                var rows = ItemCount("BibleNavigationList");
-                Need(rows > 0, "no verse");
-                var name = TryFind(chip)!.Name;
-                Press(Find("BibleSearchBox"));
-                Keyboard.Type(VirtualKeyShort.END);
-                Keyboard.Type(" ");
-                Thread.Sleep(700);
-                Need(TryFind(chip) is { IsOffscreen: false } && IsChecked(chip), "the chip is lost at the next search");
-                return $"{name}: {rows} lines";
-            });
-        }
-
         Audit("Did you mean…", "searches the corrected words", () =>
         {
             string[] typos = language.Code switch

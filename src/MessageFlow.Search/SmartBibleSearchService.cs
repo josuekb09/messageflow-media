@@ -48,7 +48,7 @@ public sealed record SmartBibleSearchRequest(
 /// </summary>
 public sealed class SmartBibleSearchService
 {
-    private static readonly HashSet<string> StopWords = new(StringComparer.Ordinal)
+    internal static readonly HashSet<string> StopWords = new(StringComparer.Ordinal)
     {
         // English
         "the", "of", "and", "a", "an", "to", "in", "that", "is", "it", "for", "be", "was", "his", "he",

@@ -66,6 +66,9 @@ public sealed class BibleNavigationItemViewModel : ObservableObject
         set => SetProperty(ref highlightStems, value ?? string.Empty);
     }
 
+    /// <summary>The words of <see cref="PreviewText"/> to highlight, "start+length" separated by spaces.</summary>
+    public string HighlightRanges { get; private init; } = string.Empty;
+
     /// <summary>True while the in-chapter find bar matches this verse.</summary>
     public bool IsFindMatch
     {
@@ -149,6 +152,25 @@ public sealed class BibleNavigationItemViewModel : ObservableObject
             Localizer.Instance.BookReference(bookName, chapter),
             Localizer.Instance.Count(resultCount, "Count_BibleResult_One", "Count_BibleResult_Many"),
             Localizer.Instance.Get("Bible_SelectChapterHint"));
+    }
+
+    /// <summary>A verse found inside a book or chapter: only the matched words are highlighted.</summary>
+    public static BibleNavigationItemViewModel ForPhraseHit(BibleVerseResultViewModel verse, IReadOnlyList<(int Start, int Length)> matched)
+    {
+        return new BibleNavigationItemViewModel(
+            "Verse",
+            verse.BookId,
+            verse.BookName,
+            verse.BookOrder,
+            verse.Chapter,
+            verse,
+            verse.ReferenceDisplay,
+            verse.TranslationAbbreviation,
+            verse.Text)
+        {
+            IsSearchHit = true,
+            HighlightRanges = string.Join(' ', matched.Select(range => $"{range.Start}+{range.Length}"))
+        };
     }
 
     /// <summary>A verse found by a word search, with its whole text (so no matched word is cut off).</summary>
