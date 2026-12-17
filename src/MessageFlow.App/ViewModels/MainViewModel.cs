@@ -2343,6 +2343,7 @@ public sealed partial class MainViewModel : ObservableObject
             DefaultExt = ".db",
             Filter = Loc.T("Msg_DatabaseFileFilter"),
             FileName = defaultBackupName,
+            InitialDirectory = EnsureBackupsFolder(),
             OverwritePrompt = true
         };
 
@@ -2371,6 +2372,8 @@ public sealed partial class MainViewModel : ObservableObject
         {
             App.LogStartupError("Database backup failed.", ex);
             StatusText = Loc.F("Msg_BackupFailed", ex.Message);
+            // The status bar is behind the administration window: say it where the operator looks.
+            MessageBox.Show(StatusText, Loc.T("Cap_Backup"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
         finally
         {
@@ -2383,6 +2386,7 @@ public sealed partial class MainViewModel : ObservableObject
         var dialog = new OpenFileDialog
         {
             Title = Loc.T("Msg_RestoreDialogTitle"),
+            InitialDirectory = EnsureBackupsFolder(),
             CheckFileExists = true,
             DefaultExt = ".db",
             Filter = Loc.T("Msg_DatabaseFileFilter")
@@ -2416,11 +2420,13 @@ public sealed partial class MainViewModel : ObservableObject
             await ReloadAfterDatabaseRestoreAsync();
 
             StatusText = Loc.T("Msg_RestoreCompletedSuccessfully");
+            MessageBox.Show(StatusText, Loc.T("Cap_Backup"), MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex)
         {
             App.LogStartupError("Database restore failed.", ex);
             StatusText = Loc.F("Msg_RestoreFailed", ex.Message);
+            MessageBox.Show(StatusText, Loc.T("Cap_Backup"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
         finally
         {
@@ -2432,9 +2438,8 @@ public sealed partial class MainViewModel : ObservableObject
     {
         try
         {
-            // Opens the backup folder itself, not the folder of whichever backup happened to be
-            // made during this session, so it works on a fresh launch.
-            var backupFolder = ResolveBackupsFolder();
+            // The folder where the last backup went, otherwise the usual one (also after a restart).
+            var backupFolder = LatestBackupFolder() ?? ResolveBackupsFolder();
             if (!Directory.Exists(backupFolder))
             {
                 StatusText = Loc.T("Msg_BackupFolderMissing");
@@ -4230,7 +4235,7 @@ public sealed partial class MainViewModel : ObservableObject
             var resultCount = resultViewModels.Count;
 
             // "shown" = after the new results are laid out and drawn: what the operator waits for.
-            _ = System.Windows.Application.Current.Dispatcher.BeginInvoke(
+            _ = System.Windows.Application.Current?.Dispatcher.BeginInvoke(
                 () => App.LogStartupMessage($"Sermon search: {resultCount} results, query {queryMilliseconds} ms, listed {listedMilliseconds} ms, shown {stopwatch.ElapsedMilliseconds} ms."),
                 System.Windows.Threading.DispatcherPriority.ContextIdle);
 
@@ -4953,7 +4958,7 @@ public sealed partial class MainViewModel : ObservableObject
             StatusText = ParagraphResults.Count == 0
                 ? Loc.F("Msg_SermonNoParagraphs", sermon.Title)
                 : Loc.F("Msg_ReadingSermon", sermon.Title, ParagraphResults.Count);
-            _ = System.Windows.Application.Current.Dispatcher.BeginInvoke(
+            _ = System.Windows.Application.Current?.Dispatcher.BeginInvoke(
                 () => App.LogStartupMessage($"Sermon opened: {sermon.SermonCode}, {paragraphs.Count} paragraphs, loaded {loadedMilliseconds} ms, shown {opening.ElapsedMilliseconds} ms."),
                 System.Windows.Threading.DispatcherPriority.ContextIdle);
         }
@@ -7615,6 +7620,26 @@ public sealed partial class MainViewModel : ObservableObject
     /// The folder every backup is written to, beside the database. Resolved the same way as
     /// the backup writers above, so the button opens exactly where they save.
     /// </summary>
+    /// <summary>The folder chosen for the backup of this session, when it is still there.</summary>
+    private string? LatestBackupFolder() =>
+        File.Exists(LatestBackupPath) ? Path.GetDirectoryName(LatestBackupPath) : null;
+
+    /// <summary>Backups and restores start in the usual folder; a read-only disk must not block them.</summary>
+    private static string EnsureBackupsFolder()
+    {
+        var folder = ResolveBackupsFolder();
+        try
+        {
+            Directory.CreateDirectory(folder);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            App.LogStartupError("The backup folder could not be created.", ex);
+        }
+
+        return folder;
+    }
+
     private static string ResolveBackupsFolder()
     {
         var databasePath = MessageFlowDatabase.DefaultDatabasePath;
@@ -7636,7 +7661,8 @@ public sealed partial class MainViewModel : ObservableObject
         try
         {
             var backupFolder = ResolveBackupsFolder();
-            return Directory.Exists(backupFolder) && Directory.EnumerateFiles(backupFolder).Any();
+            return LatestBackupFolder() is not null ||
+                   (Directory.Exists(backupFolder) && Directory.EnumerateFiles(backupFolder).Any());
         }
         catch (Exception)
         {

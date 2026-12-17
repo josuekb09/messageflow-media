@@ -1,3 +1,5 @@
+using System.IO;
+using MessageFlow.App;
 using MessageFlow.Search;
 
 namespace MessageFlow.Tests;
@@ -45,5 +47,35 @@ public sealed class FinalAuditTests
         var admin = Read(@"src\MessageFlow.App\AdminToolsWindow.xaml");
         Assert.DoesNotContain("CleanupTestDataCommand", admin, StringComparison.Ordinal);
         Assert.DoesNotContain("CleanupBrotherFrankCircularLettersCommand", admin, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(460, 205, 150)]  // 1920x1080 at 150 %, a sermon open: the buttons were cut off
+    [InlineData(460, 260, 230)]  // the same with long French or Kiswahili button texts
+    [InlineData(460, 100, 190)]
+    [InlineData(820, 205, 230)]
+    public void The_projection_buttons_always_fit_in_the_right_panel_or_scroll(double panel, double top, double actions)
+    {
+        var sizes = RightPanelLayout.Compute(panel, top, actions);
+        var shown = Math.Min(actions, sizes.Actions);
+        var list = sizes.List > 0 ? sizes.List + RightPanelLayout.ListFrame : 0;
+        Assert.True(top + shown + list <= panel, $"{top} + {shown} + {list} > {panel}");
+        Assert.InRange(sizes.List, 0, RightPanelLayout.ListMaxHeight);
+    }
+
+    [Fact]
+    public void A_large_window_keeps_the_whole_already_projected_list()
+    {
+        var sizes = RightPanelLayout.Compute(820, 205, 230);
+        Assert.False(sizes.Compact);
+        Assert.Equal(RightPanelLayout.ListMaxHeight, sizes.List);
+    }
+
+    [Fact]
+    public void Presentation_clickers_also_work_when_the_projector_window_has_the_keyboard()
+    {
+        var projector = Read(@"src\MessageFlow.App\ProjectWindow.xaml.cs");
+        Assert.Contains("Key.Right or Key.Down or Key.Space or Key.PageDown)", projector, StringComparison.Ordinal);
+        Assert.Contains("Key.Left or Key.Up or Key.Back or Key.PageUp)", projector, StringComparison.Ordinal);
     }
 }

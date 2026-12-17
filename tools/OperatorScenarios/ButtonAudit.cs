@@ -800,7 +800,7 @@ internal sealed partial class Runner
             return $"picture moves ({difference:0.0})";
         });
         var media = MediaFiles();
-        PasteFile(@"E:\Cache\mf\media\vertical-phone.mp4");
+        PasteFile(@"E:\Cache\mf\media\hevc-long.mp4");
         Audit("Optimise the video", "starts the conversion, with its progress", () =>
         {
             Wait(() => TryFind("OptimizeVideoButton") is { IsOffscreen: false, IsEnabled: true }, "not offered for an iPhone (HEVC) video", 15);
@@ -1484,6 +1484,10 @@ internal sealed partial class Runner
         Audit("↑ in the find box", "paragraph before", () => Changes(FindStatus, () => Type(VirtualKeyShort.UP)));
         Type(VirtualKeyShort.DOWN);
         Audit("Shift+Enter in the find box", "paragraph before", () => Changes(FindStatus, () => Type(VirtualKeyShort.SHIFT, VirtualKeyShort.RETURN)));
+        Type(VirtualKeyShort.DOWN);
+        Thread.Sleep(300);
+        Type(VirtualKeyShort.DOWN);
+        Thread.Sleep(300);
         Audit("Enter in the find box", "projects the paragraph found", () => Changes(ProjectionText, () => Type(VirtualKeyShort.RETURN)));
         Audit("Esc in the find box", "empties it", () =>
         {
@@ -2064,7 +2068,29 @@ internal sealed partial class Runner
         return $"picture changed ({difference:0.0})";
     }
 
-    private Bitmap ProjectorPicture() => PictureOf(ProjectionWindow() ?? throw new StepFailure("no projection window"));
+    /// <summary>The projector window's own picture, also when it lies behind the main window (one screen).</summary>
+    private Bitmap ProjectorPicture()
+    {
+        var projector = ProjectionWindow() ?? throw new StepFailure("no projection window");
+        var handle = projector.Properties.NativeWindowHandle.ValueOrDefault;
+        var size = projector.BoundingRectangle.Size;
+        using var whole = new Bitmap(Math.Max(1, size.Width), Math.Max(1, size.Height));
+        using (var target = Graphics.FromImage(whole))
+        {
+            var dc = target.GetHdc();
+            var drawn = AuditNative.PrintWindow(handle, dc, AuditNative.RenderFullContent);
+            target.ReleaseHdc(dc);
+            Need(drawn, "the projection window could not be photographed");
+        }
+
+        var small = new Bitmap(160, 90);
+        using var graphics = Graphics.FromImage(small);
+        graphics.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBilinear;
+        var edge = projector.BoundingRectangle.Height > 1000 ? 0 : 1;
+        graphics.DrawImage(whole, new Rectangle(0, 0, small.Width, small.Height),
+            new Rectangle(edge * 24, edge * 64, whole.Width - edge * 48, whole.Height - edge * 96), GraphicsUnit.Pixel);
+        return small;
+    }
 
     private static Bitmap PictureOf(AutomationElement element)
     {
@@ -2323,6 +2349,10 @@ internal static class AuditNative
 {
     public const uint WmClose = 0x0010;
     public const uint WmCommand = 0x0111;
+    public const uint RenderFullContent = 2;
+
+    [DllImport("user32.dll")]
+    public static extern bool PrintWindow(IntPtr handle, IntPtr dc, uint flags);
 
     private delegate bool EnumWindowsCallback(IntPtr handle, IntPtr parameter);
 

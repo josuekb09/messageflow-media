@@ -15,6 +15,11 @@ internal static class InputGuard
 {
     public static int ProcessId { get; set; }
 
+    public static void UseRealPixels() => SetProcessDpiAwarenessContext(-4);
+
+    [DllImport("user32.dll")]
+    private static extern bool SetProcessDpiAwarenessContext(nint context);
+
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(45);
 
     public static void NeedKeyboard()

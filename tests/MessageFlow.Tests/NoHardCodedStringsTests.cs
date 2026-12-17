@@ -39,6 +39,11 @@ public sealed class NoHardCodedStringsTests
         @"src\MessageFlow.App\AdminToolsWindow.xaml",
         @"src\MessageFlow.App\SettingsWindow.xaml",
         @"src\MessageFlow.App\AdminPinWindow.xaml",
+        @"src\MessageFlow.App\ManageSourcesWindow.xaml",
+        @"src\MessageFlow.App\AddContentSourceWindow.xaml",
+        @"src\MessageFlow.App\LibraryImportWindow.xaml",
+        @"src\MessageFlow.App\ImportPreviewWindow.xaml",
+        @"src\MessageFlow.App\ProductionVerificationWindow.xaml",
     ];
 
     /// <summary>
@@ -47,6 +52,7 @@ public sealed class NoHardCodedStringsTests
     /// </summary>
     private static readonly HashSet<string> SameInEveryLanguage = new(StringComparer.Ordinal)
     {
+        "Description", "Source", "Sources", "Type", "Documents",
         "MessageFlow", "OK", "KJV", "LSG", "SWHULB", "A-", "A+", "Menus", "Bible", "Ctrl+F", "Esc",
         "Sermons", "Sermons > {0}", "sermon", "document", "Centre", "Volume", "Logo (L)", "Auto", "Video",
         "Page {0}", "Administration", "Administration…",

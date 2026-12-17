@@ -27,6 +27,8 @@ internal static class Program
 {
     private static int Main(string[] args)
     {
+        // Real pixels everywhere: at 150 % the pictures were taken beside the controls.
+        InputGuard.UseRealPixels();
         var options = Options.Parse(args);
         Directory.CreateDirectory(options.Out);
         var runner = new Runner(options);

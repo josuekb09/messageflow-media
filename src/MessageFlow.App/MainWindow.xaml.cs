@@ -924,9 +924,23 @@ public partial class MainWindow : Window
                 if (ReferenceEquals(ParagraphResultsList.SelectedItem, selected))
                 {
                     ParagraphResultsList.ScrollIntoView(selected);
+                    KeepListKeyboardOn(selected);
                 }
             },
             System.Windows.Threading.DispatcherPriority.Loaded);
+    }
+
+    /// <summary>
+    /// The arrows of the projection move the chosen paragraph; the keyboard must follow it, or the
+    /// next Up/Down in the list would start again from the paragraph clicked long before.
+    /// </summary>
+    private void KeepListKeyboardOn(object selected)
+    {
+        if (ParagraphResultsList.IsKeyboardFocusWithin &&
+            ParagraphResultsList.ItemContainerGenerator.ContainerFromItem(selected) is ListBoxItem { IsKeyboardFocusWithin: false } item)
+        {
+            item.Focus();
+        }
     }
 
     private async void FavoritesList_MouseDoubleClick(object sender, MouseButtonEventArgs e)

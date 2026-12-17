@@ -1,6 +1,7 @@
 using System.IO;
 using System.Reflection;
 using MessageFlow.App.ViewModels;
+using MessageFlow.Core.Sermons;
 using MessageFlow.Data;
 using MessageFlow.Search;
 using Microsoft.EntityFrameworkCore;
@@ -56,6 +57,47 @@ public sealed class MissingContentProjectionTests : IDisposable
 
             Assert.Same(live, viewModel.ActiveProjectionContent);
             Assert.Contains("Nothing was projected", viewModel.StatusText, StringComparison.Ordinal);
+        });
+    }
+
+    /// <summary>1.0.13 final audit: "Project" in Favorites and History did nothing while a sermon was open.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A_saved_paragraph_is_projected_while_a_sermon_is_open(bool sameSermon)
+    {
+        Sta.Run(async () =>
+        {
+            Sermon open;
+            SermonParagraph wanted;
+            await using (var scope = provider.CreateAsyncScope())
+            {
+                var database = scope.ServiceProvider.GetRequiredService<MessageFlowDbContext>();
+                var author = new Author { FullName = "Test", DisplayName = "Test" };
+                Sermon Make(string code) => new()
+                {
+                    Title = code, SermonCode = code, Year = 1965, SourceFilePath = code, Author = author,
+                    Paragraphs = [new() { ParagraphNumber = 1, Text = code + " one" }, new() { ParagraphNumber = 2, Text = code + " two" }]
+                };
+                open = Make("65-0001");
+                var other = Make("65-0002");
+                database.AddRange(open, other);
+                await database.SaveChangesAsync();
+                wanted = (sameSermon ? open : other).Paragraphs.Single(paragraph => paragraph.ParagraphNumber == 2);
+            }
+
+            var viewModel = CreateViewModel();
+            await (Task)typeof(MainViewModel)
+                .GetMethod("OpenSermonAsync", BindingFlags.Instance | BindingFlags.NonPublic)!
+                .Invoke(viewModel, [new SermonResultViewModel(open.Id, open.Title, open.SermonCode, open.Year, 2)])!;
+            Assert.True(viewModel.IsSermonReadingMode, viewModel.StatusText);
+
+            await viewModel.ProjectSavedParagraphAsync(
+                new SavedParagraphViewModel(1, wanted.Id, "Saved", "65-0000", 1965, 2, "Preview", DateTime.UtcNow, "Favorite"));
+
+            Assert.Equal(wanted.Id, viewModel.SelectedParagraph?.ParagraphId);
+            Assert.Equal(wanted.Text, viewModel.ActiveProjectionContent?.BodyText);
+            Assert.Equal(sameSermon, viewModel.IsSermonReadingMode);
         });
     }
 
