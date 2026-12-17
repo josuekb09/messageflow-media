@@ -388,6 +388,14 @@ public sealed partial class MainViewModel
         }
     }
 
+    public void ReopenSelectedFreePage()
+    {
+        if (selectedSavedFreePage is not null)
+        {
+            LoadFreePageIntoEditor(selectedSavedFreePage);
+        }
+    }
+
     public bool HasSavedFreePages => SavedFreePages.Count > 0;
 
     private void LoadSavedFreePages()

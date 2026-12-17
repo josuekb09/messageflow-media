@@ -1,3 +1,4 @@
+using MessageFlow.App.Localization;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Windows;
@@ -26,19 +27,19 @@ public partial class LibraryImportWindow : Window
     public ObservableCollection<LibraryImportCandidate> Candidates { get; } = [];
 
     private string SelectedContentType =>
-        (ContentTypeBox.SelectedItem as ComboBoxItem)?.Content?.ToString() ?? LocalLibraryImportService.SermonType;
+        ContentTypeBox.SelectedIndex == 1 ? LocalLibraryImportService.SongType : LocalLibraryImportService.SermonType;
 
     private async void BrowseFiles_Click(object sender, RoutedEventArgs e)
     {
         var isSermon = SelectedContentType == LocalLibraryImportService.SermonType;
         var dialog = new OpenFileDialog
         {
-            Title = isSermon ? "Choose Brother Frank text-based PDFs" : "Choose Song files",
+            Title = Loc.T(isSermon ? "LibraryImport_ChoosePdfs" : "LibraryImport_ChooseSongs"),
             Multiselect = true,
             CheckFileExists = true,
             Filter = isSermon
-                ? "PDF files (*.pdf)|*.pdf"
-                : "Supported Song files (*.ppt;*.pptx;*.txt;*.pdf)|*.ppt;*.pptx;*.txt;*.pdf|All files (*.*)|*.*"
+                ? $"{Loc.T("LibraryImport_FilterPdf")} (*.pdf)|*.pdf"
+                : $"{Loc.T("LibraryImport_FilterSongs")} (*.ppt;*.pptx;*.txt;*.pdf)|*.ppt;*.pptx;*.txt;*.pdf|{Loc.T("LibraryImport_FilterAll")} (*.*)|*.*"
         };
 
         if (dialog.ShowDialog(this) == true)
@@ -51,7 +52,7 @@ public partial class LibraryImportWindow : Window
     {
         using var dialog = new System.Windows.Forms.FolderBrowserDialog
         {
-            Description = "Choose a local folder to scan. MessageFlow will not download files.",
+            Description = Loc.T("LibraryImport_FolderDialog"),
             UseDescriptionForTitle = true,
             ShowNewFolderButton = false
         };
@@ -76,7 +77,7 @@ public partial class LibraryImportWindow : Window
         var paths = files.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         Candidates.Clear();
         ImportButton.IsEnabled = false;
-        StatusTextBlock.Text = $"Scanning {paths.Count:N0} local file(s)...";
+        StatusTextBlock.Text = Loc.F("LibraryImport_Scanning", paths.Count);
 
         try
         {
@@ -90,12 +91,12 @@ public partial class LibraryImportWindow : Window
 
             var ready = Candidates.Count(candidate => candidate.CanImport);
             var selected = Candidates.Count(candidate => candidate.IsSelected);
-            StatusTextBlock.Text = $"Scan complete: {ready:N0} supported, {selected:N0} selected. Review titles, conflicts, and unsupported items before importing.";
+            StatusTextBlock.Text = Loc.F("LibraryImport_ScanDone", ready, selected);
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, ex.Message, "Library Import Scan", MessageBoxButton.OK, MessageBoxImage.Error);
-            StatusTextBlock.Text = $"Scan failed: {ex.Message}";
+            MessageBox.Show(this, ex.Message, Loc.T("LibraryImport_Title"), MessageBoxButton.OK, MessageBoxImage.Error);
+            StatusTextBlock.Text = Loc.F("LibraryImport_ScanFailed", ex.Message);
         }
         finally
         {
@@ -110,18 +111,18 @@ public partial class LibraryImportWindow : Window
         var selected = Candidates.Where(candidate => candidate.IsSelected && candidate.CanImport).ToList();
         if (selected.Count == 0)
         {
-            MessageBox.Show(this, "Select at least one supported item to import.", "Library Import", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(this, Loc.T("LibraryImport_SelectOne"), Loc.T("LibraryImport_Title"), MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
         if (selected.Any(candidate => string.IsNullOrWhiteSpace(candidate.Title)))
         {
-            MessageBox.Show(this, "Every selected item needs a title.", "Library Import", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(this, Loc.T("LibraryImport_NeedsTitle"), Loc.T("LibraryImport_Title"), MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
         ImportButton.IsEnabled = false;
-        StatusTextBlock.Text = $"Importing {selected.Count:N0} selected item(s)...";
+        StatusTextBlock.Text = Loc.F("LibraryImport_Importing", selected.Count);
         try
         {
             await using var scope = scopeFactory.CreateAsyncScope();
@@ -129,13 +130,13 @@ public partial class LibraryImportWindow : Window
             var service = new LocalLibraryImportService(dbContext);
             var imported = await service.ImportAsync(selected);
             await mainViewModel.RefreshLibrariesAfterImportAsync();
-            StatusTextBlock.Text = $"Imported {imported:N0} item(s). They are searchable now and remain available after restart.";
-            MessageBox.Show(this, $"Imported {imported:N0} item(s) into MessageFlow-managed storage.", "Library Import Complete", MessageBoxButton.OK, MessageBoxImage.Information);
+            StatusTextBlock.Text = Loc.F("LibraryImport_Done", imported);
+            MessageBox.Show(this, Loc.F("LibraryImport_Done", imported), Loc.T("LibraryImport_Title"), MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, $"Import failed and the current item was rolled back.\n\n{ex.Message}", "Library Import", MessageBoxButton.OK, MessageBoxImage.Error);
-            StatusTextBlock.Text = $"Import failed: {ex.Message}";
+            MessageBox.Show(this, Loc.F("LibraryImport_Failed", ex.Message), Loc.T("LibraryImport_Title"), MessageBoxButton.OK, MessageBoxImage.Error);
+            StatusTextBlock.Text = Loc.F("LibraryImport_Failed", ex.Message);
         }
         finally
         {

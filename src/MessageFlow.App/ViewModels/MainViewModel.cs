@@ -1522,6 +1522,45 @@ public sealed partial class MainViewModel : ObservableObject
             // After the window is interactive, so startup time is unchanged.
             _ = Task.Delay(TimeSpan.FromSeconds(3)).ContinueWith(_ => WarmSmartBibleSearchAsync(), TaskScheduler.Default).Unwrap();
         }
+
+        _ = WarmSermonSearchAsync();
+    }
+
+    /// <summary>
+    /// Runs two ordinary sermon searches in the background after startup and shows nothing. The
+    /// first real search and the first sermon opened used to wait 2 to 3 seconds while Windows read
+    /// the search index from the disk and .NET prepared the code.
+    /// </summary>
+    private async Task WarmSermonSearchAsync()
+    {
+        try
+        {
+            var language = ContentLanguageCode;
+            var sources = VisibleContentSourceIds;
+            var phrase = language switch
+            {
+                "fr" => "la parole de Dieu est la vérité",
+                "sw" => "neno la Mungu ni kweli",
+                _ => "the word of God is the truth"
+            };
+            var started = Stopwatch.StartNew();
+            foreach (var query in new[] { "62-0318", phrase })
+            {
+                var results = await LoadSearchResultsAsync(
+                    new SearchSnapshot(query, null, null, null, 0, false, language, sources),
+                    CancellationToken.None);
+                if (results.FirstOrDefault() is { } first)
+                {
+                    await LoadSermonParagraphsAsync(first.SermonId);
+                }
+            }
+
+            App.LogStartupMessage($"Sermon search ready in {started.ElapsedMilliseconds} ms.");
+        }
+        catch (Exception ex)
+        {
+            App.LogStartupError("Sermon search could not be prepared; the first search may be slow.", ex);
+        }
     }
 
     public Task RefreshFavoritesAsync()
@@ -3615,6 +3654,8 @@ public sealed partial class MainViewModel : ObservableObject
             return;
         }
 
+        KeepBibleSearchResults();
+
         suppressBibleSearchQueue = true;
         // Keep the search box in the active UI language (Genèse 1 / Mwanzo 1), not canonical English.
         BibleSearchText = Localizer.Instance.BookReference(item.BookName, item.Chapter.Value);
@@ -3740,6 +3781,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         BibleResults.Clear();
         BibleNavigationItems.Clear();
+        chosenBibleScopeKind = null;
         queryBibleBooks = [];
         queryBibleChapter = null;
         SetBibleListKind(BibleListKind.None);
@@ -4077,7 +4119,7 @@ public sealed partial class MainViewModel : ObservableObject
             OnPropertyChanged(nameof(SermonWithinSearchText));
         }
 
-        sermonWithinSearchStatus = "Find in selected Sermon.";
+        sermonWithinSearchStatus = Loc.T("Sermon_FindInSelected");
         OnPropertyChanged(nameof(SermonWithinSearchStatus));
         OnPropertyChanged(nameof(FocusedSermonMatchCount));
 
@@ -4236,6 +4278,7 @@ public sealed partial class MainViewModel : ObservableObject
             var searchService = scope.ServiceProvider.GetRequiredService<ISermonSearchService>();
             var dbContext = scope.ServiceProvider.GetRequiredService<MessageFlowDbContext>();
             var language = snapshot.AllLanguages ? null : snapshot.Language;
+            var timing = Stopwatch.StartNew();
 
             // The sources visible in the church UI are part of the query, not a filter applied to
             // the results afterwards. Removing rows after the query has already applied its LIMIT
@@ -4300,16 +4343,23 @@ public sealed partial class MainViewModel : ObservableObject
                     visibleSourceIds);
             }
 
+            var textMilliseconds = timing.ElapsedMilliseconds;
             cancellationToken.ThrowIfCancellationRequested();
             if (!snapshot.IsFilterOnlyBrowse)
             {
                 results = MergeTitleHits(await FindSermonsByTitleAsync(dbContext, snapshot, cancellationToken), results);
             }
 
+            var titleMilliseconds = timing.ElapsedMilliseconds - textMilliseconds;
             var viewModels = results
                 .Select(result => new ParagraphResultViewModel(result))
                 .ToList();
             await ApplyFavoriteStateAsync(dbContext, viewModels, cancellationToken);
+            if (timing.ElapsedMilliseconds > 500)
+            {
+                App.LogStartupMessage($"Sermon search slow: {snapshot.QueryText.Length} characters, text {textMilliseconds} ms, titles {titleMilliseconds} ms, total {timing.ElapsedMilliseconds} ms.");
+            }
+
             return viewModels;
         }, cancellationToken);
     }
@@ -4885,7 +4935,9 @@ public sealed partial class MainViewModel : ObservableObject
 
         try
         {
+            var opening = Stopwatch.StartNew();
             var paragraphs = await LoadSermonParagraphsAsync(sermon.SermonId);
+            var loadedMilliseconds = opening.ElapsedMilliseconds;
             if (focusedSermonId != sermon.SermonId || !isSermonReadingMode)
             {
                 return;
@@ -4901,6 +4953,9 @@ public sealed partial class MainViewModel : ObservableObject
             StatusText = ParagraphResults.Count == 0
                 ? Loc.F("Msg_SermonNoParagraphs", sermon.Title)
                 : Loc.F("Msg_ReadingSermon", sermon.Title, ParagraphResults.Count);
+            _ = System.Windows.Application.Current.Dispatcher.BeginInvoke(
+                () => App.LogStartupMessage($"Sermon opened: {sermon.SermonCode}, {paragraphs.Count} paragraphs, loaded {loadedMilliseconds} ms, shown {opening.ElapsedMilliseconds} ms."),
+                System.Windows.Threading.DispatcherPriority.ContextIdle);
         }
         catch (Exception ex)
         {
@@ -5782,7 +5837,7 @@ public sealed partial class MainViewModel : ObservableObject
                 return false;
             }
 
-            SetResults([paragraph], paragraph.ParagraphId);
+            ShowSavedParagraph(paragraph);
             StatusText = Loc.F("Msg_SelectedParagraph", paragraph.ParagraphNumber);
             return true;
         }
@@ -5792,6 +5847,32 @@ public sealed partial class MainViewModel : ObservableObject
             StatusText = Loc.F("Msg_SavedParagraphLoadFailed", ex.Message);
             return false;
         }
+    }
+
+    /// <summary>
+    /// A paragraph from Favorites, History or "Already projected". With a sermon open the results
+    /// list refuses new rows, so Project did nothing there: the paragraph is now chosen inside the
+    /// open sermon when it belongs to it, otherwise the open sermon is closed first.
+    /// </summary>
+    private void ShowSavedParagraph(ParagraphResultViewModel paragraph)
+    {
+        if (isSermonReadingMode)
+        {
+            var open = focusedSermonId == paragraph.SermonId
+                ? ParagraphResults.FirstOrDefault(candidate => candidate.ParagraphId == paragraph.ParagraphId)
+                : null;
+            if (open is not null)
+            {
+                // Cleared first: choosing the same paragraph again must also leave the Bible or the songs.
+                SelectedParagraph = null;
+                SelectedParagraph = open;
+                return;
+            }
+
+            ExitSermonReadingModeForGlobalSearch();
+        }
+
+        SetResults([paragraph], paragraph.ParagraphId);
     }
 
     private async Task<ParagraphResultViewModel?> LoadParagraphAsync(int paragraphId)

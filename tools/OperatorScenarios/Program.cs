@@ -65,6 +65,7 @@ internal sealed class Options
     public int SoakMinutes { get; private set; }
     public int MinAvailableMb { get; private set; } = 500;
     public bool Acceptance { get; private set; }
+    public bool Buttons { get; private set; }
     public string[] Only { get; private set; } = [];
 
     public static Options Parse(string[] args)
@@ -82,6 +83,7 @@ internal sealed class Options
                 case "--seed": options.Seed = int.Parse(value, CultureInfo.InvariantCulture); break;
                 case "--soak-minutes": options.SoakMinutes = int.Parse(value, CultureInfo.InvariantCulture); break;
                 case "--min-ram": options.MinAvailableMb = int.Parse(value, CultureInfo.InvariantCulture); break;
+                case "--buttons": options.Buttons = value == "1"; break;
                 case "--acceptance": options.Acceptance = value == "1"; break;
                 case "--only": options.Only = value.Split(',', StringSplitOptions.RemoveEmptyEntries); break;
             }
@@ -146,6 +148,12 @@ internal sealed partial class Runner : IDisposable
         {
             var language = Cases[code];
             PrepareLanguage(language);
+            if (options.Buttons)
+            {
+                RunButtonAudit(language);
+                continue;
+            }
+
             if (options.Acceptance)
             {
                 RunAcceptance(language);
@@ -301,7 +309,10 @@ internal sealed partial class Runner : IDisposable
         Keyboard.TypeSimultaneously(VirtualKeyShort.CONTROL, VirtualKeyShort.KEY_A);
         Keyboard.Type(query);
         var watch = Stopwatch.StartNew();
+        var mark = AppLogLength();
         Keyboard.Type(VirtualKeyShort.RETURN);
+        // The list still shows the previous search until the app says the new results are drawn.
+        WaitForAppLog(mark, "Sermon search:", $"the search for '{query}' gave no answer");
         WaitUntil(() => ItemCount("SermonResultsList") > 0, TimeSpan.FromSeconds(15), $"no sermon found for '{query}'");
         Record(timingName, watch.ElapsedMilliseconds);
     }
@@ -627,6 +638,7 @@ internal sealed partial class Runner : IDisposable
         var watch = Stopwatch.StartNew();
         // UseShellExecute: the app must not inherit this console's output handles.
         app = Application.Launch(new ProcessStartInfo(options.App) { WorkingDirectory = AppDirectory, UseShellExecute = true });
+        InputGuard.ProcessId = app.ProcessId;
         // The splash window comes first: wait for the top-level window that holds the search box.
         window = null;
         WaitUntil(() =>
@@ -757,17 +769,16 @@ internal sealed partial class Runner : IDisposable
 
         // Another program (an editor, a notification) can take the foreground; keys typed then
         // would go to it. Bring the operator window back and check it really has the keyboard.
-        for (var attempt = 0; attempt < 10; attempt++)
+        for (var attempt = 0; attempt < 30; attempt++)
         {
             if (attempt > 0)
             {
                 // A lone Alt press lets SetForegroundWindow succeed when Windows refuses it.
-                Keyboard.Press(VirtualKeyShort.ALT);
-                Keyboard.Release(VirtualKeyShort.ALT);
+                Keyboard.TapAlt();
             }
 
             window.SetForeground();
-            Thread.Sleep(60 + attempt * 40);
+            Thread.Sleep(60 + Math.Min(attempt, 10) * 40);
             // Compare the window, not the process: the projection window belongs to the app too,
             // and on one screen it takes the keyboard after each projection (Ctrl+1 is lost there,
             // Esc closes it).
@@ -999,7 +1010,7 @@ internal sealed partial class Runner : IDisposable
         }
         else
         {
-            element.Click();
+            Mouse.Click(element.GetClickablePoint());
         }
 
         Thread.Sleep(150);
@@ -1243,7 +1254,7 @@ internal sealed partial class Runner : IDisposable
                 Samples = memory.Count
             }
         };
-        var name = options.Acceptance ? $"summary-acceptance-{string.Join('-', options.Languages)}.json" : options.SoakMinutes > 0 ? $"summary-soak-{string.Join('-', options.Languages)}.json" : $"summary-{string.Join('-', options.Languages)}.json";
+        var name = options.Buttons ? "summary-buttons.json" : options.Acceptance ? $"summary-acceptance-{string.Join('-', options.Languages)}.json" : options.SoakMinutes > 0 ? $"summary-soak-{string.Join('-', options.Languages)}.json" : $"summary-{string.Join('-', options.Languages)}.json";
         File.WriteAllText(Path.Combine(options.Out, name), JsonSerializer.Serialize(summary, new JsonSerializerOptions { WriteIndented = true }));
         File.WriteAllLines(Path.Combine(options.Out, name.Replace(".json", "-memory.csv")), memory.Select(sample => $"{sample.When:HH:mm:ss},{sample.PrivateMb},{sample.WorkingMb}"));
         Log($"=== summary: crashes={crashes} languageChanges={languageChanges} lostProjections={lostProjections} modal={modalDialogs} logErrors={logErrorsSeen} failures={failures.Count}");

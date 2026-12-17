@@ -87,17 +87,6 @@
                     </StackPanel>
                 </Border>
 
-                <Border Margin="14,14,0,0" Padding="{StaticResource CardPadding}" Background="{DynamicResource CardBackgroundBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="{StaticResource BorderRadius}">
-                    <StackPanel>
-                        <Expander Header="{loc:Tr Admin_AdvancedCleanup}" Foreground="{DynamicResource SecondaryTextBrush}">
-                            <StackPanel Margin="0,12,0,0">
-                                <TextBlock Text="{loc:Tr Admin_AdvancedCleanupDetail}" Foreground="{DynamicResource MutedTextBrush}" FontSize="12" TextWrapping="Wrap" />
-                                <Button Content="{loc:Tr Admin_CleanupTestData}" Margin="0,10,0,0" Command="{Binding CleanupTestDataCommand}" ToolTip="{loc:Tr Admin_CleanupTestDataTooltip}" />
-                                <Button Content="{loc:Tr Admin_CleanupBrotherFrank}" Margin="0,10,0,0" Command="{Binding CleanupBrotherFrankCircularLettersCommand}" ToolTip="{loc:Tr Admin_CleanupBrotherFrankTooltip}" />
-                            </StackPanel>
-                        </Expander>
-                    </StackPanel>
-                </Border>
             </UniformGrid>
         </ScrollViewer>
 

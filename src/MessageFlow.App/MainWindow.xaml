@@ -621,6 +621,14 @@
                                          ItemsSource="{Binding SermonResults}"
                                          SelectedItem="{Binding SelectedSermon}"
                                          ItemContainerStyle="{StaticResource SermonCardItemStyle}">
+                                    <ListBox.Resources>
+                                        <!-- The app-wide ScrollViewer style sets CanContentScroll="False" on the ScrollViewer
+                                             inside this list, which beats the attached property above: every card was built
+                                             (798 for the longest sermon, 3 to 7 seconds). -->
+                                        <Style TargetType="ScrollViewer" BasedOn="{StaticResource {x:Type ScrollViewer}}">
+                                            <Setter Property="CanContentScroll" Value="True" />
+                                        </Style>
+                                    </ListBox.Resources>
                                     <ListBox.Style>
                                         <Style TargetType="ListBox" BasedOn="{StaticResource {x:Type ListBox}}">
                                             <Setter Property="Visibility" Value="Visible" />
@@ -1004,8 +1012,8 @@
                                         </ListBox.ItemTemplate>
                                     </ListBox>
 
-                                    <Border Margin="12,22,12,0"
-                                            Padding="16"
+                                    <Border Margin="4,8,4,0"
+                                            Padding="12,10"
                                             Background="{DynamicResource CardBackgroundBrush}"
                                             BorderBrush="{DynamicResource BorderBrush}"
                                             BorderThickness="1"
@@ -1025,19 +1033,32 @@
                                                 </Style.Triggers>
                                             </Style>
                                         </Border.Style>
+                                        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                                         <StackPanel>
-                                            <TextBlock Text="{loc:Tr Bible_ReadyToSearch}"
-                                                       Foreground="{DynamicResource PrimaryTextBrush}"
-                                                       FontSize="15"
-                                                       FontWeight="SemiBold"
-                                                       TextWrapping="Wrap" />
-                                            <TextBlock Text="{loc:Tr Bible_SearchHint}"
-                                                       Margin="0,6,0,0"
-                                                       Foreground="{DynamicResource MutedTextBrush}"
-                                                       FontSize="13"
-                                                       TextWrapping="Wrap" />
+                                            <!-- The hint gives its place to the earlier searches: on a small screen they were cut off. -->
+                                            <StackPanel>
+                                                <StackPanel.Style>
+                                                    <Style TargetType="StackPanel">
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding HasRecentBibleSearches}" Value="True">
+                                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </StackPanel.Style>
+                                                <TextBlock Text="{loc:Tr Bible_ReadyToSearch}"
+                                                           Foreground="{DynamicResource PrimaryTextBrush}"
+                                                           FontSize="15"
+                                                           FontWeight="SemiBold"
+                                                           TextWrapping="Wrap" />
+                                                <TextBlock Text="{loc:Tr Bible_SearchHint}"
+                                                           Margin="0,6,0,0"
+                                                           Foreground="{DynamicResource MutedTextBrush}"
+                                                           FontSize="13"
+                                                           TextWrapping="Wrap" />
+                                            </StackPanel>
                                             <!-- 1.0.12: this session's word searches. -->
-                                            <StackPanel Margin="0,14,0,0"
+                                            <StackPanel
                                                         Visibility="{Binding HasRecentBibleSearches, Converter={StaticResource BooleanToVisibilityConverter}}">
                                                 <TextBlock Text="{loc:Tr Bible_RecentSearches}"
                                                            Foreground="{DynamicResource SecondaryTextBrush}"
@@ -1055,6 +1076,7 @@
                                                 </ItemsControl>
                                             </StackPanel>
                                         </StackPanel>
+                                        </ScrollViewer>
                                     </Border>
                                 </Grid>
 
@@ -1560,6 +1582,7 @@
                                          Grid.Row="2"
                                          ItemsSource="{Binding SavedFreePages}"
                                          SelectedItem="{Binding SelectedSavedFreePage}"
+                                         PreviewMouseLeftButtonDown="SavedFreePagesList_PreviewMouseLeftButtonDown"
                                          BorderThickness="0"
                                          Background="Transparent"
                                          ScrollViewer.HorizontalScrollBarVisibility="Disabled">
@@ -1688,6 +1711,14 @@
                              ItemsSource="{Binding ParagraphResults}"
                              SelectedItem="{Binding SelectedParagraph}"
                              SelectionChanged="ParagraphResultsList_SelectionChanged">
+                        <ListBox.Resources>
+                            <!-- The app-wide ScrollViewer style sets CanContentScroll="False" on the ScrollViewer
+                                 inside this list, which beats the attached property above: every card was built
+                                 (798 for the longest sermon, 3 to 7 seconds). -->
+                            <Style TargetType="ScrollViewer" BasedOn="{StaticResource {x:Type ScrollViewer}}">
+                                <Setter Property="CanContentScroll" Value="True" />
+                            </Style>
+                        </ListBox.Resources>
                         <ListBox.Style>
                             <Style TargetType="ListBox" BasedOn="{StaticResource {x:Type ListBox}}">
                                 <Setter Property="Visibility" Value="Visible" />
@@ -1939,9 +1970,12 @@
                     BorderThickness="1"
                     CornerRadius="{StaticResource BorderRadius}"
                     ClipToBounds="True">
-                <Grid Margin="12"
+                <!-- Heights shared out by RightPanelLayout: the buttons stay reachable on a small screen. -->
+                <Grid x:Name="RightPanelGrid"
+                      Margin="12"
                       MinHeight="0"
-                      ClipToBounds="True">
+                      ClipToBounds="True"
+                      SizeChanged="RightPanel_SizeChanged">
                     <Grid.Resources>
                         <Style x:Key="RightPanelButtonStyle" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
                             <Setter Property="MinHeight" Value="34" />
@@ -1958,7 +1992,7 @@
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
 
-                    <StackPanel Grid.Row="0">
+                    <StackPanel x:Name="RightPanelTop" Grid.Row="0" SizeChanged="RightPanel_SizeChanged">
                         <TextBlock Text="{Binding PreviewHeader}"
                                    FontSize="16"
                                    FontWeight="SemiBold"
@@ -1985,7 +2019,8 @@
                                 <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
                             <!-- Author, library and document type of the open document. -->
-                            <TextBlock Margin="0,0,0,6"
+                            <TextBlock x:Name="RightPanelReadingMeta"
+                                       Margin="0,0,0,6"
                                        Text="{Binding SermonReadingMeta}"
                                        Foreground="{DynamicResource MutedTextBrush}"
                                        FontSize="12"
@@ -2064,8 +2099,9 @@
 
                     <!-- 1.0.13 phase 6: what reached the church screen today, newest first; star pins.
                          Click: in the preview only. Enter: project again. -->
-                    <Border Grid.Row="2"
-                            Margin="0,8,0,8"
+                    <Border x:Name="ProjectedTodayPanel"
+                            Grid.Row="2"
+                            Margin="0,4,0,6"
                             Padding="0,6,0,0"
                             BorderBrush="{DynamicResource BorderBrush}"
                             BorderThickness="0,1,0,0">
@@ -2143,8 +2179,13 @@
                         </StackPanel>
                     </Border>
 
-                    <StackPanel Grid.Row="3">
-                        <TextBlock Text="{Binding RightPanelTitle}"
+                    <ScrollViewer x:Name="RightPanelActionsScroll"
+                                  Grid.Row="3"
+                                  VerticalScrollBarVisibility="Auto"
+                                  HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel x:Name="RightPanelActions" SizeChanged="RightPanel_SizeChanged">
+                        <TextBlock x:Name="RightPanelHeading"
+                                   Text="{Binding RightPanelTitle}"
                                    Margin="2,0,2,4"
                                    Foreground="{DynamicResource MutedTextBrush}"
                                    FontSize="13"
@@ -2255,12 +2296,13 @@
                         </Button>
 
                         <!-- 1.0.12: projection background in one click, remembered between sessions. -->
-                        <TextBlock Text="{loc:Tr Live_Background}"
-                                   Margin="2,10,2,4"
-                                   Foreground="{DynamicResource MutedTextBrush}"
-                                   FontSize="13"
-                                   FontWeight="SemiBold" />
-                        <WrapPanel x:Name="LiveBackgroundChips">
+                        <WrapPanel x:Name="LiveBackgroundChips" Margin="0,8,0,0">
+                            <TextBlock Text="{loc:Tr Live_Background}"
+                                       Margin="2,0,8,0"
+                                       VerticalAlignment="Center"
+                                       Foreground="{DynamicResource MutedTextBrush}"
+                                       FontSize="13"
+                                       FontWeight="SemiBold" />
                             <RadioButton x:Name="LiveBackgroundBlack"
                                          Style="{StaticResource ScopeChipStyle}"
                                          GroupName="LiveBackground"
@@ -2283,12 +2325,14 @@
                                          IsChecked="{Binding IsLiveBackgroundTheme, Mode=OneWay}"
                                          Click="LiveBackgroundTheme_Click" />
                         </WrapPanel>
-                        <TextBlock Text="{Binding LiveBackgroundText}"
+                        <TextBlock x:Name="LiveBackgroundNote"
+                                   Text="{Binding LiveBackgroundText}"
                                    Margin="2,4,2,0"
                                    Foreground="{DynamicResource MutedTextBrush}"
                                    FontSize="12"
                                    TextWrapping="Wrap" />
                     </StackPanel>
+                    </ScrollViewer>
                 </Grid>
             </Border>
 

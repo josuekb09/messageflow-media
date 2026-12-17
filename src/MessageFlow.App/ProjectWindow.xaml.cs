@@ -27,17 +27,10 @@ public partial class ProjectWindow : Window
     private readonly bool isTestProjection;
     private readonly DispatcherTimer liveVideoWatchdog = new() { Interval = TimeSpan.FromSeconds(10) };
     private readonly List<string> projectionPages = [];
-    private bool isFullscreen;
     private bool updateQueued;
     private int pendingFirstWord = -1;
     private bool startOnLastPage;
     private int currentPageIndex;
-    private double restoreLeft;
-    private double restoreTop;
-    private double restoreWidth;
-    private double restoreHeight;
-    private WindowState restoreWindowState;
-    private ResizeMode restoreResizeMode;
 
     public ProjectWindow(MainViewModel viewModel)
         : this(viewModel, isTestProjection: false)
@@ -350,13 +343,6 @@ public partial class ProjectWindow : Window
             return;
         }
 
-        if (e.Key == Key.F11)
-        {
-            ToggleFullscreen();
-            e.Handled = true;
-            return;
-        }
-
         if ((Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control &&
             TryHandleProjectionTextSizeShortcut(e.Key))
         {
@@ -364,7 +350,7 @@ public partial class ProjectWindow : Window
             return;
         }
 
-        if (e.Key is Key.Right or Key.Down or Key.Space)
+        if (e.Key is Key.Right or Key.Down or Key.Space or Key.PageDown)
         {
             if (projectionPages.Count > 1 && currentPageIndex < projectionPages.Count - 1)
             {
@@ -379,7 +365,7 @@ public partial class ProjectWindow : Window
             return;
         }
 
-        if (e.Key is Key.Left or Key.Up or Key.Back)
+        if (e.Key is Key.Left or Key.Up or Key.Back or Key.PageUp)
         {
             if (projectionPages.Count > 1 && currentPageIndex > 0)
             {
@@ -682,57 +668,7 @@ public partial class ProjectWindow : Window
         return true;
     }
 
-    private void ToggleFullscreen()
-    {
-        if (!IsFullscreen)
-        {
-            restoreLeft = Left;
-            restoreTop = Top;
-            restoreWidth = Width;
-            restoreHeight = Height;
-            restoreWindowState = WindowState;
-            restoreResizeMode = ResizeMode;
-
-            ResizeMode = ResizeMode.NoResize;
-            WindowState = WindowState.Maximized;
-            isFullscreen = true;
-            QueueProjectionUpdate();
-            return;
-        }
-
-        EnsureRestoreBounds();
-        WindowState = WindowState.Normal;
-        Left = restoreLeft;
-        Top = restoreTop;
-        Width = restoreWidth;
-        Height = restoreHeight;
-        ResizeMode = restoreResizeMode;
-        WindowState = restoreWindowState == WindowState.Maximized ? WindowState.Normal : restoreWindowState;
-        isFullscreen = false;
-        QueueProjectionUpdate();
-    }
-
-    private bool IsFullscreen => isFullscreen || WindowState == WindowState.Maximized;
-
-    private void EnsureRestoreBounds()
-    {
-        if (restoreWidth > 0 && restoreHeight > 0)
-        {
-            return;
-        }
-
-        var screen = Forms.Screen.FromHandle(new WindowInteropHelper(this).Handle);
-        var workArea = screen.WorkingArea;
-        var availableWidth = Math.Max(360, workArea.Width - 96);
-        var availableHeight = Math.Max(320, workArea.Height - 96);
-
-        restoreWidth = Math.Min(1100, availableWidth);
-        restoreHeight = Math.Min(720, availableHeight);
-        restoreLeft = workArea.Left + ((workArea.Width - restoreWidth) / 2);
-        restoreTop = workArea.Top + ((workArea.Height - restoreHeight) / 2);
-        restoreWindowState = WindowState.Normal;
-        restoreResizeMode = ResizeMode.NoResize;
-    }
+    private bool IsFullscreen => WindowState == WindowState.Maximized;
 
     protected override void OnClosed(EventArgs e)
     {

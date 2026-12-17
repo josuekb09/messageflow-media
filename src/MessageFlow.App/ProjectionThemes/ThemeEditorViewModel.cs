@@ -102,6 +102,9 @@ public sealed class ThemeEditorViewModel : ObservableObject
 
     public RelayCommand UseForFreePageCommand { get; }
 
+    /// <summary>Only when the window was opened from the free page; elsewhere the button was always grey.</summary>
+    public bool CanUseForFreePage => useForFreePage is not null;
+
     /// <summary>1.0.13: the selected theme becomes the theme of sermons, Bible and songs, remembered.</summary>
     public RelayCommand UseForLibraryCommand { get; }
 

@@ -24,7 +24,7 @@
                        FontSize="26"
                        FontWeight="SemiBold" />
             <TextBlock Margin="0,6,0,0"
-                       Text="Import files already downloaded to this computer. Accepted files are copied into MessageFlow-managed storage. No Internet access, AI completion, or OCR is used."
+                       Text="{loc:Tr LibraryImport_Subtitle}"
                        Foreground="{DynamicResource SecondaryTextBrush}"
                        TextWrapping="Wrap" />
         </StackPanel>
@@ -41,16 +41,16 @@
             <ComboBox x:Name="ContentTypeBox"
                       SelectedIndex="0"
                       MinHeight="38">
-                <ComboBoxItem Content="Brother Frank Publications" />
-                <ComboBoxItem Content="Additional Songs" />
+                <ComboBoxItem Content="{loc:Tr LibraryImport_BrotherFrank}" />
+                <ComboBoxItem Content="{loc:Tr LibraryImport_AdditionalSongs}" />
             </ComboBox>
             <Button Grid.Column="2"
-                    Content="Browse Files"
-                    ToolTip="Choose one or more local files"
+                    Content="{loc:Tr LibraryImport_BrowseFiles}"
+                    ToolTip="{loc:Tr LibraryImport_BrowseFilesTooltip}"
                     Click="BrowseFiles_Click" />
             <Button Grid.Column="4"
-                    Content="Browse Folder"
-                    ToolTip="Choose a local folder to scan"
+                    Content="{loc:Tr LibraryImport_BrowseFolder}"
+                    ToolTip="{loc:Tr LibraryImport_BrowseFolderTooltip}"
                     Click="BrowseFolder_Click" />
         </Grid>
 
@@ -63,11 +63,11 @@
                   HeadersVisibility="Column"
                   GridLinesVisibility="Horizontal">
             <DataGrid.Columns>
-                <DataGridCheckBoxColumn Header="Import" Binding="{Binding IsSelected}" Width="64" />
-                <DataGridTextColumn Header="File" Binding="{Binding FileName}" IsReadOnly="True" Width="190" />
-                <DataGridTextColumn Header="Title (editable)" Binding="{Binding Title, UpdateSourceTrigger=PropertyChanged}" Width="240" />
-                <DataGridTextColumn Header="Items" Binding="{Binding ItemCount}" IsReadOnly="True" Width="70" />
-                <DataGridTextColumn Header="Scan / Import status" Binding="{Binding Status}" IsReadOnly="True" Width="*" />
+                <DataGridCheckBoxColumn Header="{loc:Tr LibraryImport_ColumnImport}" Binding="{Binding IsSelected}" Width="64" />
+                <DataGridTextColumn Header="{loc:Tr LibraryImport_ColumnFile}" Binding="{Binding FileName}" IsReadOnly="True" Width="190" />
+                <DataGridTextColumn Header="{loc:Tr LibraryImport_ColumnTitle}" Binding="{Binding Title, UpdateSourceTrigger=PropertyChanged}" Width="240" />
+                <DataGridTextColumn Header="{loc:Tr LibraryImport_ColumnItems}" Binding="{Binding ItemCount}" IsReadOnly="True" Width="70" />
+                <DataGridTextColumn Header="{loc:Tr LibraryImport_ColumnStatus}" Binding="{Binding Status}" IsReadOnly="True" Width="*" />
             </DataGrid.Columns>
         </DataGrid>
 
@@ -79,14 +79,14 @@
                 <ColumnDefinition Width="110" />
             </Grid.ColumnDefinitions>
             <TextBlock x:Name="StatusTextBlock"
-                       Text="Choose files or a folder, then review the scan results."
+                       Text="{loc:Tr LibraryImport_Hint}"
                        Foreground="{DynamicResource SecondaryTextBrush}"
                        VerticalAlignment="Center"
                        TextWrapping="Wrap" />
             <Button x:Name="ImportButton"
                     Grid.Column="1"
-                    Content="Import Selected"
-                    ToolTip="Copy and transactionally import checked files"
+                    Content="{loc:Tr LibraryImport_ImportSelected}"
+                    ToolTip="{loc:Tr LibraryImport_ImportSelectedTooltip}"
                     Click="ImportSelected_Click" />
             <Button Grid.Column="3"
                     Content="{loc:Tr Common_Close}"

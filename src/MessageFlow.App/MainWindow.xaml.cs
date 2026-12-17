@@ -660,7 +660,27 @@ public partial class MainWindow : Window
             Owner = this
         };
         window.ShowDialog();
+        viewModel.RefreshLiveBackgroundChips();
         ReturnFocusToContent();
+    }
+
+    /// <summary>Shares the height of the right panel between its parts (see <see cref="RightPanelLayout"/>).</summary>
+    private void RightPanel_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (!e.HeightChanged)
+        {
+            return;
+        }
+
+        var sizes = RightPanelLayout.Compute(RightPanelGrid.ActualHeight, RightPanelTop.ActualHeight, RightPanelActions.ActualHeight);
+        // Lines that only repeat what is already on screen go first.
+        var detail = sizes.Compact ? Visibility.Collapsed : Visibility.Visible;
+        RightPanelReadingMeta.Visibility = detail;
+        RightPanelHeading.Visibility = detail;
+        LiveBackgroundNote.Visibility = detail;
+        ProjectedTodayList.MaxHeight = sizes.List;
+        ProjectedTodayPanel.Visibility = sizes.List > 0 ? Visibility.Visible : Visibility.Collapsed;
+        RightPanelActionsScroll.MaxHeight = sizes.Actions;
     }
 
     private void HandleNavigationKey(WpfKeyEventArgs e) =>
@@ -966,6 +986,16 @@ public partial class MainWindow : Window
         }
 
         return element as T;
+    }
+
+    /// <summary>A click on the saved page already chosen (it is, right after Save) shows it again.</summary>
+    private void SavedFreePagesList_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.OriginalSource is DependencyObject source &&
+            ItemsControl.ContainerFromElement(SavedFreePagesList, source) is ListBoxItem { IsSelected: true })
+        {
+            viewModel.ReopenSelectedFreePage();
+        }
     }
 
     private async void HistoryList_MouseDoubleClick(object sender, MouseButtonEventArgs e)

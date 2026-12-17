@@ -9,6 +9,8 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- The button audit finds the controls by the names the app shows in each language. -->
+    <ProjectReference Include="..\..\src\MessageFlow.Core\MessageFlow.Core.csproj" />
     <PackageReference Include="FlaUI.UIA3" Version="4.0.0" />
   </ItemGroup>
 

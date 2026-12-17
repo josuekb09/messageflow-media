@@ -298,8 +298,15 @@ public sealed partial class MainViewModel
         }
     }
 
-    private BibleSearchScope? BuildChosenBibleScope()
+    private BibleSearchScope? BuildChosenBibleScope(string queryText)
     {
+        // "Jean lumière" typed after the chip of another book was chosen: the book typed decides.
+        var typedBooks = BibleSmartQueryParser.Parse(queryText).Books.Select(book => book.Name).ToList();
+        if (chosenBibleScopeKind is not null && typedBooks.Count > 0 && !typedBooks.SequenceEqual(CurrentScopeBooks))
+        {
+            chosenBibleScopeKind = null;
+        }
+
         return chosenBibleScopeKind switch
         {
             null => null,
@@ -405,7 +412,7 @@ public sealed partial class MainViewModel
             queryText,
             translationId,
             language,
-            BuildChosenBibleScope(),
+            BuildChosenBibleScope(queryText),
             BuildOpenBibleScope());
 
         SmartBibleSearchResponse? response;
@@ -442,8 +449,14 @@ public sealed partial class MainViewModel
             return null;
         }
 
-        queryBibleBooks = response.ScopeFromQuery ? response.Query.Books.Select(book => book.Name).ToList() : [];
-        queryBibleChapter = response.ScopeFromQuery ? response.Query.Chapter : null;
+        // A chosen chip keeps the book and chapter it names; forgetting them here hid the chip as
+        // soon as it was clicked, and the next search silently looked in the whole Bible.
+        if (request.ChosenScope is not { Kind: BibleSearchScopeKind.Book or BibleSearchScopeKind.Chapter })
+        {
+            queryBibleBooks = response.ScopeFromQuery ? response.Query.Books.Select(book => book.Name).ToList() : [];
+            queryBibleChapter = response.ScopeFromQuery ? response.Query.Chapter : null;
+        }
+
         SetEffectiveBibleScope(response.Scope);
         BibleDidYouMean = response.DidYouMean ?? string.Empty;
 
@@ -534,16 +547,7 @@ public sealed partial class MainViewModel
             return;
         }
 
-        RememberBibleSearch(BibleSearchText);
-        if (bibleListKind == BibleListKind.SearchResults)
-        {
-            lastBibleSearchResult = (new BibleNavigationResult(
-                BibleNavigationItems.ToList(),
-                BibleResults.ToList(),
-                StatusText,
-                AutoPreviewFirstVerse: false), BibleSearchText);
-        }
-
+        KeepBibleSearchResults();
         var reference = new BibleReference(item.Verse.BookName, item.Verse.Chapter, item.Verse.Verse, true, string.Empty);
         var result = await BuildReferenceNavigationAsync(reference, CancellationToken.None);
         suppressBibleSearchQueue = true;
@@ -551,6 +555,20 @@ public sealed partial class MainViewModel
         suppressBibleSearchQueue = false;
         ApplyBibleNavigationResult(result, selectExactOrKeywordVerse: true);
         StatusText = result.StatusText;
+    }
+
+    /// <summary>Before a chapter opens from the results (its heading or a verse): "Back to results" needs them.</summary>
+    private void KeepBibleSearchResults()
+    {
+        if (bibleListKind == BibleListKind.SearchResults)
+        {
+            RememberBibleSearch(BibleSearchText);
+            lastBibleSearchResult = (new BibleNavigationResult(
+                BibleNavigationItems.ToList(),
+                BibleResults.ToList(),
+                StatusText,
+                AutoPreviewFirstVerse: false), BibleSearchText);
+        }
     }
 
     /// <summary>Enter on a found verse: project it.</summary>

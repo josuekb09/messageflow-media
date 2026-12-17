@@ -50,7 +50,7 @@
                             <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
 
-                        <TextBlock Text="Source"
+                        <TextBlock Text="{loc:Tr ImportPreview_Source}"
                                    Foreground="{DynamicResource MutedTextBrush}"
                                    FontSize="13" />
                         <TextBlock Grid.Column="1"
@@ -59,7 +59,7 @@
                                    TextWrapping="Wrap" />
 
                         <TextBlock Grid.Row="1"
-                                   Text="Type"
+                                   Text="{loc:Tr ImportPreview_Type}"
                                    Margin="0,10,0,0"
                                    Foreground="{DynamicResource MutedTextBrush}"
                                    FontSize="13" />
@@ -72,7 +72,7 @@
                                    TextWrapping="Wrap" />
 
                         <TextBlock Grid.Row="2"
-                                   Text="Folder"
+                                   Text="{loc:Tr Common_Folder}"
                                    Margin="0,10,0,0"
                                    Foreground="{DynamicResource MutedTextBrush}"
                                    FontSize="13" />
@@ -84,7 +84,7 @@
                                    TextWrapping="Wrap" />
 
                         <TextBlock Grid.Row="3"
-                                   Text="Estimated author"
+                                   Text="{loc:Tr ImportPreview_EstimatedAuthor}"
                                    Margin="0,10,0,0"
                                    Foreground="{DynamicResource MutedTextBrush}"
                                    FontSize="13" />
@@ -113,7 +113,7 @@
                         </Grid.RowDefinitions>
 
                         <StackPanel Grid.Column="0">
-                            <TextBlock Text="PDF files found"
+                            <TextBlock Text="{loc:Tr ImportPreview_PdfFilesFound}"
                                        Foreground="{DynamicResource MutedTextBrush}"
                                        FontSize="13" />
                             <TextBlock Text="{Binding PdfFilesFound, StringFormat={}{0:N0}, Mode=OneWay}"
@@ -123,7 +123,7 @@
                         </StackPanel>
 
                         <StackPanel Grid.Column="1">
-                            <TextBlock Text="Ready to import"
+                            <TextBlock Text="{loc:Tr ImportPreview_ReadyToImport}"
                                        Foreground="{DynamicResource MutedTextBrush}"
                                        FontSize="13" />
                             <TextBlock Text="{Binding ReadyToImportFiles, StringFormat={}{0:N0}, Mode=OneWay}"
@@ -136,7 +136,7 @@
                         <StackPanel Grid.Row="1"
                                     Grid.Column="0"
                                     Margin="0,18,0,0">
-                            <TextBlock Text="Already imported"
+                            <TextBlock Text="{loc:Tr ImportPreview_AlreadyImported}"
                                        Foreground="{DynamicResource MutedTextBrush}"
                                        FontSize="13" />
                             <TextBlock Text="{Binding AlreadyImportedFiles, StringFormat={}{0:N0}, Mode=OneWay}"
@@ -148,7 +148,7 @@
                         <StackPanel Grid.Row="1"
                                     Grid.Column="1"
                                     Margin="0,18,0,0">
-                            <TextBlock Text="Invalid or missing"
+                            <TextBlock Text="{loc:Tr ImportPreview_InvalidOrMissing}"
                                        Foreground="{DynamicResource MutedTextBrush}"
                                        FontSize="13" />
                             <TextBlock Text="{Binding InvalidOrMissingFilesCount, StringFormat={}{0:N0}, Mode=OneWay}"
@@ -176,7 +176,7 @@
                         </Style>
                     </Border.Style>
                     <StackPanel>
-                        <TextBlock Text="Brother Frank paragraph quality preview"
+                        <TextBlock Text="{loc:Tr ImportPreview_QualityHeading}"
                                    FontSize="14"
                                    FontWeight="SemiBold" />
                         <Grid Margin="0,12,0,0">
@@ -192,7 +192,7 @@
                                 <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
 
-                            <TextBlock Text="Total extracted paragraphs"
+                            <TextBlock Text="{loc:Tr ImportPreview_TotalParagraphs}"
                                        Foreground="{DynamicResource MutedTextBrush}"
                                        FontSize="13" />
                             <TextBlock Grid.Row="1"
@@ -202,7 +202,7 @@
                                        FontWeight="SemiBold" />
 
                             <TextBlock Grid.Column="1"
-                                       Text="Accepted paragraphs"
+                                       Text="{loc:Tr ImportPreview_AcceptedParagraphs}"
                                        Foreground="{DynamicResource MutedTextBrush}"
                                        FontSize="13" />
                             <TextBlock Grid.Row="1"
@@ -214,7 +214,7 @@
                                        FontWeight="SemiBold" />
 
                             <TextBlock Grid.Column="2"
-                                       Text="Rejected page numbers"
+                                       Text="{loc:Tr ImportPreview_RejectedPageNumbers}"
                                        Foreground="{DynamicResource MutedTextBrush}"
                                        FontSize="13" />
                             <TextBlock Grid.Row="1"
@@ -225,7 +225,7 @@
                                        FontWeight="SemiBold" />
 
                             <TextBlock Grid.Row="2"
-                                       Text="Rejected corrupted text"
+                                       Text="{loc:Tr ImportPreview_RejectedCorrupted}"
                                        Margin="0,16,0,0"
                                        Foreground="{DynamicResource MutedTextBrush}"
                                        FontSize="13" />
@@ -237,7 +237,7 @@
 
                             <TextBlock Grid.Row="2"
                                        Grid.Column="1"
-                                       Text="Rejected headers/footers"
+                                       Text="{loc:Tr ImportPreview_RejectedHeaders}"
                                        Margin="0,16,0,0"
                                        Foreground="{DynamicResource MutedTextBrush}"
                                        FontSize="13" />
@@ -250,7 +250,7 @@
 
                             <TextBlock Grid.Row="2"
                                        Grid.Column="2"
-                                       Text="Rejected too short"
+                                       Text="{loc:Tr ImportPreview_RejectedTooShort}"
                                        Margin="0,16,0,0"
                                        Foreground="{DynamicResource MutedTextBrush}"
                                        FontSize="13" />
@@ -271,7 +271,7 @@
                         BorderThickness="1"
                         CornerRadius="6">
                     <StackPanel>
-                        <TextBlock Text="Sample parsed metadata"
+                        <TextBlock Text="{loc:Tr ImportPreview_SampleMetadata}"
                                    FontSize="14"
                                    FontWeight="SemiBold" />
                         <ItemsControl ItemsSource="{Binding MetadataSamples, Mode=OneWay}"
@@ -303,7 +303,7 @@
                                                        TextWrapping="Wrap" />
 
                                             <TextBlock Grid.Row="1"
-                                                       Text="Title"
+                                                       Text="{loc:Tr Common_Title}"
                                                        Margin="0,8,0,0"
                                                        Foreground="{DynamicResource MutedTextBrush}"
                                                        FontSize="13" />
@@ -314,7 +314,7 @@
                                                        TextWrapping="Wrap" />
 
                                             <TextBlock Grid.Row="2"
-                                                       Text="Code / Year"
+                                                       Text="{loc:Tr ImportPreview_CodeYear}"
                                                        Margin="0,6,0,0"
                                                        Foreground="{DynamicResource MutedTextBrush}"
                                                        FontSize="13" />
@@ -328,7 +328,7 @@
                                             </TextBlock>
 
                                             <TextBlock Grid.Row="3"
-                                                       Text="Author"
+                                                       Text="{loc:Tr Common_Author}"
                                                        Margin="0,6,0,0"
                                                        Foreground="{DynamicResource MutedTextBrush}"
                                                        FontSize="13" />
@@ -339,7 +339,7 @@
                                                        TextWrapping="Wrap" />
 
                                             <TextBlock Grid.Row="4"
-                                                       Text="Type / Status"
+                                                       Text="{loc:Tr ImportPreview_TypeStatus}"
                                                        Margin="0,6,0,0"
                                                        Foreground="{DynamicResource MutedTextBrush}"
                                                        FontSize="13" />
@@ -374,7 +374,7 @@
                         BorderThickness="1"
                         CornerRadius="6">
                     <StackPanel>
-                        <TextBlock Text="Invalid or missing files"
+                        <TextBlock Text="{loc:Tr ImportPreview_InvalidFiles}"
                                    FontSize="14"
                                    FontWeight="SemiBold" />
                         <TextBlock Text="{Binding InvalidOrMissingFilesDisplay, Mode=OneWay}"
@@ -397,7 +397,7 @@
             </Grid.ColumnDefinitions>
 
             <TextBlock Grid.Column="0"
-                       Text="Cancel stops here. Start Import writes only new local PDFs to the database."
+                       Text="{loc:Tr ImportPreview_Footer}"
                        Foreground="{DynamicResource MutedTextBrush}"
                        FontSize="13"
                        VerticalAlignment="Center"
@@ -408,7 +408,7 @@
                     BorderBrush="{DynamicResource DisabledBackgroundBrush}"
                     Click="Cancel_Click" />
             <Button Grid.Column="3"
-                    Content="Start Import"
+                    Content="{loc:Tr ImportPreview_Start}"
                     IsEnabled="{Binding CanStartImport, Mode=OneWay}"
                     Click="StartImport_Click" />
         </Grid>

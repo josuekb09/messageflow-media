@@ -193,6 +193,8 @@ internal sealed partial class Runner
     private void OpenByCode(string code, string timing)
     {
         SearchSermon(code, "code-search");
+        WaitUntil(() => FirstItemsText("SermonResultsList", 1).Contains(Fold(code), StringComparison.Ordinal),
+            TimeSpan.FromSeconds(5), $"'{code}' is not the first result ({Shorten(FirstItemsText("SermonResultsList", 1))})");
         OpenFirstResult(timing);
     }
 
@@ -201,6 +203,7 @@ internal sealed partial class Runner
         var first = Find("SermonResultsList").FindFirstChild(cf => cf.ByControlType(ControlType.ListItem))
             ?? throw new StepFailure("no result to open");
         var watch = System.Diagnostics.Stopwatch.StartNew();
+        var mark = AppLogLength();
         first.Patterns.SelectionItem.Pattern.Select();
         // A document found by its words shows the matching paragraphs first: "Open the sermon"
         // (the button on the result) opens it whole, which is what the arrows walk through.
@@ -209,8 +212,15 @@ internal sealed partial class Runner
             open.AsButton().Invoke();
         }
 
-        WaitUntil(() => ItemCount("ParagraphResultsList") > 0, TimeSpan.FromSeconds(15), "the paragraphs did not appear");
-        Record(timing, watch.ElapsedMilliseconds);
+        WaitForAppLog(mark, "Sermon opened:", "the sermon did not open");
+        // The app's own measure: this tool's reading of a long sermon's tree takes longer than the opening.
+        var shown = System.Text.RegularExpressions.Regex.Match(LastLogLine(mark, "Sermon opened:"), @"shown (\d+) ms");
+        Record(timing, shown.Success ? long.Parse(shown.Groups[1].Value, CultureInfo.InvariantCulture) : watch.ElapsedMilliseconds);
+        WaitUntil(() => ItemCount("ParagraphResultsList") > 0, TimeSpan.FromSeconds(30), "the paragraphs did not appear");
+        if (shown.Success && timings[timing][^1] > 1000)
+        {
+            throw new StepFailure($"the sermon took {timings[timing][^1]} ms to appear (target: under 1 s)");
+        }
     }
 
     private void ThisSermonFind(string word)
