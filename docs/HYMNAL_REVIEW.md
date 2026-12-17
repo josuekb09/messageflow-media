@@ -1,15 +1,15 @@
 # The Christian Hymnal — relecture (1.0.13, phase 8)
 
 Texte de référence : `E:\The christian hymnal\The Christian Hymnal v4.pdf` (203 chants ; 64 n'existe pas ; 113 à 130 manquent volontairement).
-Comparé aux 24 photos du livre imprimé du même dossier. **Aucun mot n'a été changé** : MessageFlow projette le texte du PDF, tel quel. Les différences ci-dessous sont à trancher par toi.
+Comparé aux 24 photos du livre imprimé du même dossier. **Le livre imprimé est la vraie source** (décision de Josué, 17 décembre 2026) : 5 chants du PDF ont été corrigés d'après le livre, tout le reste est le texte du PDF, tel quel.
 
 ## Résumé
 
-- 203 chants importés : numéro, titre, couplets ; **153** ont un CHORUS, répété après chaque couplet ; les **50** autres restent couplet après couplet.
+- 203 chants importés : numéro, titre, couplets ; **152** ont un CHORUS, répété après chaque couplet ; les **51** autres restent couplet après couplet.
 - Recherche par numéro (taper `25`), par titre et par paroles. Recueil affiché « The Christian Hymnal » dans les résultats (langue : anglais).
 - Tonalité : **159** lues avec certitude sur les photos, montrées à l'opérateur seulement (carte du résultat et ligne d'aperçu, « Tonalité : Ab »), **jamais projetées**.
 - 164 chants vus sur les photos, 39 non photographiés (sans tonalité pour l'instant).
-- Différences de texte livre / PDF : 6 chants (liste ci-dessous) ; tout le reste vu sur les photos est identique mot pour mot.
+- Différences de texte livre / PDF : 6 chants, toutes tranchées (liste ci-dessous) ; tout le reste vu sur les photos est identique mot pour mot.
 
 ## Tonalités à vérifier
 
@@ -26,22 +26,23 @@ Pour ajouter ou corriger une tonalité : me dire « n° X = Bb » ; rien d'autre
 
 ## Différences entre le livre imprimé et le PDF
 
-Le PDF est la référence et n'a pas été modifié. Dis-moi pour chacune si le PDF doit suivre le livre.
+Décisions de Josué du 17 décembre 2026 : le livre est suivi pour 57, 67, 167, 171 et 180 ; pour 18, « thrones » est gardé (coquille d'imprimeur). Corrections enregistrées dans `tools/ImportChristianHymnal/book_corrections.json`.
 
-| N° | Titre | Où | Livre imprimé | PDF (projeté) |
-|---|---|---|---|---|
-| 18 | ONWARD, CHRISTIAN SOLDIER | verse 3 line 1 | Crowns and thornes may perish, | Crowns and thrones may perish, |
-| 57 | BATTLE HYMN OF REPUBLIC | verse 2 line 2 | They have builded Him an altar in the evening dews and damps; | They have built Him an altar in the evening dews and damps; |
-| 67 | TO BE LIKE HIM | verse 1 line 3 | My faithful Saviour, how rich His favor! | My faithful Saviour, how rich His favors! |
-| 167 | THE OLD RUGGED CROSS | verse 1 line 2 | The emblem of suff'ring and shame, | The emblem of suffering and shame, |
-| 171 | WONDERFUL PEACE | verse 1 line 1 | Far away in the depth of my spirit tonight | Far away in the depths of my spirit tonight |
-| 180 | CLOSE TO THEE | layout | no CHORUS heading; the 'Close to Thee' refrain is printed inside every verse (8 lines per verse) | separate [CHORUS] block |
-| 180 | CLOSE TO THEE | verse 2 refrain lines 3-4 | Gladly will I toil and suffer, / Only let me walk with Thee. | chorus: All along my pilgrim journey, / Savior, let me walk with Thee. |
-| 180 | CLOSE TO THEE | verse 3 refrain lines 3-4 | Then the gate of life eternal / May I enter, Lord, with Thee. | chorus: All along my pilgrim journey, / Savior, let me walk with Thee. |
+| N° | Titre | Où | Livre imprimé | PDF | Projeté |
+|---|---|---|---|---|---|
+| 18 | ONWARD, CHRISTIAN SOLDIER | verse 3 line 1 | Crowns and thornes may perish, | Crowns and thrones may perish, | PDF |
+| 57 | BATTLE HYMN OF REPUBLIC | verse 2 line 2 | They have builded Him an altar in the evening dews and damps; | They have built Him an altar in the evening dews and damps; | **livre** |
+| 67 | TO BE LIKE HIM | verse 1 line 3 | My faithful Saviour, how rich His favor! | My faithful Saviour, how rich His favors! | **livre** |
+| 167 | THE OLD RUGGED CROSS | verse 1 line 2 | The emblem of suff'ring and shame, | The emblem of suffering and shame, | **livre** |
+| 171 | WONDERFUL PEACE | verse 1 line 1 | Far away in the depth of my spirit tonight | Far away in the depths of my spirit tonight | **livre** |
+| 180 | CLOSE TO THEE | layout | no CHORUS heading; the 'Close to Thee' refrain is printed inside every verse (8 lines per verse) | separate [CHORUS] block | **livre** |
+| 180 | CLOSE TO THEE | verse 2 refrain lines 3-4 | Gladly will I toil and suffer, / Only let me walk with Thee. | chorus: All along my pilgrim journey, / Savior, let me walk with Thee. | **livre** |
+| 180 | CLOSE TO THEE | verse 3 refrain lines 3-4 | Then the gate of life eternal / May I enter, Lord, with Thee. | chorus: All along my pilgrim journey, / Savior, let me walk with Thee. | **livre** |
 
 Remarques :
-- **180 CLOSE TO THEE** : le livre n'a pas de titre CHORUS ; la fin du refrain change à chaque couplet (couplet 2 : « Gladly will I toil and suffer, / Only let me walk with Thee. » ; couplet 3 : « Then the gate of life eternal / May I enter, Lord, with Thee. »). Le PDF répète la même fin (« All along my pilgrim journey, / Savior, let me walk with Thee. ») : c'est ce qui est projeté.
-- **18** : « thornes » dans le livre est probablement une coquille ; le PDF a « thrones ».
+- **180 CLOSE TO THEE** : 3 couplets de 8 lignes comme dans le livre, sans CHORUS séparé ; chaque couplet finit par ses propres lignes de refrain.
+- **18** : « thornes » dans le livre est une coquille ; « thrones » est projeté.
+- **66 et 90** : tonalité laissée vide jusqu'à ta vérification dans le livre.
 - 111 et 148 : les tirets longs (« balance—What Then? », « Almost—but lost! ») sont bien dans le PDF et projetés correctement.
 
 ## Parties non vérifiées sur les photos
@@ -213,7 +214,7 @@ Remarques :
 | 177 | THE CLOUD AND FIRE | Eb | oui | 3 |
 | 178 | I WON'T CROSS ALONE | Eb | oui | 3 |
 | 179 | SOFTLY AND TENDERLY | Ab | oui | 4 |
-| 180 | CLOSE TO THEE | G | oui | 3 |
+| 180 | CLOSE TO THEE | G | — | 3 |
 | 181 | GOT ANY RIVERS? | Ab | oui | 3 |
 | 182 | WHERE WE NEVER GROW OLD | Eb | oui | 3 |
 | 183 | LIFT HIM UP | — (pas de photo) | oui | 4 |

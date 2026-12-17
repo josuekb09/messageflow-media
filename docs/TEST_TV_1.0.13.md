@@ -46,7 +46,7 @@ Il installe **« MessageFlow TEST »** à côté de votre MessageFlow actuel, da
 - [ ] Chants : `25` : « 25. I SURRENDER ALL », The Christian Hymnal, « Key: Eb ».
 - [ ] Projeter : le **refrain revient après chaque couplet**, et la tonalité **n'apparaît jamais sur la télé**.
 - [ ] Chercher par titre (`old rugged cross`) et par paroles (`all to Jesus I surrender`).
-- [ ] Ouvrir 2 ou 3 autres chants du recueil et comparer avec le livre.
+- [ ] Ouvrir 2 ou 3 autres chants du recueil et comparer avec le livre. (57, 67, 167, 171 et 180 ont encore l'ancien texte dans cette version de test ; ils sont déjà corrigés pour la prochaine.)
 
 ## 4. Kiswahili (2 min)
 

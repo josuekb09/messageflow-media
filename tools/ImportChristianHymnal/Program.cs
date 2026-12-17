@@ -5,7 +5,9 @@
 // 2. merge_photo_keys.py merges the keys read on the photos of the printed book into keys.json
 //    (only keys read with certainty; unsure ones are listed in docs/HYMNAL_REVIEW.md, not imported).
 // 3. This tool writes the songs: title "N. TITLE", sections Verse n / Chorus, the chorus after
-//    every verse, the key as operator-only metadata. The text is the PDF's, never changed.
+//    every verse, the key as operator-only metadata. The text is the PDF's, except where
+//    book_corrections.json follows the printed book (Josué's decisions in docs/HYMNAL_REVIEW.md).
+//    Only songs whose text or key changed are replaced.
 //
 // It refuses the reference library (database\messageflow.db) unless --allow-reference is given.
 using System.Security.Cryptography;
@@ -27,6 +29,8 @@ var databasePath = Option("--database");
 var apply = args.Contains("--apply");
 
 var parsed = JsonSerializer.Deserialize<List<ParsedSong>>(File.ReadAllText(songsPath), JsonOptions())!;
+ApplyBook(parsed, JsonSerializer.Deserialize<BookCorrections>(
+    File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "book_corrections.json")), JsonOptions())!);
 var keys = File.Exists(keysPath)
     ? JsonSerializer.Deserialize<PhotoKeys>(File.ReadAllText(keysPath), JsonOptions())!.Keys
     : new Dictionary<string, string>();
@@ -68,12 +72,17 @@ await using (var db = new MessageFlowDbContext(options))
 {
     await using var transaction = await db.Database.BeginTransactionAsync();
     var existing = await db.Songs.Where(song => song.SourceFilePath.StartsWith(SourcePrefix)).ToListAsync();
-    db.Songs.RemoveRange(existing);
+    var unchanged = existing
+        .Where(old => songs.Any(song => song.SourceFilePath == old.SourceFilePath && song.ContentHash == old.ContentHash && song.MusicalKey == old.MusicalKey))
+        .ToList();
+    var replaced = existing.Except(unchanged).ToList();
+    var added = songs.Where(song => unchanged.All(old => old.SourceFilePath != song.SourceFilePath)).ToList();
+    db.Songs.RemoveRange(replaced);
     await db.SaveChangesAsync();
-    db.Songs.AddRange(songs);
+    db.Songs.AddRange(added);
     await db.SaveChangesAsync();
     await transaction.CommitAsync();
-    Console.WriteLine($"Replaced {existing.Count}, imported {songs.Count} into {databasePath}.");
+    Console.WriteLine($"Kept {unchanged.Count}, removed {replaced.Count}, imported {added.Count} ({string.Join(", ", added.Select(song => song.Title))}) into {databasePath}.");
 }
 
 // Read back what was written and compare with the PDF once more.
@@ -82,7 +91,7 @@ await using (var db = new MessageFlowDbContext(options))
     var stored = await db.Songs.AsNoTracking().Include(song => song.Sections)
         .Where(song => song.SourceFilePath.StartsWith(SourcePrefix)).ToListAsync();
     var readBack = Verify(parsed, stored);
-    Console.WriteLine(readBack.Count == 0 ? $"Read back: {stored.Count} songs identical to the PDF." : "Read back FAILED");
+    Console.WriteLine(readBack.Count == 0 ? $"Read back: {stored.Count} songs identical to the PDF with the book's corrections." : "Read back FAILED");
     readBack.ForEach(failure => Console.WriteLine("FAIL " + failure));
     return readBack.Count == 0 ? 0 : 3;
 }
@@ -91,6 +100,30 @@ string? Option(string name)
 {
     var index = Array.IndexOf(args, name);
     return index >= 0 && index + 1 < args.Length ? args[index + 1] : null;
+}
+
+static void ApplyBook(List<ParsedSong> parsed, BookCorrections book)
+{
+    foreach (var line in book.Lines)
+    {
+        var hits = parsed.Single(song => song.Number == line.Number).Stanzas
+            .SelectMany(stanza => stanza.Lines.Select((text, index) => (stanza, text, index)))
+            .Where(hit => hit.text == line.Pdf)
+            .ToList();
+        if (hits.Count != 1)
+        {
+            throw new InvalidOperationException($"{line.Number}: the PDF line to correct was found {hits.Count} times: {line.Pdf}");
+        }
+
+        hits[0].stanza.Lines[hits[0].index] = line.Book;
+    }
+
+    foreach (var song in book.Songs)
+    {
+        var target = parsed.Single(candidate => candidate.Number == song.Number);
+        target.Stanzas.Clear();
+        target.Stanzas.AddRange(song.Stanzas);
+    }
 }
 
 static JsonSerializerOptions JsonOptions() => new() { PropertyNameCaseInsensitive = true };
@@ -220,5 +253,11 @@ static IEnumerable<int> MissingNumbers(IReadOnlyList<ParsedSong> parsed)
 internal sealed record ParsedSong(int Number, string Title, List<ParsedStanza> Stanzas);
 
 internal sealed record ParsedStanza(string Kind, List<string> Lines);
+
+internal sealed record BookCorrections(List<BookLine> Lines, List<BookSong> Songs);
+
+internal sealed record BookLine(int Number, string Pdf, string Book);
+
+internal sealed record BookSong(int Number, List<ParsedStanza> Stanzas);
 
 internal sealed record PhotoKeys(Dictionary<string, string> Keys);

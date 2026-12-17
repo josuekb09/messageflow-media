@@ -17,6 +17,7 @@ using Microsoft.Extensions.DependencyInjection;
 /// <summary>
 /// 1.0.13 phase 2, "--gallery &lt;folder&gt;": real projection screens (the ProjectWindow content,
 /// theme backdrop included) rendered at 1920x1080 to PNG, so the layout can be judged by eye.
+/// With "--hymns 57,180": every section of these Christian Hymnal songs instead.
 /// Read-only: the database is opened read-only; themes and the size live in a temporary folder.
 /// </summary>
 internal static class GalleryCheck
@@ -24,7 +25,7 @@ internal static class GalleryCheck
     private const double Width = 1920;
     private const double Height = 1080;
 
-    public static int Run(string connectionString, string folder)
+    public static int Run(string connectionString, string folder, string? hymns = null)
     {
         var exit = 1;
         Exception? crash = null;
@@ -32,7 +33,7 @@ internal static class GalleryCheck
         {
             try
             {
-                exit = RunOnSta(connectionString, folder);
+                exit = RunOnSta(connectionString, folder, hymns);
             }
             catch (Exception ex)
             {
@@ -51,7 +52,7 @@ internal static class GalleryCheck
         return exit;
     }
 
-    private static int RunOnSta(string connectionString, string folder)
+    private static int RunOnSta(string connectionString, string folder, string? hymns)
     {
         Directory.CreateDirectory(folder);
         var temp = Path.Combine(Path.GetTempPath(), $"mf-gallery-{Guid.NewGuid():N}");
@@ -130,6 +131,36 @@ internal static class GalleryCheck
         connection.Open();
         var n = 0;
         string Name(string label) => $"{++n:00}-{label}";
+
+        if (hymns is not null)
+        {
+            Localizer.Instance.SetLanguage("en");
+            foreach (var number in hymns.Split(',').Select(int.Parse))
+            {
+                var sections = new List<ProjectedContentSnapshot>();
+                using (var command = connection.CreateCommand())
+                {
+                    command.CommandText = """
+                        SELECT s.Title, ss.SectionLabel, ss.Text FROM SongSections ss JOIN Songs s ON s.Id = ss.SongId
+                        WHERE s.SourceFilePath = $path ORDER BY ss.SectionOrder
+                        """;
+                    command.Parameters.AddWithValue("$path", $"christian-hymnal://{number}");
+                    using var reader = command.ExecuteReader();
+                    while (reader.Read())
+                    {
+                        sections.Add(new ProjectedContentSnapshot(ProjectionContentType.Song, reader.GetString(0), reader.GetString(1), reader.GetString(2)));
+                    }
+                }
+
+                for (var i = 0; i < sections.Count; i++)
+                {
+                    Shoot($"{number}-{i + 1:00}", sections[i]);
+                }
+            }
+
+            window.Close();
+            return 0;
+        }
 
         foreach (var language in new[] { "en", "fr", "sw" })
         {

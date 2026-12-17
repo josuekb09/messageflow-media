@@ -71,7 +71,7 @@ Console.WriteLine($"Database: {dbPath}");
 // 1.0.13 phase 2: real projection screens at 1920x1080 as PNG files.
 if (GetOption(args, "--gallery") is { } galleryFolder)
 {
-    return GalleryCheck.Run(new SqliteConnectionStringBuilder { DataSource = dbPath, Mode = SqliteOpenMode.ReadOnly }.ToString(), galleryFolder);
+    return GalleryCheck.Run(new SqliteConnectionStringBuilder { DataSource = dbPath, Mode = SqliteOpenMode.ReadOnly }.ToString(), galleryFolder, GetOption(args, "--hymns"));
 }
 
 // 1.0.13 phase 2: every item of the library at 1920x1080, 1280x720 and 1366x768.

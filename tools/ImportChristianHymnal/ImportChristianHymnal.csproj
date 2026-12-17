@@ -14,4 +14,8 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <None Update="book_corrections.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

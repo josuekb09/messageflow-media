@@ -85,4 +85,12 @@ PHASE 8 TERMINÉE 🏆
 - Tests : 345. Au dernier passage complet, 344 réussis ; le test chronométré de la Bible (limite 300 ms) a dépassé pendant que le PC était occupé, puis a réussi rejoué seul.
 - Checklist : `docs/TEST_TV_1.0.13.md`.
 
+### Recueil : décisions de Josué (17 décembre 2026)
+
+- Le livre imprimé est la vraie source. 57, 67, 167, 171 et 180 suivent le livre ; 18 garde « thrones » ; tonalités 66 et 90 vides.
+- Comparaison avant / après : seuls ces 5 chants ont changé. Les 6 chants revus à l'écran : 0 débordement, 0 mot coupé.
+- Nouvelle base : SHA-256 `fd05bd1ca28e770d5e4aea201762a641aef74cb68818db92f08583d5b4b1e86c`, integrity_check et les 2 index FTS ok. L'ancienne : `E:\Cache\mf\backup\messageflow-1.0.13-before-book-corrections.db`.
+- L'installateur de test n'est pas reconstruit : il contient encore l'ancien texte de ces 5 chants.
+- Tests : 345 réussis.
+
 PRÊT POUR TON TEST SUR LA TÉLÉ
