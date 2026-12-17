@@ -221,3 +221,17 @@ PHASE F5 TERMINÉE 🏆
 - **Pas vérifié** : un vrai projecteur branché (un seul écran ici) et une vraie mise à jour par-dessus 1.0.12 (prévue à l'étape finale avec le vrai installateur).
 
 PHASE F6 TERMINÉE 🏆
+
+### F7 — Contrôle de non-régression et installateur de test (18 décembre 2026)
+
+- Parcours principal dans la vraie fenêtre, une fois par langue (prédications, Bible, recherche dans un livre, chants, Déjà projeté, panneau, favoris, historique, page libre, vidéo) : 103 contrôles bons sur 104 en EN, FR et SW. Le seul échec est le même partout : Favoris > « Projeter » (paragraphe), que l'outil ne trouve pas parce que Windows déclare ce bouton « hors écran » alors qu'il est visible sur la capture. Ajouté en « À vérifier absolument » au test télé.
+- Écrans F5 (éditeur) et F6 (aide, copies, reprise) : vérifiés dans leur phase, en EN, FR et SW.
+- dotnet test : 483 sur 483, sur le code final (aucun changement de code depuis, sauf le numéro de version du manifeste).
+- Base : la bibliothèque livrée et la base de référence ont le même SHA-256 `75afe0b2…196a76a` (référence inchangée) ; intégrité « ok » ; les deux index plein texte « ok ».
+- Version 1.0.13 aussi dans `app.manifest` (il disait encore 1.0.8.0) et dans l'ancien script `tools\Installer\MessageFlowMedia.iss`.
+- Installateur de test : `E:\MessageFlow Releases\1.0.13-beta\MessageFlowMediaSetup.exe`, **696 947 989 octets**, SHA-256 **`70E991CAF74126525F322851B2E9C365F5CCF9531E904CC66404A68035B14B95`**. L'ancien est rangé dans `old-2026-12-17`.
+- Installé en silence dans `E:\MF_Install_Beta2` : fichiers présents (programme, VLC, ffmpeg et sa licence), base intègre, index ok, 203 chants du recueil dont 159 avec tonalité. Ouvert : fenêtre prête en 3 s, aucune erreur dans le journal, fermé normalement. Désinstallé : programme et base enlevés.
+- La première page de l'installateur montre le nouveau logo, net.
+- `docs\TEST_TV_1.0.13.md` complété (partie 8 : logo, projecteur au démarrage, recherche dans un livre, coches, chant de l'église, mise à jour par-dessus avec le chant gardé, export, F1, plantage, copies, Favoris > Projeter).
+
+PRÊT POUR LE TEST FINAL SUR LA TÉLÉ 🏆

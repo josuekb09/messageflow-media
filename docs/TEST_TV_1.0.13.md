@@ -1,8 +1,8 @@
-# Test sur la télé — MessageFlow 1.0.13 (20 minutes)
+# Test sur la télé — MessageFlow 1.0.13 (30 minutes)
 
 Pour Josué, sur le PC de l'église avec la télé (ou le projecteur) en HDMI. Cochez, et notez à côté ce qui ne va pas.
 
-**Installateur :** `E:\MessageFlow Releases\1.0.13-beta\MessageFlowMediaSetup.exe` (version du 17 décembre, 21 h 03 ; si une version plus ancienne est déjà installée, relancer simplement celui-ci)
+**Installateur :** `E:\MessageFlow Releases\1.0.13-beta\MessageFlowMediaSetup.exe` (version du 18 décembre, 1 h 35, avec F1 à F6 ; SHA-256 `70E991CA…B14B95`, 696 947 989 octets ; si une version plus ancienne est déjà installée, relancer simplement celui-ci)
 Il installe **« MessageFlow TEST »** à côté de votre MessageFlow actuel, dans un autre dossier : la version de l'église n'est pas touchée. Pour l'enlever : Paramètres Windows > Applications > « MessageFlow TEST ».
 
 ## 0. Préparation (avant les 20 minutes)
@@ -78,6 +78,21 @@ Page libre (Ctrl+6) > « Vidéo » > choisir la vidéo de l'iPhone.
 
 - [ ] Débrancher le câble HDMI 5 secondes, puis le rebrancher : la projection revient sur la télé et MessageFlow ne se ferme pas.
 
+## 8. Nouveautés F1 à F6 (10 min)
+
+- [ ] **Logo** : le même « M » bleu dans la barre de titre, la barre des tâches, l'écran de démarrage et l'installateur.
+- [ ] **Démarrage** : la barre d'état dit « Projecteur prêt : … » avec la télé branchée, ou « Aucun projecteur trouvé » sans elle.
+- [ ] **Bible** : ouvrir Jean, taper un mot dans « Chercher dans Jean » : seuls les versets de Jean sortent.
+- [ ] **Coches** : après une projection, la ligne de la liste porte ✓ et l'heure. « Déjà projeté · N ▾ » s'ouvre et se ferme ; la poignée change sa hauteur.
+- [ ] **Chant de l'église** : Chants > « Nouveau chant ». Titre, langue, puis « Coller toutes les paroles » (copier les paroles d'un chant depuis un courriel ou Word) : une diapositive par strophe. Changer la taille, la couleur, le fond. « Projeter cette diapositive » **avant** d'enregistrer : la télé montre exactement l'aperçu. Enregistrer, fermer.
+- [ ] « Chants de l'église » : le chant est là ; le chercher avec quelques mots des paroles. « Modifier » le rouvre. « Supprimer le chant » demande le code.
+- [ ] **Mise à jour par-dessus** : sans rien désinstaller, relancer l'installateur de test. Rouvrir MessageFlow TEST : **le chant est toujours là**, les favoris et l'historique aussi.
+- [ ] « Exporter tout… » sur une clé USB : un fichier `.mfsong`. (Sur un autre PC : « Importer… ».)
+- [ ] **F1** : la page des raccourcis s'ouvre, en français. Aussi dans Réglages > « Raccourcis clavier (F1) ».
+- [ ] **Plantage** : ouvrir un verset, puis Gestionnaire des tâches > MessageFlow TEST > « Fin de tâche ». Rouvrir : il revient sur le même verset et le dit en bas ; **la télé ne montre rien tant qu'on n'a pas appuyé sur Entrée**.
+- [ ] Administration (Ctrl+Maj+A) > « Copies de ce que l'église a fait » > « Ouvrir le dossier des copies » : un fichier `messageflow-….zip` y est.
+- [ ] **À vérifier absolument (l'outil automatique ne l'a pas pu)** : Favoris > « Projeter » sur un paragraphe, en FR, EN et SW. Il s'affiche sur la télé.
+
 ## Résultat
 
 | | OK | Problème (quoi, quelle langue, à quelle heure) |
@@ -89,6 +104,8 @@ Page libre (Ctrl+6) > « Vidéo » > choisir la vidéo de l'iPhone.
 | Déjà projeté | | |
 | Vidéo et son | | |
 | Réglages et code | | |
+| Chant de l'église, gardé après mise à jour | | |
+| F1, reprise après plantage | | |
 
 En cas de problème, envoyer aussi le fichier `app-startup.log`, dans le dossier `logs` de MessageFlow TEST.
 
