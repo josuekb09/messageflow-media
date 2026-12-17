@@ -205,3 +205,19 @@ PHASE F4 TERMINÉE 🏆
 - Le test automatique « mise à jour par-dessus, les chants restent » (`tools/Installer/test-update-keeps-songs.ps1`) est écrit ; il tourne avec l'installateur en F7.
 
 PHASE F5 TERMINÉE 🏆
+
+### F6 — Stabilité (18 décembre 2026)
+
+- **Contrôle au démarrage** : en quelques millisecondes, MessageFlow vérifie que la bibliothèque est bien une base, qu'elle est entière (une copie arrêtée en route est le cas le plus courant) et que les livres se lisent. Si elle manque ou est abîmée : un message clair dans la langue de l'opérateur (« relancez l'installateur, vos réglages, favoris et chants sont gardés ») au lieu d'une erreur technique. La lecture complète des 1,7 Go reste dans Administration > Vérifier la bibliothèque (trop lente pour chaque démarrage sur un disque USB).
+- **Projecteur** : la barre d'état dit au démarrage « Projecteur prêt : Écran 2 » ou « Aucun projecteur trouvé… branchez-le, MessageFlow le trouvera tout seul ».
+- **Reprise après plantage** : MessageFlow note toutes les 2 s l'onglet et l'élément dans l'aperçu ; après une fermeture anormale (plantage, coupure de courant), il rouvre au même endroit et le dit. Rien n'est projeté tout seul : Entrée le projette.
+- **Favoris et historique gardés à la mise à jour** : ils vivent dans la bibliothèque, que l'installateur remplace. L'installateur met maintenant l'ancienne bibliothèque de côté ; au premier démarrage MessageFlow reprend favoris, versets favoris et historique (par les mots du paragraphe, sinon par son numéro), puis la supprime. Sans elle (réinstallation), il les reprend de la dernière copie. Seules ces trois tables sont écrites ; aucun texte n'est touché.
+- **Copies de sécurité** : chaque semaine, un petit fichier zip avec les réglages, favoris, historique et chants de l'église (8 gardés), dans `%LOCALAPPDATA%\MessageFlow\user\backups`. Administration > « Remettre une copie… » ajoute ce qui manque (sans rien supprimer) et reprend les réglages (pas le code PIN). Un fichier de chants abîmé est mis de côté et remplacé par la dernière bonne copie.
+- **F1** : page de tous les raccourcis, en EN/FR/SW, depuis la fenêtre principale, l'éditeur de chants et Réglages > « Raccourcis clavier (F1) ».
+- **Mise à jour pendant une projection** : MessageFlow ne cherche jamais de mise à jour sur Internet et n'a aucune fenêtre de mise à jour ; un test le garantit.
+- Corrigé aussi : les listes ne clignotent plus en blanc au démarrage ; plus d'anglais dans le rapport « Vérifier la bibliothèque », les messages de démarrage, « Bibliothèque locale », « Lettre circulaire » et la description par défaut de l'import de Bible. Deux fichiers de test oubliés dans le code (`FreePages/fr`, `FreePages/logo-test.png`) retirés.
+- Vérifié dans la vraie fenêtre : F1, bouton d'aide, Remettre une copie, dossier des copies, reprise après plantage : tout bon en EN et SW. En FR, tout bon sauf le message de reprise, que l'outil n'a pas pu lire dans ses 3 passages (il cherchait la mauvaise case, puis le message était écrasé : défaut réel corrigé ensuite) ; la capture montre la reprise correcte (onglet Bible, verset dans l'aperçu, rien projeté). Administration complète revue en EN, FR et SW.
+- dotnet test : 483 sur 483 (13 nouveaux tests).
+- **Pas vérifié** : un vrai projecteur branché (un seul écran ici) et une vraie mise à jour par-dessus 1.0.12 (prévue à l'étape finale avec le vrai installateur).
+
+PHASE F6 TERMINÉE 🏆

@@ -36,6 +36,8 @@ public partial class SettingsWindow : Window
         }
     }
 
+    private void Help_Click(object sender, RoutedEventArgs e) => KeyboardHelpWindow.ShowFor(this);
+
     private void Close_Click(object sender, RoutedEventArgs e)
     {
         Close();

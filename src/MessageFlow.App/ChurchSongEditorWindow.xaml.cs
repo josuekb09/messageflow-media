@@ -126,6 +126,11 @@ public partial class ChurchSongEditorWindow : Window
             editor.Save();
             e.Handled = true;
         }
+        else if (e.Key == Key.F1 && Keyboard.Modifiers == ModifierKeys.None)
+        {
+            e.Handled = true;
+            KeyboardHelpWindow.ShowFor(this);
+        }
         else if (e.Key == Key.Escape && LyricsPanel.Visibility == Visibility.Visible)
         {
             ShowLyricsPanel(false);

@@ -6,6 +6,7 @@ using MessageFlow.App.Themes;
 using MessageFlow.App.ViewModels;
 using MessageFlow.Core.Localization;
 using MessageFlow.Data;
+using MessageFlow.Data.ChurchSongs;
 using MessageFlow.Search;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -66,14 +67,23 @@ public partial class App : System.Windows.Application
                     "while syncing, which makes launch and search slow. Reinstall MessageFlow into the default local folder.");
             }
 
-            if (!File.Exists(databasePath))
+            Localizer.Instance.SetLanguage(UiLanguagePreference.Load());
+
+            // 1.0.13 F6: a missing or damaged library is told in the operator's language, with what
+            // to do, instead of a technical error.
+            var damage = File.Exists(databasePath) ? LibraryCheck.FindDamage(databasePath) : null;
+            if (!File.Exists(databasePath) || damage is not null)
             {
-                throw new FileNotFoundException(
-                    MessageFlowDatabase.CreateMissingDatabaseMessage(databasePath),
-                    databasePath);
+                LogStartupMessage(damage is null ? $"The library is missing: {databasePath}" : $"The library is damaged ({damage}): {databasePath}");
+                MessageBox.Show(
+                    Loc.F(damage is null ? "Startup_LibraryMissing" : "Startup_LibraryDamaged", databasePath),
+                    Loc.T("Startup_LibraryTitle"),
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error);
+                Shutdown(1);
+                return;
             }
 
-            Localizer.Instance.SetLanguage(UiLanguagePreference.Load());
             AppTheme.Apply(UiThemePreference.LoadIsLight());
 
             splash = new SplashWindow();
@@ -110,6 +120,7 @@ public partial class App : System.Windows.Application
                 {
                     await MessageFlowDatabaseRepair.RepairAsync(databasePath, LogStartupMessage);
                     await MainViewModel.RepairBrotherFrankPublicationMetadataAsync(scopeFactory);
+                    KeepChurchWork(databasePath);
                 }
                 catch (Exception ex)
                 {
@@ -149,6 +160,42 @@ public partial class App : System.Windows.Application
             LogStartupError("MessageFlow failed during application startup.", ex);
             ShowStartupError(Loc.T("Msg_CouldNotStart"), ex);
             Shutdown(1);
+        }
+    }
+
+    /// <summary>
+    /// 1.0.13 F6, before the window reads anything: damaged church songs come back from their copy,
+    /// and a library just installed receives the favourites and history of the one it replaced.
+    /// </summary>
+    private static void KeepChurchWork(string databasePath)
+    {
+        var songs = new ChurchSongStore(ChurchSongStore.DefaultDirectory);
+        try
+        {
+            if (songs.RepairIfDamaged(DateTime.Now) is { } copy)
+            {
+                LogStartupMessage($"The church songs were damaged; copy put back: '{copy}'.");
+                MainViewModel.StartupNotice = copy.Length == 0
+                    ? Loc.T("Startup_SongsLost")
+                    : Loc.F("Startup_SongsRepaired", File.GetLastWriteTime(copy).ToString("d"));
+            }
+        }
+        catch (Exception ex)
+        {
+            LogStartupError("The church songs could not be checked.", ex);
+        }
+
+        try
+        {
+            var added = new ChurchBackup(databasePath, MessageFlowDatabase.UserSettingsDirectory, songs).BringBackAfterInstallation(LogStartupMessage);
+            if (added > 0)
+            {
+                MainViewModel.StartupNotice ??= Loc.F("Startup_StateBroughtBack", added);
+            }
+        }
+        catch (Exception ex)
+        {
+            LogStartupError("The favourites of the previous version could not be brought back.", ex);
         }
     }
 

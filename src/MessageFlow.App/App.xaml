@@ -433,6 +433,23 @@
             <Setter Property="ScrollViewer.CanContentScroll" Value="False" />
             <Setter Property="VirtualizingStackPanel.ScrollUnit" Value="Pixel" />
             <Setter Property="infra:GentleScroll.WheelStep" Value="46" />
+            <!-- 1.0.13 F6: Windows' own template paints a disabled list white; the window starts
+                 disabled for a moment, so every list flashed white at startup. -->
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type ListBox}">
+                        <Border Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                Padding="1"
+                                SnapsToDevicePixels="True">
+                            <ScrollViewer Focusable="False" Padding="{TemplateBinding Padding}">
+                                <ItemsPresenter SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" />
+                            </ScrollViewer>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
 
         <Style TargetType="ListBoxItem">

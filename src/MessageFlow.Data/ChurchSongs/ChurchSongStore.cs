@@ -135,14 +135,7 @@ public sealed class ChurchSongStore
 
         var target = Path.Combine(BackupDirectory, $"church_songs-{now:yyyy-MM-dd-HHmmss}.db");
         var partial = target + ".part";
-        File.Delete(partial);
-        using (var source = Open())
-        using (var copy = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = partial, Pooling = false }.ToString()))
-        {
-            copy.Open();
-            source.BackupDatabase(copy);
-        }
-
+        CopyTo(partial);
         File.Move(partial, target, overwrite: true);
         File.SetLastWriteTime(target, now);
         foreach (var old in Backups().Skip(BackupsKept))
@@ -151,6 +144,61 @@ public sealed class ChurchSongStore
         }
 
         return target;
+    }
+
+    /// <summary>A complete copy of the songs, also while the program is using them. False: there are none.</summary>
+    public bool CopyTo(string path)
+    {
+        if (!File.Exists(DatabasePath))
+        {
+            return false;
+        }
+
+        File.Delete(path);
+        using var source = Open();
+        using var copy = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = path, Pooling = false }.ToString());
+        copy.Open();
+        source.BackupDatabase(copy);
+        return true;
+    }
+
+    /// <summary>
+    /// Called before the songs are read: a damaged file is put aside (never deleted) and the newest
+    /// good copy takes its place. Returns that copy, an empty text when there was none, or null when
+    /// nothing was wrong.
+    /// </summary>
+    public string? RepairIfDamaged(DateTime now)
+    {
+        if (!File.Exists(DatabasePath) || IsSound(DatabasePath))
+        {
+            return null;
+        }
+
+        File.Move(DatabasePath, Path.Combine(Directory, $"church_songs-damaged-{now:yyyy-MM-dd-HHmmss}.db"));
+        File.Delete(DatabasePath + "-journal");
+        if (Backups().FirstOrDefault(IsSound) is not { } good)
+        {
+            return string.Empty;
+        }
+
+        File.Copy(good, DatabasePath);
+        return good;
+    }
+
+    private static bool IsSound(string path)
+    {
+        try
+        {
+            using var connection = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = path, Mode = SqliteOpenMode.ReadWrite, Pooling = false, DefaultTimeout = 5 }.ToString());
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = "PRAGMA quick_check";
+            return command.ExecuteScalar() as string == "ok";
+        }
+        catch (SqliteException ex)
+        {
+            return ex.SqliteErrorCode is not (11 or 26); // corrupt, not a database; anything else (busy, read-only) is not damage
+        }
     }
 
     /// <summary>Newest first (the date is in the name).</summary>

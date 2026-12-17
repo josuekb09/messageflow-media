@@ -188,6 +188,70 @@ public partial class MainWindow : Window
     {
         MainWindowPlacementPreference.Save(this);
         base.OnClosing(e);
+        if (!e.Cancel)
+        {
+            sessionTimer?.Stop();
+            SessionState.Clear();
+            viewModel.SaveUserState();
+        }
+    }
+
+    // ---- 1.0.13 F6: back where the operator was after a crash ----
+
+    private DispatcherTimer? sessionTimer;
+    private string? sessionWritten;
+
+    private void StartNotingSession()
+    {
+        sessionTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(2) };
+        sessionTimer.Tick += (_, _) => NoteSession();
+        sessionTimer.Start();
+    }
+
+    private void NoteSession()
+    {
+        if (LibraryTabs.SelectedItem is not TabItem { Name: { Length: > 0 } tab })
+        {
+            return;
+        }
+
+        var json = new SessionState(tab, ReferenceEquals(LibraryTabs.SelectedItem, FreePageTab) ? null : viewModel.CurrentItemForRecovery()).ToJson();
+        if (json != sessionWritten)
+        {
+            SessionState.Write(json);
+            sessionWritten = json;
+        }
+    }
+
+    /// <summary>The file is still there: the last run did not end through Close. Nothing is projected.</summary>
+    private async Task ReopenAfterCrashAsync()
+    {
+        if (SessionState.Load() is not { } last)
+        {
+            return;
+        }
+
+        try
+        {
+            App.LogStartupMessage($"The last run did not close normally; reopening tab {last.Tab}.");
+            if (FindName(last.Tab) is TabItem tab && !ReferenceEquals(LibraryTabs.SelectedItem, tab))
+            {
+                LibraryTabs.SelectedItem = tab;
+            }
+
+            if (last.Open is { } item && await viewModel.OpenProjectedTodayAsync(item))
+            {
+                viewModel.ShowStartupMessage(Loc.F("Recovery_Reopened", item.Label));
+            }
+            else
+            {
+                viewModel.ShowStartupMessage(Loc.T("Recovery_ReopenedTab"));
+            }
+        }
+        catch (Exception ex)
+        {
+            App.LogStartupError("The place of the last run could not be reopened.", ex);
+        }
     }
 
     private void ViewModel_PropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
@@ -247,7 +311,9 @@ public partial class MainWindow : Window
             IsEnabled = true;
             SearchBox.Focus();
             initialization.TrySetResult(failure);
-            _ = Task.Run(viewModel.BackUpChurchSongs);
+            _ = Task.Run(viewModel.BackUpChurchThings);
+            await ReopenAfterCrashAsync();
+            StartNotingSession();
             App.LogStartupMessage("Search ready and UI interactive.");
         }
     }
@@ -474,6 +540,13 @@ public partial class MainWindow : Window
             TryHandleProjectionTextSizeShortcut(e.Key))
         {
             e.Handled = true;
+            return;
+        }
+
+        if (e.Key == Key.F1 && Keyboard.Modifiers == ModifierKeys.None)
+        {
+            e.Handled = true;
+            KeyboardHelpWindow.ShowFor(this);
             return;
         }
 

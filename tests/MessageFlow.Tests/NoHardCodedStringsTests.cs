@@ -29,6 +29,7 @@ public sealed class NoHardCodedStringsTests
         @"src\MessageFlow.App\App.xaml.cs",
         @"src\MessageFlow.App\SettingsWindow.xaml.cs",
         @"src\MessageFlow.App\AdminPinWindow.xaml.cs",
+        @"src\MessageFlow.App\ViewModels\MainViewModel.Stability.cs",
     ];
 
     private static readonly string[] OperatorXaml =
@@ -45,6 +46,7 @@ public sealed class NoHardCodedStringsTests
         @"src\MessageFlow.App\LibraryImportWindow.xaml",
         @"src\MessageFlow.App\ImportPreviewWindow.xaml",
         @"src\MessageFlow.App\ProductionVerificationWindow.xaml",
+        @"src\MessageFlow.App\KeyboardHelpWindow.xaml",
     ];
 
     /// <summary>
@@ -57,6 +59,8 @@ public sealed class NoHardCodedStringsTests
         "MessageFlow", "OK", "KJV", "LSG", "SWHULB", "A-", "A+", "Menus", "Bible", "Ctrl+F", "Esc",
         "Sermons", "Sermons > {0}", "sermon", "document", "Centre", "Volume", "Logo (L)", "Auto", "Video",
         "Page {0}", "Administration", "Administration…",
+        // Names printed on the keys of the keyboard (1.0.13 F6 keyboard help).
+        "Enter", "Enter  ·  Shift+Enter  ·  Esc", "Enter  ·  Shift+Enter  ·  ↓ ↑", "↑  ←  Page Up", "↓ → ↑ ←  Backspace  Esc",
     };
 
     private static readonly Regex StatusAssignment = new(

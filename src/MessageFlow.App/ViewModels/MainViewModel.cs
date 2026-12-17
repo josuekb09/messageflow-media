@@ -1458,18 +1458,18 @@ public sealed partial class MainViewModel : ObservableObject
             var filterLoadResult = await LoadFilterOptionsAsync(dbContext);
             if (filterLoadResult.LinkedAuthorCount == 0)
             {
-                startupMessages.Add("No sermon authors found.");
+                startupMessages.Add(Loc.T("Startup_NoAuthors"));
             }
 
             if (filterLoadResult.YearCount == 0)
             {
-                startupMessages.Add("No sermon years found.");
+                startupMessages.Add(Loc.T("Startup_NoYears"));
             }
         }
         catch (Exception ex)
         {
             App.LogStartupError("Author and year filters failed to load.", ex);
-            startupMessages.Add($"Author/year filters could not load: {ex.Message}");
+            startupMessages.Add(Loc.T("Startup_FiltersFailed"));
         }
 
         try
@@ -1479,7 +1479,7 @@ public sealed partial class MainViewModel : ObservableObject
         catch (Exception ex)
         {
             App.LogStartupError("Favorites failed to load during startup.", ex);
-            startupMessages.Add("Favorites could not load.");
+            startupMessages.Add(Loc.T("Startup_FavoritesFailed"));
         }
 
         try
@@ -1489,7 +1489,7 @@ public sealed partial class MainViewModel : ObservableObject
         catch (Exception ex)
         {
             App.LogStartupError("Projection history failed to load during startup.", ex);
-            startupMessages.Add("Projection history could not load.");
+            startupMessages.Add(Loc.T("Startup_HistoryFailed"));
         }
 
         try
@@ -1499,7 +1499,7 @@ public sealed partial class MainViewModel : ObservableObject
         catch (Exception ex)
         {
             App.LogStartupError("Content sources failed to load during startup.", ex);
-            startupMessages.Add("Content sources could not load.");
+            startupMessages.Add(Loc.T("Startup_SourcesFailed"));
         }
 
         try
@@ -1509,7 +1509,7 @@ public sealed partial class MainViewModel : ObservableObject
         catch (Exception ex)
         {
             App.LogStartupError("Bible translations failed to load during startup.", ex);
-            startupMessages.Add("Bible translations could not load.");
+            startupMessages.Add(Loc.T("Startup_BiblesFailed"));
         }
 
         try
@@ -1524,9 +1524,9 @@ public sealed partial class MainViewModel : ObservableObject
             App.LogStartupError("Content language availability failed to load during startup.", ex);
         }
 
-        StatusText = startupMessages.Count == 0
-            ? Loc.T("Sermon_SearchHint")
-            : string.Join(' ', startupMessages);
+        ShowStartupMessage(startupMessages.Count == 0
+            ? StartupStatus()
+            : string.Join(' ', startupMessages));
 
         if (IsBibleAvailable)
         {
@@ -1718,9 +1718,9 @@ public sealed partial class MainViewModel : ObservableObject
             .FirstOrDefaultAsync(source => source.Name == "brother_branham" ||
                                            source.DisplayName.Contains("Branham"));
         items.Add(new ProductionVerificationItem(
-            "Brother Branham source",
+            Loc.T("Verify_BranhamSource"),
             branhamSource is not null,
-            branhamSource is null ? "Brother Branham source was not found." : "Brother Branham source is available."));
+            Loc.T(branhamSource is null ? "Verify_BranhamSourceMissing" : "Verify_BranhamSourceOk")));
 
         var branhamDocumentCount = branhamSource is null
             ? 0
@@ -1728,9 +1728,9 @@ public sealed partial class MainViewModel : ObservableObject
                 .AsNoTracking()
                 .CountAsync(sermon => sermon.ContentSourceId == branhamSource.Id);
         items.Add(new ProductionVerificationItem(
-            "Brother Branham documents",
+            Loc.T("Verify_BranhamDocuments"),
             branhamDocumentCount is >= 1_150 and <= 1_260,
-            $"{branhamDocumentCount:N0} document(s) found."));
+            Loc.F("Verify_DocumentsFound", branhamDocumentCount.ToString("N0"))));
 
         var branhamParagraphCount = branhamSource is null
             ? 0
@@ -1738,25 +1738,25 @@ public sealed partial class MainViewModel : ObservableObject
                 .AsNoTracking()
                 .CountAsync(paragraph => paragraph.Sermon!.ContentSourceId == branhamSource.Id);
         items.Add(new ProductionVerificationItem(
-            "Brother Branham paragraphs",
+            Loc.T("Verify_BranhamParagraphs"),
             branhamParagraphCount > 190_000,
-            $"{branhamParagraphCount:N0} paragraph(s) found."));
+            Loc.F("Verify_ParagraphsFound", branhamParagraphCount.ToString("N0"))));
 
         var kjvTranslation = await dbContext.BibleTranslations
             .AsNoTracking()
             .FirstOrDefaultAsync(translation => translation.Abbreviation == "KJV");
         items.Add(new ProductionVerificationItem(
-            "KJV Bible",
+            Loc.T("Verify_Kjv"),
             kjvTranslation is not null,
-            kjvTranslation is null ? "KJV translation was not found." : "King James Version is available."));
+            Loc.T(kjvTranslation is null ? "Verify_KjvMissing" : "Verify_KjvOk")));
 
         var bibleBookCount = await dbContext.BibleBooks
             .AsNoTracking()
             .CountAsync();
         items.Add(new ProductionVerificationItem(
-            "Bible books",
+            Loc.T("Verify_BibleBooks"),
             bibleBookCount == 66,
-            $"{bibleBookCount:N0} book(s) found."));
+            Loc.F("Verify_BooksFound", bibleBookCount.ToString("N0"))));
 
         var kjvVerseCount = kjvTranslation is null
             ? 0
@@ -1764,9 +1764,9 @@ public sealed partial class MainViewModel : ObservableObject
                 .AsNoTracking()
                 .CountAsync(verse => verse.TranslationId == kjvTranslation.Id);
         items.Add(new ProductionVerificationItem(
-            "KJV verse count",
+            Loc.T("Verify_KjvVerses"),
             kjvVerseCount == 31_102,
-            $"{kjvVerseCount:N0} verse(s) found."));
+            Loc.F("Verify_VersesFound", kjvVerseCount.ToString("N0"))));
 
         if (kjvTranslation is not null)
         {
@@ -1776,26 +1776,27 @@ public sealed partial class MainViewModel : ObservableObject
         }
         else
         {
-            items.Add(new ProductionVerificationItem("Genesis 1:1", false, "KJV was not available for verse checks."));
-            items.Add(new ProductionVerificationItem("John 3:16", false, "KJV was not available for verse checks."));
-            items.Add(new ProductionVerificationItem("Revelation 22:21", false, "KJV was not available for verse checks."));
+            foreach (var reference in new[] { "Genesis 1:1", "John 3:16", "Revelation 22:21" })
+            {
+                items.Add(new ProductionVerificationItem(reference, false, Loc.T("Verify_NoKjvForVerse")));
+            }
         }
 
         items.Add(new ProductionVerificationItem(
-            "Operator source list",
+            Loc.T("Verify_SourceList"),
             ManageableContentSources.All(source => !LooksLikeTestSource(source) && !IsDeferredFrankLibrary(source)),
-            "Test sources and deferred Brother Frank placeholders are hidden from normal source selection."));
+            Loc.T("Verify_SourceListOk")));
 
         var searchIndexExists = await SearchIndexExistsAsync();
         items.Add(new ProductionVerificationItem(
-            "Sermon search index",
+            Loc.T("Verify_SearchIndex"),
             searchIndexExists,
-            searchIndexExists ? "Sermon search index is available." : "Sermon search index was not found."));
+            Loc.T(searchIndexExists ? "Verify_SearchIndexOk" : "Verify_SearchIndexMissing")));
 
         items.Add(new ProductionVerificationItem(
-            "Projection window",
+            Loc.T("Verify_ProjectionWindow"),
             true,
-            "Projection window is available from Project."));
+            Loc.T("Verify_ProjectionWindowOk")));
 
         return items;
     }
@@ -1819,7 +1820,7 @@ public sealed partial class MainViewModel : ObservableObject
         return new ProductionVerificationItem(
             reference,
             exists,
-            exists ? $"{reference} is available." : $"{reference} was not found.");
+            Loc.F(exists ? "Verify_VerseOk" : "Verify_VerseMissing", reference));
     }
 
     private static async Task<bool> SearchIndexExistsAsync()
@@ -4227,9 +4228,12 @@ public sealed partial class MainViewModel : ObservableObject
         if (string.IsNullOrWhiteSpace(snapshot.QueryText) && !snapshot.HasFilter)
         {
             SetResults([], isSermonBrowseMode: false);
-            StatusText = snapshot.ProjectBestResult
-                ? Loc.T("Status_NoMatchingParagraph")
-                : Loc.T("Sermon_SearchHintShort");
+            if (snapshot.ProjectBestResult || DateTime.UtcNow > keepStartupMessageUntil)
+            {
+                StatusText = snapshot.ProjectBestResult
+                    ? Loc.T("Status_NoMatchingParagraph")
+                    : Loc.T("Sermon_SearchHintShort");
+            }
             IsSearching = false;
             return;
         }

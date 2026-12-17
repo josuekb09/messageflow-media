@@ -646,7 +646,7 @@ internal sealed partial class Runner : IDisposable
         WaitUntil(() =>
         {
             window = app.GetAllTopLevelWindows(automation)
-                .FirstOrDefault(candidate => candidate.FindFirstDescendant(cf => cf.ByAutomationId("SearchBox")) is { IsEnabled: true });
+                .FirstOrDefault(candidate => candidate.FindFirstDescendant(cf => cf.ByAutomationId("SearchBox").Or(cf.ByAutomationId("BibleSearchBox"))) is { IsEnabled: true });
             return window is not null;
         }, TimeSpan.FromSeconds(120), "main window with the search box did not appear");
         Record("startup", watch.ElapsedMilliseconds);

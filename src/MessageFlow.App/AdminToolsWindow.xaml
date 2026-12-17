@@ -87,6 +87,15 @@
                     </StackPanel>
                 </Border>
 
+                <Border Margin="14,14,0,0" Padding="{StaticResource CardPadding}" Background="{DynamicResource CardBackgroundBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="{StaticResource BorderRadius}">
+                    <StackPanel>
+                        <TextBlock Text="{loc:Tr Backup_Section}" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" />
+                        <TextBlock Text="{loc:Tr Backup_Detail}" Margin="0,7,0,16" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="13" TextWrapping="Wrap" />
+                        <Button Content="{loc:Tr Backup_Restore}" Command="{Binding RestoreChurchBackupCommand}" ToolTip="{loc:Tr Backup_RestoreTooltip}" AutomationProperties.AutomationId="AdminRestoreCopyButton" />
+                        <Button Content="{loc:Tr Backup_OpenFolder}" Margin="0,10,0,0" Command="{Binding OpenChurchBackupFolderCommand}" AutomationProperties.AutomationId="AdminCopiesFolderButton" />
+                    </StackPanel>
+                </Border>
+
             </UniformGrid>
         </ScrollViewer>
 

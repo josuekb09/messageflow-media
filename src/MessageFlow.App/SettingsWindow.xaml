@@ -70,6 +70,13 @@
         <Border Margin="0,24,0,0" Padding="0,16,0,0" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0">
             <DockPanel>
                 <Button DockPanel.Dock="Right" MinWidth="110" Content="{loc:Tr Common_Close}" AutomationProperties.AutomationId="SettingsCloseButton" IsCancel="True" Click="Close_Click" />
+                <Button DockPanel.Dock="Right"
+                        Margin="0,0,10,0"
+                        Style="{StaticResource GhostButtonStyle}"
+                        Content="{loc:Tr Help_Open}"
+                        ToolTip="{loc:Tr Help_OpenTooltip}"
+                        AutomationProperties.AutomationId="SettingsHelpButton"
+                        Click="Help_Click" />
                 <Button HorizontalAlignment="Left"
                         Style="{StaticResource GhostButtonStyle}"
                         Content="{loc:Tr Settings_Administration}"

@@ -52,6 +52,7 @@ internal sealed partial class Runner
         Group("themes", () => AuditThemes());
         Group("settings", () => AuditSettings(language));
         Group("admin", () => AuditAdministration(language));
+        Group("stability", () => AuditStability(language));
         Group("keys", () => AuditKeys(data));
         Group("projector", () => AuditProjectorKeys(data));
         CloseApp();
@@ -1123,7 +1124,7 @@ internal sealed partial class Runner
         Keyboard.Type(VirtualKeyShort.RETURN);
 
         auditWindow = "Administration";
-        admin = Dialog("Admin_Title");
+        admin = AdminWindow();
         Audit("Screen list", "changes the screen, choice saved", () =>
         {
             var combo = admin.FindFirstDescendant(cf => cf.ByControlType(ControlType.ComboBox)).AsComboBox();
@@ -2269,6 +2270,15 @@ internal sealed partial class Runner
         Wait(() => (dialog = DialogOrNull(titleKey)) is not null, $"the window '{T(titleKey)}' did not open", seconds);
         Thread.Sleep(350);
         return dialog!;
+    }
+
+    /// <summary>In French the PIN window and the administration have the same title: the one with the backup button.</summary>
+    private AutomationElement AdminWindow()
+    {
+        AutomationElement? found = null;
+        Wait(() => (found = AppWindows().FirstOrDefault(w => CtlOrNull(w, "Admin_BackupDatabaseTooltip") is { IsOffscreen: false })) is not null &&
+                   !AppWindows().Any(w => w.FindFirstDescendant(cf => cf.ByAutomationId("AdminPinBox")) is not null), "the administration did not open", 10);
+        return found!;
     }
 
     private void WaitClosed(string titleKey) => Wait(() => DialogOrNull(titleKey) is null, $"the window '{T(titleKey)}' did not close");

@@ -94,6 +94,10 @@ Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription:
 Source: "{#PublishDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "*.pdb,\database\*"
 Source: "{#DatabaseFile}"; DestDir: "{app}\database"; DestName: "messageflow.db"; Flags: ignoreversion
 
+[UninstallDelete]
+; 1.0.13 F6: the library of the version before, if MessageFlow was not opened since the update.
+Type: files; Name: "{app}\database\messageflow-previous.db"
+
 [Icons]
 Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; WorkingDir: "{app}"
 Name: "{group}\Uninstall {#MyAppName}"; Filename: "{uninstallexe}"
@@ -107,6 +111,9 @@ const
   DRIVE_REMOVABLE = 2;
   DRIVE_FIXED = 3;
   MinimumFreeMB = 5120;
+
+var
+  LibraryPath, PreviousLibraryPath: String;
 
 function GetDriveType(lpRootPathName: String): UINT;
   external 'GetDriveTypeW@kernel32.dll stdcall';
@@ -150,6 +157,29 @@ begin
     Result := Pos(Lowercase(AddBackslash(GetEnv('OneDriveCommercial'))), Lower) = 1;
   if not Result and (GetEnv('OneDriveConsumer') <> '') then
     Result := Pos(Lowercase(AddBackslash(GetEnv('OneDriveConsumer'))), Lower) = 1;
+end;
+
+{ 1.0.13 F6: the favourites and the history live in the library, which this setup replaces. The
+  old library is put aside; MessageFlow takes them from it at its next start, then deletes it. A
+  library already waiting (setup run twice before MessageFlow was opened) is the one that holds
+  them, so it is kept. }
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if CurStep = ssInstall then
+  begin
+    LibraryPath := ExpandConstant('{app}\database\messageflow.db');
+    PreviousLibraryPath := ExpandConstant('{app}\database\messageflow-previous.db');
+    if FileExists(LibraryPath) and not FileExists(PreviousLibraryPath) then
+      if not RenameFile(LibraryPath, PreviousLibraryPath) then
+        Log('The previous library could not be put aside; favourites come from the last copy.');
+  end;
+end;
+
+{ A setup stopped before the new library was copied gives the old one back. }
+procedure DeinitializeSetup();
+begin
+  if (PreviousLibraryPath <> '') and FileExists(PreviousLibraryPath) and not FileExists(LibraryPath) then
+    RenameFile(PreviousLibraryPath, LibraryPath);
 end;
 
 function NextButtonClick(CurPageID: Integer): Boolean;
