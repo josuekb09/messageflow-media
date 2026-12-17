@@ -74,3 +74,15 @@ PHASE 7 TERMINÉE 🏆
 - Tests : 344 réussis.
 
 PHASE 8 TERMINÉE 🏆
+
+## Phase 9 — Répétition (en attente du test de Josué)
+
+- Installateur de test : `E:\MessageFlow Releases\1.0.13-beta\MessageFlowMediaSetup.exe` (697 Mo, SHA-256 `53269b64b46856cfccc786889ada980461286c0ca05780aaae56c817b03dd801`). Il installe « MessageFlow TEST » à côté de la version de l'église, sans la toucher.
+- **Défaut grave trouvé et corrigé** : depuis la phase 7, la fenêtre principale ne s'ouvrait plus (liaison de la barre « Optimiser la vidéo »). Les tests unitaires ne l'ouvraient pas ; un test contrôle maintenant toutes les liaisons de ce type.
+- Corrigé aussi : à 150 % d'agrandissement, la fenêtre de départ cachait le bouton « Réglages » ; elle s'ouvre alors en plein écran.
+- Contrôle réel sur deux écrans : français 34 étapes sur 35 ; anglais 24 réussies sur 27 jouées, arrêté parce que le PC était utilisé (2 échecs vidéo causés par une autre fenêtre, 1 délai dépassé à l'ouverture d'une prédication, les suivantes se sont ouvertes) ; **kiswahili non joué sur la vraie fenêtre**, à faire pendant le test sur la télé.
+- Connu, sans gravité : dans la Bible, après un clic sur la puce « Livre » quand le livre est tapé dans la recherche, la puce disparaît ; la recherche reste bien dans ce livre.
+- Tests : 345. Au dernier passage complet, 344 réussis ; le test chronométré de la Bible (limite 300 ms) a dépassé pendant que le PC était occupé, puis a réussi rejoué seul.
+- Checklist : `docs/TEST_TV_1.0.13.md`.
+
+PRÊT POUR TON TEST SUR LA TÉLÉ

@@ -36,7 +36,7 @@ Il installe **« MessageFlow TEST »** à côté de votre MessageFlow actuel, da
 
 **Tailles**
 - [ ] Réglages : S, M, L, XL changent vraiment la taille sur la télé. Garder celle qui convient au fond de la salle : **____**
-- [ ] A-, Ajuster, A+ fonctionnent pendant la projection.
+- [ ] A-, Auto, A+ fonctionnent pendant la projection.
 
 ## 3. Anglais et The Christian Hymnal (4 min)
 
