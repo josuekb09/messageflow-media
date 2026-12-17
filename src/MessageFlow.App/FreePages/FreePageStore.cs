@@ -45,6 +45,13 @@ public sealed class FreePageStore
     public string? MediaPath(FreePage page) =>
         page.HasMedia ? Path.Combine(MediaDirectory, page.MediaFileName!) : null;
 
+    /// <summary>F4: the easy copy (H.264 1080p) of a heavy video, beside its original.</summary>
+    public static string EasyCopyPath(string original) => Path.ChangeExtension(original, ".easy.mp4");
+
+    /// <summary>The video file to play: the easy copy when there is one, else the original.</summary>
+    public string? VideoPath(FreePage page) =>
+        MediaPath(page) is { } original ? (File.Exists(EasyCopyPath(original)) ? EasyCopyPath(original) : original) : null;
+
     public IReadOnlyList<FreePage> Load()
     {
         try
@@ -103,7 +110,9 @@ public sealed class FreePageStore
                 return;
             }
 
-            var keep = stillUsed.Where(name => !string.IsNullOrWhiteSpace(name)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var keep = stillUsed.Where(name => !string.IsNullOrWhiteSpace(name))
+                .SelectMany(name => new[] { name!, EasyCopyPath(name!) })
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
             foreach (var file in Directory.GetFiles(MediaDirectory))
             {
                 if (!keep.Contains(Path.GetFileName(file)))

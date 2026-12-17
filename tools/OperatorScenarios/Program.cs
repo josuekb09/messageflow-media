@@ -796,7 +796,7 @@ internal sealed partial class Runner : IDisposable
     }
 
     /// <summary>Waits for a line the app writes in its log after this point.</summary>
-    private void WaitForAppLog(long from, string contains, string failure)
+    private void WaitForAppLog(long from, string contains, string failure, int seconds = 8)
     {
         WaitUntil(() =>
         {
@@ -804,7 +804,7 @@ internal sealed partial class Runner : IDisposable
             stream.Seek(from, SeekOrigin.Begin);
             using var reader = new StreamReader(stream);
             return reader.ReadToEnd().Contains(contains, StringComparison.Ordinal);
-        }, TimeSpan.FromSeconds(8), failure);
+        }, TimeSpan.FromSeconds(seconds), failure);
     }
 
     private string AppLogSince(long from)
@@ -813,6 +813,13 @@ internal sealed partial class Runner : IDisposable
         stream.Seek(from, SeekOrigin.Begin);
         using var reader = new StreamReader(stream);
         return reader.ReadToEnd();
+    }
+
+    private string LastAppLog(string contains)
+    {
+        using var stream = new FileStream(AppLog, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        using var reader = new StreamReader(stream);
+        return reader.ReadToEnd().Split('\n').Last(line => line.Contains(contains, StringComparison.Ordinal)).Trim();
     }
 
     private long AppLogLength() => File.Exists(AppLog) ? new FileInfo(AppLog).Length : 0;

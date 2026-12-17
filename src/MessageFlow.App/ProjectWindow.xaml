@@ -84,6 +84,11 @@
         <free:FreePageStage x:Name="LiveFreeStage"
                             Visibility="Collapsed" />
 
+        <!-- 1.0.13 F4: the previous picture fading away over a video that starts. -->
+        <Image x:Name="FadeLayer"
+               Stretch="Fill"
+               IsHitTestVisible="False" />
+
         <!-- 1.0.12: black screen (B) and church logo (L), above everything. -->
         <Grid x:Name="OverlayLayer"
               Background="Black"

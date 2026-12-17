@@ -11,9 +11,6 @@ public sealed partial class MainViewModel
 {
     private VideoAssessment? draftVideoAssessment;
     private string? assessedVideoPath;
-    private bool isOptimizingVideo;
-    private double videoOptimizeProgress;
-    private CancellationTokenSource? optimizeCancellation;
     private RelayCommand? optimizeVideoCommand;
     private RelayCommand? cancelOptimizeVideoCommand;
 
@@ -30,49 +27,37 @@ public sealed partial class MainViewModel
 
     /// <summary>Why the selected video may stutter, or empty.</summary>
     public string VideoAdviceText =>
-        draftVideoAssessment is { IsDifficult: true } assessment && IsFreePageVideo && !isOptimizingVideo &&
+        draftVideoAssessment is { IsDifficult: true } assessment && IsFreePageVideo && !IsOptimizingVideo && !HasEasyCopy(assessedVideoPath!) &&
         string.Equals(freePageStore.MediaPath(DraftFreePage), assessedVideoPath, StringComparison.OrdinalIgnoreCase)
             ? Loc.F("Video_Difficult", string.Join(", ", assessment.Difficulties.Select(DescribeDifficulty)))
             : string.Empty;
 
     public bool HasVideoAdvice => VideoAdviceText.Length > 0;
 
-    public bool IsOptimizingVideo
-    {
-        get => isOptimizingVideo;
-        private set
-        {
-            if (SetProperty(ref isOptimizingVideo, value))
-            {
-                OnPropertyChanged(nameof(VideoAdviceText));
-                OnPropertyChanged(nameof(HasVideoAdvice));
-                OptimizeVideoCommand.RaiseCanExecuteChanged();
-                CancelOptimizeVideoCommand.RaiseCanExecuteChanged();
-            }
-        }
-    }
+    /// <summary>The easy copy of the video in the editor is being made (or waits for its turn).</summary>
+    public bool IsOptimizingVideo => easyCopies?.ProgressOf(DraftVideoOriginal) is not null;
 
-    public double VideoOptimizeProgress
-    {
-        get => videoOptimizeProgress;
-        private set
-        {
-            if (SetProperty(ref videoOptimizeProgress, value))
-            {
-                OnPropertyChanged(nameof(VideoOptimizeProgressText));
-            }
-        }
-    }
+    public double VideoOptimizeProgress => easyCopies?.ProgressOf(DraftVideoOriginal) ?? 0;
 
-    public string VideoOptimizeProgressText => Loc.F("Video_Optimizing", (int)Math.Round(videoOptimizeProgress * 100));
+    public string VideoOptimizeProgressText =>
+        Loc.F(VideoHub.Live?.Playback.IsPlaying == true ? "Video_OptimizeWaiting" : "Video_Optimizing", (int)Math.Round(VideoOptimizeProgress * 100));
 
     public RelayCommand OptimizeVideoCommand =>
         optimizeVideoCommand ??= new RelayCommand(
             () => _ = OptimizeDraftVideoAsync(),
-            () => IsFreePageVideo && HasFreePageMedia && !isOptimizingVideo);
+            () => DraftVideoOriginal is { } original && !IsOptimizingVideo && !HasEasyCopy(original));
 
     public RelayCommand CancelOptimizeVideoCommand =>
-        cancelOptimizeVideoCommand ??= new RelayCommand(() => optimizeCancellation?.Cancel(), () => isOptimizingVideo);
+        cancelOptimizeVideoCommand ??= new RelayCommand(() => EasyCopies.Cancel(DraftVideoOriginal), () => IsOptimizingVideo);
+
+    /// <summary>Called about once a second: says when the copy waits for the video on the projector to end.</summary>
+    public void RefreshVideoCopyText()
+    {
+        if (IsOptimizingVideo)
+        {
+            OnPropertyChanged(nameof(VideoOptimizeProgressText));
+        }
+    }
 
     private static string DescribeDifficulty(VideoDifficulty difficulty) => difficulty switch
     {
@@ -88,7 +73,11 @@ public sealed partial class MainViewModel
         OnPropertyChanged(nameof(IsFreePageVideoReady));
         OnPropertyChanged(nameof(VideoAdviceText));
         OnPropertyChanged(nameof(HasVideoAdvice));
+        OnPropertyChanged(nameof(IsOptimizingVideo));
+        OnPropertyChanged(nameof(VideoOptimizeProgress));
+        OnPropertyChanged(nameof(VideoOptimizeProgressText));
         OptimizeVideoCommand.RaiseCanExecuteChanged();
+        CancelOptimizeVideoCommand.RaiseCanExecuteChanged();
     }
 
     /// <summary>Reads the selected video once it is open, to say whether it should be optimised.</summary>
@@ -121,18 +110,22 @@ public sealed partial class MainViewModel
         }
 
         RaiseVideoReadiness();
+        if (draftVideoAssessment is { } found && SameFile(path, DraftVideoOriginal) && EasyVideoCopies.IsNeeded(found) && !EasyCopies.WasStopped(path))
+        {
+            // F4: a heavy video gets its easy copy by itself; the original can be projected meanwhile.
+            await OptimizeDraftVideoAsync();
+        }
     }
 
     private async Task OptimizeDraftVideoAsync()
     {
-        var input = freePageStore.MediaPath(DraftFreePage);
-        if (input is null || !File.Exists(input) || isOptimizingVideo)
+        var original = DraftVideoOriginal;
+        if (original is null || !File.Exists(original) || HasEasyCopy(original))
         {
             return;
         }
 
-        var ffmpeg = VideoOptimizer.FindFfmpeg();
-        if (ffmpeg is null)
+        if (VideoOptimizer.FindFfmpeg() is null)
         {
             FreePageMessage = Loc.T("Video_NoFfmpeg");
             return;
@@ -141,53 +134,104 @@ public sealed partial class MainViewModel
         var duration = draftVideoAssessment?.Duration ?? TimeSpan.Zero;
         if (duration <= TimeSpan.Zero)
         {
-            duration = (await VideoOptimizer.AssessAsync(input))?.Duration ?? TimeSpan.Zero;
+            duration = (await VideoOptimizer.AssessAsync(original))?.Duration ?? TimeSpan.Zero;
         }
 
-        var output = Path.Combine(Path.GetTempPath(), $"{Path.GetFileNameWithoutExtension(input)}-1080p30-{Guid.NewGuid():N}.mp4");
-        optimizeCancellation = new CancellationTokenSource();
-        VideoOptimizeProgress = 0;
-        IsOptimizingVideo = true;
         FreePageMessage = string.Empty;
-        App.LogStartupMessage($"Optimising video {Path.GetFileName(input)} with {ffmpeg}.");
+        App.LogStartupMessage($"Easy copy of {Path.GetFileName(original)} started.");
+        EasyCopies.Start(original, FreePageStore.EasyCopyPath(original), duration);
+    }
+
+    private static bool HasEasyCopy(string original) => File.Exists(FreePageStore.EasyCopyPath(original));
+
+    private string? DraftVideoOriginal => IsFreePageVideo ? freePageStore.MediaPath(DraftFreePage) : null;
+
+    private EasyVideoCopies? easyCopies;
+
+    /// <summary>Conversions in the background; they go on while the operator does something else.</summary>
+    private EasyVideoCopies EasyCopies
+    {
+        get
+        {
+            if (easyCopies is null)
+            {
+                easyCopies = new EasyVideoCopies((input, output, duration, progress, cancellation) =>
+                    VideoOptimizer.FindFfmpeg() is { } ffmpeg
+                        ? VideoOptimizer.OptimizeAsync(ffmpeg, input, output, duration, progress, cancellation)
+                        : Task.FromResult<string?>("ffmpeg is missing"));
+                easyCopies.Changed += original =>
+                {
+                    if (SameFile(original, DraftVideoOriginal))
+                    {
+                        RaiseVideoReadiness();
+                    }
+                };
+                easyCopies.Finished += OnEasyCopyFinished;
+            }
+
+            return easyCopies;
+        }
+    }
+
+    /// <summary>MessageFlow closes: no converter is left running.</summary>
+    public void StopVideoCopies() => easyCopies?.CancelAll();
+
+    private void OnEasyCopyFinished(string original, string? failure)
+    {
+        App.LogStartupMessage($"Easy copy of {Path.GetFileName(original)}: {failure ?? "done"}.");
+        if (!SameFile(original, DraftVideoOriginal))
+        {
+            return;
+        }
+
+        FreePageMessage = Loc.T(failure switch
+        {
+            null => "Video_Optimized",
+            "cancelled" => "Video_OptimizeCancelled",
+            _ => "Video_OptimizeFailed"
+        });
+        if (failure is null && !IsDraftLiveVideo)
+        {
+            // The preview opens the copy at once, so that it is the one projected, already buffered.
+            freePageMediaFailed = false;
+            freePageVideoOpened = false;
+            OnPropertyChanged(nameof(CanProjectFreePage));
+            ProjectFreePageCommand.RaiseCanExecuteChanged();
+            FreePageVideoRequested?.Invoke(false, "reload", 0);
+        }
+
+        RaiseVideoReadiness();
+    }
+
+    private static bool SameFile(string? a, string? b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>A video larger than this is copied in the background: the window never freezes.</summary>
+    private const long BackgroundCopyFrom = 20_000_000;
+
+    private int videoImport;
+
+    private async Task ImportLargeVideoAsync(string path)
+    {
+        var import = ++videoImport;
+        FreePageMessage = Loc.T("Video_Copying");
         try
         {
-            var progress = new Progress<double>(done => VideoOptimizeProgress = done);
-            var failure = await VideoOptimizer.OptimizeAsync(ffmpeg, input, output, duration, progress, optimizeCancellation.Token);
-            if (failure is not null)
+            var name = await Task.Run(() => freePageStore.ImportMediaFile(path));
+            if (import != videoImport)
             {
-                App.LogStartupMessage($"Video optimisation stopped: {failure}");
-                FreePageMessage = failure == "cancelled" ? Loc.T("Video_OptimizeCancelled") : Loc.T("Video_OptimizeFailed");
+                // The operator chose something else meanwhile.
+                File.Delete(Path.Combine(freePageStore.MediaDirectory, name));
                 return;
             }
 
-            var name = FreePageName;
-            if (UseFreePageMedia(() => freePageStore.ImportMediaFile(output), FreePageKind.Video))
-            {
-                FreePageName = name;
-                FreePageMessage = Loc.T("Video_Optimized");
-                App.LogStartupMessage($"Video optimised: {Path.GetFileName(output)}.");
-            }
+            UseFreePageMedia(() => name, FreePageKind.Video);
         }
         catch (Exception ex)
         {
-            App.LogStartupError("Video optimisation failed.", ex);
-            FreePageMessage = Loc.T("Video_OptimizeFailed");
-        }
-        finally
-        {
-            IsOptimizingVideo = false;
-            optimizeCancellation.Dispose();
-            optimizeCancellation = null;
-            try
+            App.LogStartupError("The video could not be copied.", ex);
+            if (import == videoImport)
             {
-                if (File.Exists(output))
-                {
-                    File.Delete(output);
-                }
-            }
-            catch (IOException)
-            {
+                FreePageMessage = Loc.F("FreePage_SaveFailed", ex.Message);
             }
         }
     }

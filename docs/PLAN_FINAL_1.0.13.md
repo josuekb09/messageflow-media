@@ -69,3 +69,28 @@ Save it as assets\logo\messageflow.svg. Generate the .ico (16, 20, 24, 32, 40, 4
 
 ## PHASE F8 (later, with Josué)
 TV test, church rehearsal, release notes, he publishes, then the website branch is merged.
+
+---
+
+# Autonomous overnight run (Josué, 17 December 2026, verbatim)
+
+AUTONOMOUS OVERNIGHT RUN - MessageFlow 1.0.13 FINAL. Josué is asleep and will not answer. Work alone until the end, phase by phase, following docs\PLAN_FINAL_1.0.13.md (phases F1-F7), continuing from where you are now (read docs\PROGRESS_1.0.13.md first; never redo a finished phase).
+
+HOW TO WORK
+1. Small phases. For each phase: build -> test -> fix -> commit (Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>) -> French report in docs\PROGRESS_1.0.13.md ending "PHASE Fx TERMINÉE 🏆" -> next phase.
+2. TEST BUDGET (strict, to save tokens): for each phase, test the changed screens in EN, FR and SW, at most 3 runs per language. A test that passed is never rerun unless the code it covers changed afterwards. Same failure twice: try ONE different fix; if it still fails, write it in the report and move on.
+3. If a feature cannot be made stable (for example part of the song editor), do NOT ship it half-done: hide it behind a disabled setting, make sure nothing visible points to it, write it in the report. A smaller stable version beats a bigger broken one.
+4. Every visible button must do what its label says. No decorative or dead buttons. No English left in FR/SW.
+5. Never alter sermon, Bible or song text. Keep DB integrity + FTS checks after any DB change.
+6. Memory: heavy jobs as detached processes with checkpoints; start above 700 MB free, pause under 500 MB. UI automation only when the MessageFlow window is in the foreground; never type in another app.
+7. Do not stop to ask me questions: take the most reasonable choice, write it in the report, continue. Only stop for something that cannot be undone.
+
+FINAL STEP (after F7 is fully green)
+a. Full dotnet test, DB integrity + FTS check, final regression smoke pass in EN, FR and SW (one pass each, 3 max): sermon search, Bible search in a book/chapter, song, hymnal, church song editor, video, Free page, Already projected, settings, PIN.
+b. Set version 1.0.13 everywhere. Build the FINAL installer in E:\MessageFlow Releases\1.0.13\. Install it once, check it opens and that an update over 1.0.12 keeps settings, favourites and church songs. Record size and SHA-256.
+c. Write honest release notes (EN and FR) in docs\RELEASE_NOTES_1.0.13.md: what is new, what was fixed, nothing invented.
+d. Merge fix/1.0.13 into main, tag v1.0.13, push code and tag to GitHub.
+e. Create the GitHub release v1.0.13 as a DRAFT (NOT published) with the release notes. Try ONCE to upload MessageFlowMediaSetup.exe to that draft as a background job; if it fails or is too slow, leave it, Josué will add it by hand. NEVER click/run publish.
+f. Do NOT merge the website branch, do NOT send any email or announcement, do NOT change the update feed that existing churches read. Josué does this after his TV test.
+g. Write docs\FINAL_REPORT_1.0.13.md in French: phase table, what is verified, what is NOT verified, anything hidden, installer size and SHA-256, whether the exe is on the draft, and a 10-line morning checklist for Josué (TV test then Publish).
+h. Last line: "TOUT EST PRÊT — IL NE RESTE QUE TON TEST TÉLÉ ET LE CLIC SUR PUBLISH 🏆".

@@ -144,19 +144,46 @@ public static class VideoOptimizer
     }
 
     /// <summary>Arguments of the conversion: H.264 High 4.1, at most 1920x1080 (never enlarged), 30 fps, AAC stereo.</summary>
-    public static IReadOnlyList<string> BuildArguments(string input, string output) =>
+    /// <param name="hdr">iPhone HDR (HLG) or HDR10: the colours are brought back to a normal screen, else they look washed out.</param>
+    public static IReadOnlyList<string> BuildArguments(string input, string output, bool hdr = false) =>
     [
         "-hide_banner", "-nostdin", "-y",
         "-i", input,
         "-map", "0:v:0", "-map", "0:a:0?",
-        "-vf", "scale='min(1920,iw)':'min(1080,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2,fps=30,format=yuv420p",
+        "-vf", "scale='min(1920,iw)':'min(1080,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2,fps=30," + (hdr ? ToneMap : string.Empty) + "format=yuv420p",
         "-c:v", "libx264", "-preset", "veryfast", "-crf", "21", "-maxrate", "8M", "-bufsize", "16M",
         "-profile:v", "high", "-level:v", "4.1",
+        .. hdr ? (string[])["-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709"] : [],
         "-c:a", "aac", "-b:a", "192k", "-ac", "2", "-ar", "48000",
         "-movflags", "+faststart",
         "-progress", "pipe:1", "-nostats",
         output
     ];
+
+    private const string ToneMap = "zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=tonemap=hable:desat=0,zscale=t=bt709:m=bt709:r=tv,";
+
+    /// <summary>The colour curve ffmpeg prints for the picture: HLG (iPhone) or PQ (HDR10).</summary>
+    public static bool IsHdr(string ffmpegDescription) =>
+        ffmpegDescription.Contains("arib-std-b67", StringComparison.Ordinal) || ffmpegDescription.Contains("smpte2084", StringComparison.Ordinal);
+
+    private static async Task<bool> IsHdrAsync(string ffmpeg, string input, CancellationToken cancellationToken)
+    {
+        var start = new ProcessStartInfo(ffmpeg) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardError = true };
+        foreach (var argument in new[] { "-hide_banner", "-nostdin", "-i", input })
+        {
+            start.ArgumentList.Add(argument);
+        }
+
+        try
+        {
+            using var process = Process.Start(start)!;
+            return IsHdr(await process.StandardError.ReadToEndAsync(cancellationToken));
+        }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            return false;
+        }
+    }
 
     /// <summary>Share done (0..1) from a "-progress" line (out_time_us / out_time_ms), or null.</summary>
     public static double? ParseProgress(string? line, TimeSpan duration)
@@ -194,6 +221,23 @@ public static class VideoOptimizer
     /// </summary>
     public static async Task<string?> OptimizeAsync(string ffmpeg, string input, string output, TimeSpan duration, IProgress<double>? progress, CancellationToken cancellationToken)
     {
+        bool hdr;
+        try
+        {
+            hdr = await IsHdrAsync(ffmpeg, input, cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            return "cancelled";
+        }
+
+        var failure = await ConvertAsync(ffmpeg, input, output, hdr, duration, progress, cancellationToken);
+        // Unusual colour data: better a copy with plain colours than none.
+        return failure is null or "cancelled" || !hdr ? failure : await ConvertAsync(ffmpeg, input, output, hdr: false, duration, progress, cancellationToken);
+    }
+
+    private static async Task<string?> ConvertAsync(string ffmpeg, string input, string output, bool hdr, TimeSpan duration, IProgress<double>? progress, CancellationToken cancellationToken)
+    {
         var start = new ProcessStartInfo(ffmpeg)
         {
             UseShellExecute = false,
@@ -201,7 +245,7 @@ public static class VideoOptimizer
             RedirectStandardOutput = true,
             RedirectStandardError = true
         };
-        foreach (var argument in BuildArguments(input, output))
+        foreach (var argument in BuildArguments(input, output, hdr))
         {
             start.ArgumentList.Add(argument);
         }
@@ -226,10 +270,15 @@ public static class VideoOptimizer
         try
         {
             process.Start();
-            process.PriorityClass = ProcessPriorityClass.BelowNormal;
+            // Only the time nothing else needs: a projection in progress stays smooth.
+            process.PriorityClass = ProcessPriorityClass.Idle;
+            BackgroundProcess.EndWithMessageFlow(process);
+            // Stopped at once, also while MessageFlow is closing.
+            using var stop = cancellationToken.Register(() => TryKill(process));
             process.BeginOutputReadLine();
             process.BeginErrorReadLine();
-            await process.WaitForExitAsync(cancellationToken);
+            await WaitAsync(process, cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
         }
         catch (OperationCanceledException)
         {
@@ -252,6 +301,32 @@ public static class VideoOptimizer
 
         progress?.Report(1);
         return null;
+    }
+
+    /// <summary>True while a video plays on the projector: the conversion waits (it made 1 picture in 7 disappear).</summary>
+    public static Func<bool> MustWait { get; set; } = static () => VideoHub.Live?.Playback.IsPlaying == true;
+
+    private static async Task WaitAsync(Process process, CancellationToken cancellationToken)
+    {
+        var exit = process.WaitForExitAsync(cancellationToken);
+        var waiting = false;
+        while (await Task.WhenAny(exit, Task.Delay(500, CancellationToken.None)) != exit)
+        {
+            if (MustWait() != waiting && !process.HasExited)
+            {
+                waiting = !waiting;
+                if (waiting)
+                {
+                    BackgroundProcess.Suspend(process);
+                }
+                else
+                {
+                    BackgroundProcess.Resume(process);
+                }
+            }
+        }
+
+        await exit;
     }
 
     private static string FourCc(uint codec)

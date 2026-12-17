@@ -42,6 +42,7 @@ public partial class MainWindow
             if (++stillTicks % 4 == 0)
             {
                 FreePreviewStage.RefreshStill();
+                viewModel.RefreshVideoCopyText();
             }
         };
         viewModel.EnsureChurchLogoLoaded();
@@ -191,6 +192,9 @@ public partial class MainWindow
                 break;
             case "loop":
                 stage.SetLoop(value > 0.5);
+                break;
+            case "reload":
+                FreePreviewStage.ReloadVideo();
                 break;
             case "close":
                 // 1.0.13: nothing to close: the projector takes the preview's preloaded decoder.

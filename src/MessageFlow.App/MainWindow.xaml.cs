@@ -79,6 +79,7 @@ public partial class MainWindow : Window
     protected override void OnClosed(EventArgs e)
     {
         SystemEvents.DisplaySettingsChanged -= SystemEvents_DisplaySettingsChanged;
+        viewModel.StopVideoCopies();
         base.OnClosed(e);
     }
 

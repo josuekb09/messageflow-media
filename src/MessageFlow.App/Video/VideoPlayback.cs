@@ -31,7 +31,7 @@ public static class VlcRuntime
                     }
 
                     LibVLCSharp.Shared.Core.Initialize(LibraryDirectory ?? Path.Combine(AppContext.BaseDirectory, "libvlc", "win-x64"));
-                    shared = new LibVLC("--no-video-title-show", "--no-osd", "--no-snapshot-preview", "--no-stats", "--quiet", "--no-lua");
+                    shared = new LibVLC("--no-video-title-show", "--no-osd", "--no-snapshot-preview", "--quiet", "--no-lua", "--swscale-mode=0");
                 }
                 catch (Exception ex)
                 {
@@ -75,6 +75,9 @@ public static class VideoFrameSize
 public sealed class VideoPlayback : IDisposable
 {
     public static TimeSpan HardwareFirstFrameLimit { get; set; } = TimeSpan.FromSeconds(4);
+
+    /// <summary>F4: 1.5 s read ahead, for a slow disk or USB key. It costs nothing at Play: the video is preloaded.</summary>
+    public static int ReadAheadMilliseconds { get; set; } = 1500;
 
     private readonly SynchronizationContext? context;
     private Decoder? decoder;
@@ -135,6 +138,8 @@ public sealed class VideoPlayback : IDisposable
     public void Play(bool withSound = true)
     {
         live = withSound;
+        firstPictureAfterPlay = null;
+        sincePlay.Restart();
         Run(player =>
         {
             player.Mute = !live;
@@ -149,6 +154,22 @@ public sealed class VideoPlayback : IDisposable
                 player.SetPause(false);
             }
         });
+    }
+
+    /// <summary>Time from the last Play to the first new picture; null before it.</summary>
+    public TimeSpan? FirstPictureAfterPlay => firstPictureAfterPlay;
+
+    private TimeSpan? firstPictureAfterPlay;
+    private int pictures;
+    private readonly System.Diagnostics.Stopwatch sincePlay = new();
+
+    /// <summary>For the log: how smoothly the video played on this PC; empty when it never did.</summary>
+    public string Describe()
+    {
+        var lost = decoder?.LostPictures() ?? 0;
+        return firstPictureAfterPlay is { } first
+            ? FormattableString.Invariant($"{Width}x{Height} {(UsesHardwareDecoding ? "hardware" : "software")}, first picture {first.TotalMilliseconds:0} ms after Play, {pictures} pictures in {Position.TotalSeconds:0.0} s, {lost} lost")
+            : string.Empty;
     }
 
     public void Pause() => Run(player => player.SetPause(true));
@@ -409,6 +430,7 @@ public sealed class VideoPlayback : IDisposable
                 media = new Media(libVlc, path, FromType.FromPath);
                 media.AddOption(Hardware ? ":avcodec-hw=any" : ":avcodec-hw=none");
                 media.AddOption(":no-sub-autodetect-file");
+                media.AddOption($":file-caching={ReadAheadMilliseconds}");
                 try
                 {
                     // The decoder reports its coded size (1088 lines for 1080p): the visible size comes from the file.
@@ -478,6 +500,24 @@ public sealed class VideoPlayback : IDisposable
                 lastLength = player.Length;
                 lastPlaying = player.IsPlaying;
                 return read(player);
+            }
+            finally
+            {
+                Monitor.Exit(commandSync);
+            }
+        }
+
+        /// <summary>LibVLC's own count of pictures that came too late to be shown.</summary>
+        public int LostPictures()
+        {
+            if (!Monitor.TryEnter(commandSync, 200))
+            {
+                return 0;
+            }
+
+            try
+            {
+                return released || media is null ? 0 : media.Statistics.LostPictures;
             }
             finally
             {
@@ -635,6 +675,12 @@ public sealed class VideoPlayback : IDisposable
 
             if (ReferenceEquals(this, owner.decoder))
             {
+                owner.pictures++;
+                if (owner.firstPictureAfterPlay is null && owner.sincePlay.IsRunning)
+                {
+                    owner.firstPictureAfterPlay = owner.sincePlay.Elapsed;
+                }
+
                 owner.FrameDecoded?.Invoke();
             }
         }

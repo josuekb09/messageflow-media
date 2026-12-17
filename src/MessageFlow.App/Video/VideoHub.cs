@@ -20,6 +20,9 @@ public sealed class VideoSurface
         playback.FrameDecoded += OnFrameDecoded;
     }
 
+    /// <summary>Pictures copied to the screen (the log compares it with those decoded).</summary>
+    public int PicturesDrawn { get; private set; }
+
     /// <summary>The live picture; replaced when the frame size changes.</summary>
     public WriteableBitmap? Bitmap { get; private set; }
 
@@ -83,6 +86,7 @@ public sealed class VideoSurface
         {
             if (playback.CopyFrame(bitmap.BackBuffer, bitmap.BackBufferStride, bitmap.BackBufferStride * bitmap.PixelHeight))
             {
+                PicturesDrawn++;
                 bitmap.AddDirtyRect(new Int32Rect(0, 0, bitmap.PixelWidth, bitmap.PixelHeight));
             }
         }
@@ -165,6 +169,16 @@ public static class VideoHub
         next = null;
     }
 
+    /// <summary>
+    /// The file to open for a page: the easy copy when it is ready, but never a second decoder
+    /// for a video already on the projector (it keeps playing the file it started with).
+    /// </summary>
+    public static string? PathFor(FreePages.FreePageStore store, FreePages.FreePage page)
+    {
+        var original = store.MediaPath(page);
+        return original is not null && SamePath(live?.Path, original) ? original : store.VideoPath(page);
+    }
+
     private static VideoSlot Create(string path)
     {
         var playback = new VideoPlayback(path);
@@ -178,6 +192,11 @@ public static class VideoHub
         if (slot is null)
         {
             return;
+        }
+
+        if (ReferenceEquals(slot, live) && slot.Playback.Describe() is { Length: > 0 } played)
+        {
+            App.LogStartupMessage($"Video on the projector: {System.IO.Path.GetFileName(slot.Path)}, {played}, {slot.Surface.PicturesDrawn} drawn.");
         }
 
         slot.Surface.Detach();

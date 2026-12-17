@@ -62,7 +62,8 @@ public sealed class FreePageStage : Grid
         Background = Brushes.Black;
         text.Foreground = Brushes.White;
         reference.Foreground = Brushes.White;
-        RenderOptions.SetBitmapScalingMode(video, BitmapScalingMode.HighQuality);
+        // Scaled by the graphics card: the slower "high quality" scaling is done by the processor for every picture.
+        RenderOptions.SetBitmapScalingMode(video, BitmapScalingMode.Linear);
         SizeChanged += (_, _) => Refresh();
     }
 
@@ -447,10 +448,18 @@ public sealed class FreePageStage : Grid
         VideoFailed?.Invoke(this, detail);
     }
 
+    /// <summary>The easy copy of the video is ready: the preview preloads it for the projector.</summary>
+    public void ReloadVideo()
+    {
+        LoadMedia();
+        Refresh();
+    }
+
     private void LoadMedia()
     {
         image.Source = null;
-        if (page?.Kind != FreePageKind.Video || loadedVideoPath != Store.MediaPath(page))
+        var path = page is null ? null : page.Kind == FreePageKind.Video ? VideoHub.PathFor(Store, page) : Store.MediaPath(page);
+        if (page?.Kind != FreePageKind.Video || loadedVideoPath != path)
         {
             CloseVideo();
         }
@@ -460,7 +469,6 @@ public sealed class FreePageStage : Grid
             return;
         }
 
-        var path = Store.MediaPath(page)!;
         if (!File.Exists(path))
         {
             return;

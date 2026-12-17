@@ -228,7 +228,7 @@ public partial class ProjectWindow : Window
     private bool WaitForFirstPicture(FreePage? page)
     {
         if (page is not { Kind: FreePageKind.Video } || page.SameContent(LiveFreeStage.Page) ||
-            LiveFreeStage.Store.MediaPath(page) is not { } path || !File.Exists(path))
+            VideoHub.PathFor(LiveFreeStage.Store, page) is not { } path || !File.Exists(path))
         {
             StopWaitingForVideo();
             return false;
@@ -268,6 +268,43 @@ public partial class ProjectWindow : Window
         }
     }
 
+    private static readonly Duration VideoFade = new(TimeSpan.FromMilliseconds(300));
+
+    /// <summary>F4: what the screen shows now fades away over the first picture of the video.</summary>
+    private void FadeFromCurrentPicture()
+    {
+        if (ProjectionOuter.ActualWidth < 20 || ProjectionOuter.ActualHeight < 20 || OverlayLayer.Visibility == Visibility.Visible)
+        {
+            return;
+        }
+
+        try
+        {
+            var dpi = VisualTreeHelper.GetDpi(this);
+            var picture = new System.Windows.Media.Imaging.RenderTargetBitmap(
+                (int)Math.Ceiling(ProjectionOuter.ActualWidth * dpi.DpiScaleX), (int)Math.Ceiling(ProjectionOuter.ActualHeight * dpi.DpiScaleY),
+                dpi.PixelsPerInchX, dpi.PixelsPerInchY, PixelFormats.Pbgra32);
+            picture.Render(ProjectionOuter);
+            picture.Freeze();
+            var fade = new System.Windows.Media.Animation.DoubleAnimation(1, 0, VideoFade);
+            fade.Completed += (_, _) =>
+            {
+                if (ReferenceEquals(FadeLayer.Source, picture))
+                {
+                    FadeLayer.Source = null;
+                }
+            };
+            FadeLayer.Source = picture;
+            FadeLayer.BeginAnimation(OpacityProperty, fade);
+        }
+        catch (Exception ex) when (ex is OutOfMemoryException or System.Runtime.InteropServices.COMException or ArgumentException)
+        {
+            // No fade: the video simply starts.
+            FadeLayer.Source = null;
+            App.LogStartupError("The fade before a video was skipped.", ex);
+        }
+    }
+
     private void UpdateFreePageLayers()
     {
         var page = viewModel.LiveFreePage;
@@ -277,6 +314,11 @@ public partial class ProjectWindow : Window
             if (page?.ThemeId != LiveFreeStage.Page?.ThemeId || page is null)
             {
                 LiveFreeStage.Look = ThemeLook.Resolve(ProjectionThemeService.Instance.Find(page?.ThemeId));
+            }
+
+            if (page is { Kind: FreePageKind.Video })
+            {
+                FadeFromCurrentPicture();
             }
 
             LiveFreeStage.Show(page);

@@ -164,3 +164,27 @@ PHASE F2 TERMINÉE 🏆
 - Limite : la liste garde 150 projections par jour ; les plus anciennes perdent leur coche.
 
 PHASE F3 TERMINÉE 🏆
+
+### F4 — Vidéos fluides (17 décembre 2026)
+
+Mesures en plein écran sur ce PC (Intel i5-8265U, UHD 620), 10 s par vidéo :
+
+| Vidéo | Images manquantes avant | Après | De « Projeter » à la première image, avant → après |
+|---|---|---|---|
+| Type iPhone 4K HDR (HEVC 10 bits, 50 Mbit/s) | 88 % | **0 %** | 399 → 64 ms |
+| 4K à 60 i/s (H.264, 90 Mbit/s) | 91 % | **0 %** | 401 → 42 ms |
+| Type iPhone 1080p à 60 i/s (HEVC) | 66 % | **0 %** | 50 → 49 ms |
+| H.264 1080p simple | 0,5 % | 0 à 2,5 % sur 8 essais, 8,5 % sur un autre | 50 → 48 ms |
+| H.264 1080p pendant qu'une autre vidéo se convertit | – | 3,6 % | 11 ms |
+
+- À l'ajout d'une vidéo lourde (HEVC, 4K, gros débit), une copie H.264 1080p se prépare toute seule en arrière-plan, avec barre de progression et Annuler. L'original est gardé intact ; c'est la copie qui est projetée. 15 s de 4K demandent 15 à 29 s.
+- La conversion se met en pause pendant qu'une vidéo joue, et s'arrête avec MessageFlow, même après un plantage.
+- Les grosses vidéos sont recopiées sans figer la fenêtre.
+- Les couleurs HDR des iPhone sont ramenées à un écran normal.
+- Cache de lecture de 1,5 s, fondu de 0,3 s depuis l'image précédente, un seul décodage (déjà en place), aperçu en image fixe.
+- Le journal note pour chaque vidéo projetée : délai de la première image, images reçues, perdues et dessinées. Utile pour le test sur la télé.
+- Une vidéo 1080p H.264 à 50 ou 60 i/s n'est pas convertie d'office ; le bouton « Optimiser » reste proposé.
+- Vérifié dans la vraie fenêtre en EN, FR et SW (11 contrôles chacune).
+- **Pas vérifié** : une vraie vidéo d'iPhone (aucune sur ce PC, fichiers équivalents fabriqués) et le vrai projecteur (un seul écran branché). À faire au test télé. Si l'on projette la vidéo lourde AVANT la fin de la conversion, elle saccade encore.
+
+PHASE F4 TERMINÉE 🏆

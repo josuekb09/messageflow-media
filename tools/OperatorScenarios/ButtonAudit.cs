@@ -817,13 +817,11 @@ internal sealed partial class Runner
         });
         var media = MediaFiles();
         PasteFile(@"E:\Cache\mf\media\hevc-long.mp4");
-        Audit("Optimise the video", "starts the conversion, with its progress", () =>
+        Audit("Heavy video: the copy starts by itself", "progress bar for an iPhone (HEVC) video, original kept", () =>
         {
-            Wait(() => TryFind("OptimizeVideoButton") is { IsOffscreen: false, IsEnabled: true }, "not offered for an iPhone (HEVC) video", 15);
-            var mark = AppLogLength();
-            Press(Find("OptimizeVideoButton"));
-            WaitForAppLog(mark, "Optimising video", "the conversion did not start");
-            return "started";
+            Wait(() => CtlOrNull(FreeScope(), "Common_Cancel") is { IsOffscreen: false }, "no conversion for an iPhone (HEVC) video", 20);
+            Screenshot($"f4-{auditLanguage}-converting");
+            return "converting";
         });
         Audit("Cancel (optimise)", "stops the conversion", () =>
         {
@@ -835,6 +833,25 @@ internal sealed partial class Runner
             Press(Ctl(FreeScope(), "Common_Cancel"));
             Wait(() => CtlOrNull(FreeScope(), "Common_Cancel") is null or { IsOffscreen: true }, "still converting", 15);
             return "stopped";
+        });
+        Audit("Optimise the video", "starts the conversion again after Cancel; the copy is then the one opened", () =>
+        {
+            Wait(() => TryFind("OptimizeVideoButton") is { IsOffscreen: false, IsEnabled: true }, "not offered after Cancel", 15);
+            var mark = AppLogLength();
+            Press(Find("OptimizeVideoButton"));
+            WaitForAppLog(mark, ": done.", "the conversion did not finish", 120);
+            Wait(() => TryFind("ProjectFreePageButton") is { IsEnabled: true }, "the copy cannot be projected", 15);
+            Screenshot($"f4-{auditLanguage}-converted");
+            return "converted";
+        });
+        Audit("Project (easy copy)", "the copy runs on the projector, with the numbers in the log", () =>
+        {
+            Press(Find("ProjectFreePageButton"));
+            Wait(() => VideoSeconds().Position > 1, "no time", 10);
+            var mark = AppLogLength();
+            ProjectSomething();
+            WaitForAppLog(mark, "Video on the projector:", "no numbers in the log", 15);
+            return LastAppLog("Video on the projector:");
         });
         Log($"media before optimise: {media}, after: {MediaFiles()}");
         SelectTab("1");

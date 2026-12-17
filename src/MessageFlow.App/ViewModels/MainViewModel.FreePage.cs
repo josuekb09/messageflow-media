@@ -412,6 +412,7 @@ public sealed partial class MainViewModel
 
     private void LoadFreePageIntoEditor(FreePage page)
     {
+        videoImport++;
         freePageId = page.Id;
         FreePageName = page.Name;
         freePageMediaFileName = page.MediaFileName;
@@ -565,6 +566,12 @@ public sealed partial class MainViewModel
 
             if (FreePageStore.IsVideoFile(path))
             {
+                if (File.Exists(path) && new FileInfo(path).Length > BackgroundCopyFrom)
+                {
+                    _ = ImportLargeVideoAsync(path);
+                    return true;
+                }
+
                 return UseFreePageMedia(() => freePageStore.ImportMediaFile(path), FreePageKind.Video);
             }
         }
@@ -642,6 +649,7 @@ public sealed partial class MainViewModel
     {
         try
         {
+            videoImport++;
             var fileName = import();
             freePageMediaFileName = fileName;
             freePageMediaFailed = false;

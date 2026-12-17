@@ -1,4 +1,5 @@
 using System.IO;
+using MessageFlow.App.FreePages;
 using MessageFlow.App.Video;
 
 namespace MessageFlow.Tests;
@@ -40,6 +41,100 @@ public sealed class VideoTests
         Assert.Equal(@"C:\out\clip.mp4", arguments[^1]);
         // An optional sound track: a silent video still converts.
         Assert.Contains("0:a:0?", arguments);
+    }
+
+    [Fact]
+    public void Iphone_hdr_colours_are_brought_back_and_plain_videos_are_not_touched()
+    {
+        Assert.True(VideoOptimizer.IsHdr("Video: hevc (Main 10), yuv420p10le(tv, bt2020nc/bt2020/arib-std-b67)"));
+        Assert.True(VideoOptimizer.IsHdr("Video: hevc, yuv420p10le(tv, bt2020nc/bt2020/smpte2084)"));
+        Assert.False(VideoOptimizer.IsHdr("Video: hevc (Main), yuv420p(tv, bt709)"));
+        Assert.Contains("tonemap", string.Join(" ", VideoOptimizer.BuildArguments("a", "b", hdr: true)));
+        Assert.DoesNotContain("tonemap", string.Join(" ", VideoOptimizer.BuildArguments("a", "b")));
+    }
+
+    [Theory]
+    [InlineData("hevc", 1920, 1080, 30, 10, true)]
+    [InlineData("h264", 3840, 2160, 30, 10, true)]
+    [InlineData("h264", 1920, 1080, 30, 25, true)]
+    [InlineData("h264", 1920, 1080, 60, 12, false)]
+    [InlineData("h264", 1920, 1080, 30, 8, false)]
+    public void Only_heavy_videos_get_an_easy_copy_by_themselves(string codec, int width, int height, double fps, double mbps, bool expected) =>
+        Assert.Equal(expected, EasyVideoCopies.IsNeeded(new VideoAssessment(codec, width, height, fps, mbps, TimeSpan.FromSeconds(9), VideoOptimizer.Difficulties(codec, width, height, fps, mbps))));
+
+    [Fact]
+    public async Task The_easy_copy_is_projected_once_complete_and_the_original_is_kept()
+    {
+        var store = new FreePageStore(Path.Combine(Path.GetTempPath(), $"mf-easy-{Guid.NewGuid():N}"));
+        Directory.CreateDirectory(store.MediaDirectory);
+        var page = new FreePage { Kind = FreePageKind.Video, MediaFileName = "clip.mov" };
+        var original = store.MediaPath(page)!;
+        File.WriteAllText(original, "original");
+        Assert.Equal(original, store.VideoPath(page));
+
+        var halfway = new TaskCompletionSource();
+        var copies = new EasyVideoCopies(async (input, output, _, _, _) =>
+        {
+            File.WriteAllText(output, "copy of " + File.ReadAllText(input));
+            await halfway.Task;
+            return null;
+        });
+        var finished = new TaskCompletionSource<string?>();
+        copies.Finished += (_, failure) => finished.TrySetResult(failure);
+        copies.Start(original, FreePageStore.EasyCopyPath(original), TimeSpan.FromSeconds(1));
+        Assert.Equal(original, store.VideoPath(page)); // half written: never projected
+        Assert.NotNull(copies.ProgressOf(original));
+        halfway.SetResult();
+        Assert.Null(await finished.Task.WaitAsync(TimeSpan.FromSeconds(10)));
+        Assert.Equal("copy of original", File.ReadAllText(store.VideoPath(page)!));
+        Assert.Equal("original", File.ReadAllText(original));
+
+        // Cleaning keeps both files of a page in use, and removes both of a deleted page.
+        store.DeleteUnusedMedia(["clip.mov"]);
+        Assert.Equal(2, Directory.GetFiles(store.MediaDirectory).Length);
+        store.DeleteUnusedMedia([]);
+        Assert.Empty(Directory.GetFiles(store.MediaDirectory));
+        Directory.Delete(store.RootDirectory, recursive: true);
+    }
+
+    [Fact]
+    public async Task A_cancelled_copy_leaves_no_file_and_the_next_one_goes_on()
+    {
+        var folder = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), $"mf-easy-{Guid.NewGuid():N}")).FullName;
+        string first = Path.Combine(folder, "a.mov"), second = Path.Combine(folder, "b.mov");
+        File.WriteAllText(first, "a");
+        File.WriteAllText(second, "b");
+        var copies = new EasyVideoCopies(async (input, output, _, _, cancel) =>
+        {
+            File.WriteAllText(output, "x");
+            try
+            {
+                await Task.Delay(input == first ? Timeout.Infinite : 1, cancel);
+                return null;
+            }
+            catch (OperationCanceledException)
+            {
+                return "cancelled";
+            }
+        });
+        var results = new List<string>();
+        var both = new TaskCompletionSource();
+        copies.Finished += (original, failure) =>
+        {
+            results.Add($"{Path.GetFileName(original)}:{failure ?? "done"}");
+            if (results.Count == 2)
+            {
+                both.SetResult();
+            }
+        };
+        copies.Start(first, FreePageStore.EasyCopyPath(first), TimeSpan.Zero);
+        copies.Start(second, FreePageStore.EasyCopyPath(second), TimeSpan.Zero);
+        copies.Cancel(first);
+        await both.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.Equal(["a.mov:cancelled", "b.mov:done"], results);
+        Assert.True(copies.WasStopped(first));
+        Assert.Equal(["a.mov", "b.easy.mp4", "b.mov"], Directory.GetFiles(folder).Select(Path.GetFileName).Order());
+        Directory.Delete(folder, recursive: true);
     }
 
     [Theory]

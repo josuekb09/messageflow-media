@@ -5,6 +5,12 @@ using MessageFlow.App.Video;
 
 // 1.0.13 phase 7: real decoding check of the LibVLC player and of "Optimise the video".
 // Usage: VideoCheck <work folder> [real video files or folders...]
+if (args.Length > 3 && args[0] == "--bench")
+{
+    VlcRuntime.LibraryDirectory = Path.Combine(AppContext.BaseDirectory, "libvlc", "win-x64");
+    return Bench.Run(args[1], int.Parse(args[2]), args[3..]);
+}
+
 var work = args.Length > 0 ? args[0] : @"E:\Cache\mf\video";
 var clips = Path.Combine(work, "clips");
 var optimised = Path.Combine(work, "optimised");
