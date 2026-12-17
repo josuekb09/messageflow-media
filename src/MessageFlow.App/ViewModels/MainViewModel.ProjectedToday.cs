@@ -20,7 +20,13 @@ public sealed partial class MainViewModel
             {
                 projectedTodayLog = new ProjectedTodayLog();
                 projectedTodayLog.Load();
-                projectedTodayLog.Entries.CollectionChanged += (_, _) => OnPropertyChanged(nameof(IsProjectedTodayEmpty));
+                projectedTodayLog.Entries.CollectionChanged += (_, _) =>
+                {
+                    ProjectedTodayVersion++;
+                    OnPropertyChanged(nameof(ProjectedTodayVersion));
+                    OnPropertyChanged(nameof(IsProjectedTodayEmpty));
+                    OnPropertyChanged(nameof(ProjectedTodayHeaderText));
+                };
             }
 
             return projectedTodayLog;
@@ -28,6 +34,27 @@ public sealed partial class MainViewModel
     }
 
     public ObservableCollection<ProjectedTodayEntry> ProjectedToday => ProjectedTodayLog.Entries;
+
+    /// <summary>Changes with every projection, so the "✓ 21:32" of the list rows is read again.</summary>
+    public int ProjectedTodayVersion { get; private set; }
+
+    /// <summary>The panel under the preview is open (see <see cref="RightPanelLayout"/>).</summary>
+    public bool IsProjectedTodayOpen
+    {
+        get => isProjectedTodayOpen;
+        set
+        {
+            if (SetProperty(ref isProjectedTodayOpen, value))
+            {
+                OnPropertyChanged(nameof(ProjectedTodayHeaderText));
+            }
+        }
+    }
+
+    private bool isProjectedTodayOpen;
+
+    /// <summary>"Already projected · 5 ▾".</summary>
+    public string ProjectedTodayHeaderText => Loc.F("ProjectedToday_Header", ProjectedToday.Count) + (IsProjectedTodayOpen ? " ▴" : " ▾");
 
     public bool IsProjectedTodayEmpty => ProjectedToday.Count == 0;
 

@@ -438,6 +438,7 @@ public sealed partial class MainViewModel
     private void RefreshLocalizedProperties()
     {
         RaiseBiblePhraseProperties();
+        OnPropertyChanged(nameof(ProjectedTodayHeaderText));
         OnPropertyChanged(nameof(SermonReadingHeader));
         OnPropertyChanged(nameof(CenterPanelTitle));
         OnPropertyChanged(nameof(RightPanelTitle));

@@ -646,6 +646,32 @@
             </Setter>
         </Style>
 
+        <!-- 1.0.13 F3: "✓ 21:32" on a list row projected today; nothing on the others. -->
+        <infra:ProjectedTimeConverter x:Key="ProjectedTimeConverter" />
+        <Style x:Key="ProjectedBadgeStyle" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+            <Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Margin" Value="8,2,0,0" />
+            <Setter Property="HorizontalAlignment" Value="Right" />
+            <Setter Property="VerticalAlignment" Value="Top" />
+            <Setter Property="AutomationProperties.AutomationId" Value="ProjectedBadge" />
+            <Setter Property="ToolTip" Value="{loc:Tr ProjectedToday_BadgeTooltip}" />
+            <Setter Property="Text">
+                <Setter.Value>
+                    <MultiBinding Converter="{StaticResource ProjectedTimeConverter}">
+                        <Binding />
+                        <Binding Path="DataContext.ProjectedTodayLog" RelativeSource="{RelativeSource AncestorType=ListBox}" />
+                        <Binding Path="DataContext.ProjectedTodayVersion" RelativeSource="{RelativeSource AncestorType=ListBox}" />
+                    </MultiBinding>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="Text" Value="">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
         <!-- 1.0.12: small outline button for toolbars (find bar, free page). -->
         <Style x:Key="CompactGhostButtonStyle" TargetType="Button" BasedOn="{StaticResource GhostButtonStyle}">
             <Setter Property="MinHeight" Value="30" />

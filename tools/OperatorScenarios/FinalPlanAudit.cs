@@ -92,6 +92,91 @@ internal sealed partial class Runner
         Screenshot($"f2-{auditLanguage}-empty");
     }
 
+    /// <summary>The "Already projected" list is closed by default on a small screen.</summary>
+    private void OpenProjectedPanel()
+    {
+        if (TryFind("ProjectedTodayList") is null or { IsOffscreen: true })
+        {
+            Press(Find("ProjectedTodayHeader"));
+            Wait(() => TryFind("ProjectedTodayList") is { IsOffscreen: false }, "the panel did not open");
+        }
+    }
+
+    private string Ticks(string list) =>
+        string.Join(' ', Find(list).FindAllDescendants(cf => cf.ByAutomationId("ProjectedBadge")).Where(badge => !badge.IsOffscreen).Select(badge => badge.Name));
+
+    /// <summary>F3: "✓ 21:32" in the lists, and the panel that opens, closes and keeps its height.</summary>
+    private void AuditTicksAndPanel(LanguageCase language, AcceptanceCase data)
+    {
+        auditWindow = "Main window, projected today";
+        var clock = "";
+        void Projected(string list)
+        {
+            Press(Ctl(window!, "Tip_Project"));
+            clock = DateTime.Now.ToString("HH:mm");
+            Wait(() => Ticks(list).Contains("✓ ", StringComparison.Ordinal), $"no tick in {list}", 8);
+        }
+
+        Audit("Tick on a verse", "✓ and the time on the verse projected", () =>
+        {
+            SelectTab("2");
+            TypeBible(auditLanguage switch { "en" => "John 3:16", "fr" => "Jean 3:16", _ => "Yohana 3:16" });
+            Projected("BibleNavigationList");
+            Screenshot($"f3-{auditLanguage}-bible");
+            return $"{Ticks("BibleNavigationList")} (projected at {clock})";
+        });
+        Audit("Tick on a song", "✓ and the time on the song projected", () =>
+        {
+            SelectTab("3");
+            ClearBox("SongSearchBox");
+            Wait(() => ItemCount("SongResultsList") > 0, "no song", 10);
+            Press(Find("SongResultsList").FindAllChildren(cf => cf.ByControlType(ControlType.ListItem))[0]);
+            Wait(() => ItemCount("SongSectionsList") > 0, "the song has no sections on screen", 10);
+            Projected("SongResultsList");
+            Screenshot($"f3-{auditLanguage}-songs");
+            return Ticks("SongResultsList");
+        });
+        Audit("Tick on a paragraph and on its sermon", "✓ and the time in both lists", () =>
+        {
+            SelectTab("1");
+            OpenByCodeForAudit(data.LongCode);
+            SelectParagraph(0);
+            Projected("ParagraphResultsList");
+            var paragraph = Ticks("ParagraphResultsList");
+            Screenshot($"f3-{auditLanguage}-reading");
+            LeaveSermon();
+            Wait(() => Ticks("SermonResultsList").Contains('✓'), "no tick on the sermon", 8);
+            return $"paragraph {paragraph}; sermon {Ticks("SermonResultsList")}";
+        });
+        Audit("\"Already projected\" header", "opens and closes the list, remembered on disk", () =>
+        {
+            var name = Find("ProjectedTodayHeader").Name;
+            Need(name.Any(char.IsDigit), $"no number in '{name}'");
+            OpenProjectedPanel();
+            Need(ReadSetting("right-panel.json").Contains("\"Open\":true", StringComparison.Ordinal), "open was not saved");
+            Screenshot($"f3-{auditLanguage}-open");
+            Press(Find("ProjectedTodayHeader"));
+            Wait(() => TryFind("ProjectedTodayList") is null or { IsOffscreen: true }, "the panel did not close");
+            Need(ReadSetting("right-panel.json").Contains("\"Open\":false", StringComparison.Ordinal), "closed was not saved");
+            return name;
+        });
+        Audit("Drag handle of the list", "changes its height, remembered on disk", () =>
+        {
+            OpenProjectedPanel();
+            Foreground();
+            var before = Find("ProjectedTodayList").BoundingRectangle.Height;
+            var grip = Find("ProjectedTodaySplitter").GetClickablePoint();
+            FlaUI.Core.Input.Mouse.Drag(grip, new System.Drawing.Point(grip.X, grip.Y - 90));
+            Thread.Sleep(500);
+            var after = Find("ProjectedTodayList").BoundingRectangle.Height;
+            Screenshot($"f3-{auditLanguage}-dragged");
+            Need(after > before, $"height {before} -> {after}");
+            Need(!ReadSetting("right-panel.json").Contains("\"Height\":null", StringComparison.Ordinal), "the height was not saved");
+            Press(Find("ProjectedTodayHeader"));
+            return $"{before} -> {after} px";
+        });
+    }
+
     private void TypeInto(string id, string text)
     {
         var box = Find(id);

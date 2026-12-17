@@ -30,7 +30,7 @@ internal sealed partial class Runner
         Localizer.Instance.SetLanguage(language.Code);
         var data = Acceptance[language.Code];
         Log($"--- button audit {language.Code}");
-        foreach (var file in new[] { "admin-pin.txt", "church-logo.txt", "projection-size.txt", "ui-theme.txt", "projection-display.txt", "projection-theme.json" })
+        foreach (var file in new[] { "admin-pin.txt", "right-panel.json", "church-logo.txt", "projection-size.txt", "ui-theme.txt", "projection-display.txt", "projection-theme.json" })
         {
             File.Delete(Path.Combine(AppDirectory, "settings", file));
         }
@@ -43,6 +43,7 @@ internal sealed partial class Runner
         Group("phrase", () => AuditBiblePhrase());
         Group("songs", () => AuditSongs(data));
         Group("today", () => AuditProjectedToday());
+        Group("panel", () => AuditTicksAndPanel(language, data));
         Group("favorites", () => AuditFavoritesAndHistory());
         Group("free", () => AuditFreePage());
         Group("video", () => AuditVideo());
@@ -518,6 +519,7 @@ internal sealed partial class Runner
     {
         auditWindow = "Main window, Already projected";
         SelectTab("1");
+        OpenProjectedPanel();
         Wait(() => ItemCount("ProjectedTodayList") > 1, "nothing in the list after projecting");
         Audit("Star", "keeps the line at the top, saved on disk", () =>
         {

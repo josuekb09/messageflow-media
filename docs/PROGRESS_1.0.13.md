@@ -154,3 +154,13 @@ PHASE F1 TERMINÉE 🏆
 - Tests : 438 sur 438.
 
 PHASE F2 TERMINÉE 🏆
+
+### F3 — « Déjà projeté » sans manger l'écran (17 décembre 2026)
+
+- Chaque ligne projetée aujourd'hui porte un petit « ✓ 21:32 » gris : prédications, paragraphes, versets, chants et cantiques, favoris. Une prédication montre l'heure de son dernier paragraphe projeté.
+- Le panneau est une ligne fine « Déjà projeté · 5 ▾ », fermée d'office sur un petit écran. Ouvert ou fermé, le choix est retenu.
+- Ouvert, une poignée permet de changer sa hauteur, retenue aussi. Sur un très petit écran, les boutons du bas défilent. L'étoile reste.
+- Vérifié dans la vraie fenêtre : coches et panneau en EN, FR et SW ; la poignée en EN seulement (en FR et SW la liste était déjà à sa hauteur maximale, retenue de l'essai anglais).
+- Limite : la liste garde 150 projections par jour ; les plus anciennes perdent leur coche.
+
+PHASE F3 TERMINÉE 🏆

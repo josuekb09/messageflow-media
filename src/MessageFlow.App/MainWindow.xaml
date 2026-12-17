@@ -645,6 +645,7 @@
                                                          <RowDefinition Height="Auto" />
                                                          <RowDefinition Height="Auto" />
                                                      </Grid.RowDefinitions>
+                                                     <TextBlock Style="{StaticResource ProjectedBadgeStyle}" />
                                                      <!-- Document-type chip, above the title. -->
                                                      <Border HorizontalAlignment="Left"
                                                              Margin="0,0,0,8"
@@ -931,6 +932,7 @@
                                                             <RowDefinition Height="Auto" />
                                                             <RowDefinition Height="Auto" />
                                                         </Grid.RowDefinitions>
+                                                        <TextBlock Style="{StaticResource ProjectedBadgeStyle}" />
                                                         <TextBlock Text="{Binding PrimaryText}"
                                                                    TextWrapping="Wrap"
                                                                    LineHeight="22">
@@ -1121,11 +1123,14 @@
                                                             <RowDefinition Height="Auto" />
                                                             <RowDefinition Height="Auto" />
                                                         </Grid.RowDefinitions>
-                                                        <TextBlock Text="{Binding Title}"
-                                                                   FontSize="16"
-                                                                   FontWeight="SemiBold"
-                                                                   TextWrapping="Wrap"
-                                                                   LineHeight="21" />
+                                                        <DockPanel>
+                                                            <TextBlock Style="{StaticResource ProjectedBadgeStyle}" DockPanel.Dock="Right" />
+                                                            <TextBlock Text="{Binding Title}"
+                                                                       FontSize="16"
+                                                                       FontWeight="SemiBold"
+                                                                       TextWrapping="Wrap"
+                                                                       LineHeight="21" />
+                                                        </DockPanel>
                                                         <TextBlock Grid.Row="1"
                                                                    Margin="0,8,0,0"
                                                                    Text="{Binding MetaLine}"
@@ -1271,10 +1276,13 @@
                                                                 <RowDefinition Height="Auto" />
                                                                 <RowDefinition Height="Auto" />
                                                             </Grid.RowDefinitions>
-                                                            <TextBlock Text="{Binding SermonTitle}"
-                                                                       FontSize="14"
-                                                                       FontWeight="SemiBold"
-                                                                       TextWrapping="Wrap" />
+                                                            <DockPanel>
+                                                                <TextBlock Style="{StaticResource ProjectedBadgeStyle}" DockPanel.Dock="Right" />
+                                                                <TextBlock Text="{Binding SermonTitle}"
+                                                                           FontSize="14"
+                                                                           FontWeight="SemiBold"
+                                                                           TextWrapping="Wrap" />
+                                                            </DockPanel>
                                                             <TextBlock Grid.Row="1"
                                                                        Margin="0,8,0,0"
                                                                        Text="{Binding Meta}"
@@ -1370,10 +1378,13 @@
                                                                 <RowDefinition Height="Auto" />
                                                                 <RowDefinition Height="Auto" />
                                                             </Grid.RowDefinitions>
-                                                            <TextBlock Text="{Binding DisplayLine}"
-                                                                       FontSize="14"
-                                                                       FontWeight="SemiBold"
-                                                                       TextWrapping="Wrap" />
+                                                            <DockPanel>
+                                                                <TextBlock Style="{StaticResource ProjectedBadgeStyle}" DockPanel.Dock="Right" />
+                                                                <TextBlock Text="{Binding DisplayLine}"
+                                                                           FontSize="14"
+                                                                           FontWeight="SemiBold"
+                                                                           TextWrapping="Wrap" />
+                                                            </DockPanel>
                                                             <TextBlock Grid.Row="1"
                                                                        Margin="0,8,0,0"
                                                                        Text="{Binding MetaLine}"
@@ -1757,6 +1768,7 @@
                                                            FontWeight="SemiBold"
                                                            FontSize="15"
                                                            DockPanel.Dock="Left" />
+                                                <TextBlock Style="{StaticResource ProjectedBadgeStyle}" DockPanel.Dock="Right" />
                                                 <TextBlock Text="{Binding PageLabel}"
                                                            Foreground="{DynamicResource MutedTextBrush}"
                                                            FontSize="13"
@@ -2094,16 +2106,38 @@
                          Click: in the preview only. Enter: project again. -->
                     <Border x:Name="ProjectedTodayPanel"
                             Grid.Row="2"
-                            Margin="0,4,0,6"
-                            Padding="0,6,0,0"
+                            Margin="0,2,0,6"
                             BorderBrush="{DynamicResource BorderBrush}"
                             BorderThickness="0,1,0,0">
                         <StackPanel>
-                            <TextBlock Text="{loc:Tr ProjectedToday_Title}"
-                                       Margin="2,0,2,4"
-                                       FontSize="12"
-                                       FontWeight="SemiBold"
-                                       Foreground="{DynamicResource SecondaryTextBrush}" />
+                            <!-- F3: drag to give the list more or less room. -->
+                            <Thumb x:Name="ProjectedTodaySplitter"
+                                   AutomationProperties.AutomationId="ProjectedTodaySplitter"
+                                   Height="8"
+                                   Cursor="SizeNS"
+                                   ToolTip="{loc:Tr ProjectedToday_DragTooltip}"
+                                   DragDelta="ProjectedTodaySplitter_DragDelta"
+                                   DragCompleted="ProjectedTodaySplitter_DragCompleted">
+                                <Thumb.Template>
+                                    <ControlTemplate TargetType="Thumb">
+                                        <Border Background="Transparent">
+                                            <Border Width="36" Height="3" CornerRadius="1.5" Background="{DynamicResource MutedTextBrush}" />
+                                        </Border>
+                                    </ControlTemplate>
+                                </Thumb.Template>
+                            </Thumb>
+                            <Button x:Name="ProjectedTodayHeader"
+                                    Margin="0,2,0,2"
+                                    MinHeight="26"
+                                    Padding="2,2"
+                                    HorizontalContentAlignment="Left"
+                                    Style="{StaticResource LinkButtonStyle}"
+                                    Foreground="{DynamicResource SecondaryTextBrush}"
+                                    FontSize="12.5"
+                                    ToolTip="{loc:Tr ProjectedToday_HeaderTooltip}"
+                                    Content="{Binding ProjectedTodayHeaderText}"
+                                    Click="ProjectedTodayHeader_Click" />
+                            <StackPanel x:Name="ProjectedTodayBody">
                             <TextBlock Text="{loc:Tr ProjectedToday_Empty}"
                                        Margin="2,0,2,2"
                                        FontSize="12"
@@ -2169,6 +2203,7 @@
                                     </DataTemplate>
                                 </ListBox.ItemTemplate>
                             </ListBox>
+                            </StackPanel>
                         </StackPanel>
                     </Border>
 

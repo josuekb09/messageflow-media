@@ -3,35 +3,47 @@ namespace MessageFlow.App;
 /// <summary>
 /// 1.0.13 final audit: on a small or enlarged screen (1920x1080 at 150 %), the right panel was
 /// taller than the window in an open sermon and Next, Previous, Favourite and the background
-/// choice were cut off with no way to reach them. The buttons now come first: the "already
-/// projected" list takes what is left, and the buttons scroll only when even that is not enough.
+/// choice were cut off with no way to reach them. The buttons come first. F3: "Already projected"
+/// is one thin line, closed on a small screen; the operator opens it and drags its height.
 /// </summary>
 public static class RightPanelLayout
 {
     public const double CompactBelow = 640;
     public const double ListMaxHeight = 150;
 
-    /// <summary>Title, line and margins around the "already projected" list.</summary>
-    public const double ListFrame = 46;
+    /// <summary>Header, line, drag handle and margins of "Already projected".</summary>
+    public const double ListFrame = 48;
 
-    /// <summary>Less than one whole line of the list is not worth showing.</summary>
-    public const double ListMinHeight = 30;
+    /// <summary>An opened list always shows at least two lines; the buttons then scroll if they must.</summary>
+    public const double ListMinHeight = 62;
 
     /// <summary>Margins of the preview between the two.</summary>
     private const double PreviewMargins = 16;
 
     private const double PreviewRoomy = 90;
+    private const double PreviewSmallest = 40;
 
-    /// <param name="List">Height allowed for the list; 0 hides the whole "already projected" block.</param>
+    /// <summary>Two lines of buttons, when the operator opens the list in a very small window.</summary>
+    private const double ActionsSmallest = 70;
+
+    /// <param name="List">Height allowed for the list; 0 = closed, only its header shows.</param>
     /// <param name="Actions">Height allowed for the buttons; they scroll when they need more.</param>
     public readonly record struct Sizes(bool Compact, double List, double Actions);
 
-    public static Sizes Compute(double panel, double top, double actions)
+    /// <param name="open">What the operator chose; null: open only where there is room.</param>
+    /// <param name="height">The height the operator dragged the list to.</param>
+    public static Sizes Compute(double panel, double top, double actions, bool? open = null, double? height = null)
     {
         var compact = panel < CompactBelow;
         var left = panel - top - actions - PreviewMargins - ListFrame;
-        // On a small screen the list and the preview share what is left; the text is also in the middle panel.
-        var list = Math.Min(ListMaxHeight, compact ? left * 0.6 : left - PreviewRoomy);
-        return new Sizes(compact, list >= ListMinHeight ? list : 0, Math.Max(120, panel - top - PreviewMargins));
+        var list = 0.0;
+        if (open ?? !compact)
+        {
+            // On a small screen the list and the preview share what is left; the text is also in the middle panel.
+            var usual = Math.Min(ListMaxHeight, compact ? left * 0.6 : left - PreviewRoomy);
+            list = Math.Clamp(height ?? usual, ListMinHeight, Math.Max(ListMinHeight, left - PreviewSmallest));
+        }
+
+        return new Sizes(compact, list, Math.Max(ActionsSmallest, panel - top - PreviewMargins - ListFrame - list));
     }
 }

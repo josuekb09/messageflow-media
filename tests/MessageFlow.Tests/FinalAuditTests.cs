@@ -49,11 +49,13 @@ public sealed class FinalAuditTests
     [InlineData(820, 205, 230)]
     public void The_projection_buttons_always_fit_in_the_right_panel_or_scroll(double panel, double top, double actions)
     {
-        var sizes = RightPanelLayout.Compute(panel, top, actions);
-        var shown = Math.Min(actions, sizes.Actions);
-        var list = sizes.List > 0 ? sizes.List + RightPanelLayout.ListFrame : 0;
-        Assert.True(top + shown + list <= panel, $"{top} + {shown} + {list} > {panel}");
-        Assert.InRange(sizes.List, 0, RightPanelLayout.ListMaxHeight);
+        foreach (var (open, height) in new (bool?, double?)[] { (null, null), (true, null), (true, 400), (false, 400) })
+        {
+            var sizes = RightPanelLayout.Compute(panel, top, actions, open, height);
+            var used = top + Math.Min(actions, sizes.Actions) + RightPanelLayout.ListFrame + sizes.List;
+            Assert.True(used <= panel, $"open {open}, height {height}: {used} > {panel}");
+            Assert.Equal(open ?? panel > RightPanelLayout.CompactBelow, sizes.List > 0);
+        }
     }
 
     [Fact]

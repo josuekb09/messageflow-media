@@ -679,12 +679,18 @@ public partial class MainWindow : Window
     /// <summary>Shares the height of the right panel between its parts (see <see cref="RightPanelLayout"/>).</summary>
     private void RightPanel_SizeChanged(object sender, SizeChangedEventArgs e)
     {
-        if (!e.HeightChanged)
+        if (e.HeightChanged)
         {
-            return;
+            ApplyRightPanelLayout();
         }
+    }
 
-        var sizes = RightPanelLayout.Compute(RightPanelGrid.ActualHeight, RightPanelTop.ActualHeight, RightPanelActions.ActualHeight);
+    private Services.RightPanelPreference rightPanel = Services.RightPanelPreference.Load();
+
+    private void ApplyRightPanelLayout()
+    {
+        var sizes = RightPanelLayout.Compute(
+            RightPanelGrid.ActualHeight, RightPanelTop.ActualHeight, RightPanelActions.ActualHeight, rightPanel.Open, rightPanel.Height);
         // Lines that only repeat what is already on screen go first.
         var detail = sizes.Compact ? Visibility.Collapsed : Visibility.Visible;
         RightPanelReadingMeta.Visibility = detail;
@@ -692,9 +698,35 @@ public partial class MainWindow : Window
         LiveBackgroundNote.Visibility = detail;
         // In Kiswahili this word pushed the chips onto a second line and the "already projected" list off the panel.
         LiveBackgroundLabel.Visibility = detail;
-        ProjectedTodayList.MaxHeight = sizes.List;
-        ProjectedTodayPanel.Visibility = sizes.List > 0 ? Visibility.Visible : Visibility.Collapsed;
+        var open = sizes.List > 0;
+        viewModel.IsProjectedTodayOpen = open;
+        ProjectedTodayBody.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+        ProjectedTodaySplitter.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+        ProjectedTodayList.MaxHeight = open ? sizes.List : 0;
+        // A height the operator dragged is kept even when the list is shorter.
+        ProjectedTodayList.Height = open && rightPanel.Height is not null ? sizes.List : double.NaN;
         RightPanelActionsScroll.MaxHeight = sizes.Actions;
+    }
+
+    private void ProjectedTodayHeader_Click(object sender, RoutedEventArgs e)
+    {
+        rightPanel = rightPanel with { Open = !viewModel.IsProjectedTodayOpen };
+        rightPanel.Save();
+        ApplyRightPanelLayout();
+        ReturnFocusToContent();
+    }
+
+    private void ProjectedTodaySplitter_DragDelta(object sender, System.Windows.Controls.Primitives.DragDeltaEventArgs e)
+    {
+        rightPanel = rightPanel with { Open = true, Height = Math.Max(RightPanelLayout.ListMinHeight, ProjectedTodayList.ActualHeight - e.VerticalChange) };
+        ApplyRightPanelLayout();
+    }
+
+    private void ProjectedTodaySplitter_DragCompleted(object sender, System.Windows.Controls.Primitives.DragCompletedEventArgs e)
+    {
+        // What is on screen, not how far the mouse went.
+        rightPanel = rightPanel with { Height = ProjectedTodayList.ActualHeight };
+        rightPanel.Save();
     }
 
     private void HandleNavigationKey(WpfKeyEventArgs e) =>
