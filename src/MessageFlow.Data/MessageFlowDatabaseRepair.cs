@@ -742,7 +742,8 @@ public static class MessageFlowDatabaseRepair
                 "ContentHash" TEXT NOT NULL,
                 "WarningSummary" TEXT NOT NULL,
                 "Language" TEXT NOT NULL DEFAULT 'en',
-                "IsActive" INTEGER NOT NULL DEFAULT 1
+                "IsActive" INTEGER NOT NULL DEFAULT 1,
+                "MusicalKey" TEXT NOT NULL DEFAULT ''
             );
             """,
             cancellationToken);
@@ -773,6 +774,19 @@ public static class MessageFlowDatabaseRepair
                 """
                 ALTER TABLE "Songs"
                 ADD COLUMN "Language" TEXT NOT NULL DEFAULT 'en';
+                """,
+                cancellationToken);
+        }
+
+        // 1.0.13: songbook key (operator only). Existing songs have none: the DEFAULT leaves them empty.
+        if (!await ColumnExistsAsync(connection, "Songs", "MusicalKey", cancellationToken))
+        {
+            log?.Invoke("Adding Songs.MusicalKey column (default empty).");
+            await ExecuteAsync(
+                connection,
+                """
+                ALTER TABLE "Songs"
+                ADD COLUMN "MusicalKey" TEXT NOT NULL DEFAULT '';
                 """,
                 cancellationToken);
         }

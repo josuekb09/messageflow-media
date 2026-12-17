@@ -403,6 +403,11 @@ public sealed class MessageFlowDbContext(DbContextOptions<MessageFlowDbContext> 
                 .HasMaxLength(2000)
                 .IsRequired();
 
+            entity.Property(song => song.MusicalKey)
+                .HasMaxLength(16)
+                .IsRequired()
+                .HasDefaultValue(string.Empty);
+
             entity.Property(song => song.Language)
                 .HasMaxLength(20)
                 .HasDefaultValue("en")

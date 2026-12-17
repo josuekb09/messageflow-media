@@ -1246,7 +1246,9 @@ public sealed partial class MainViewModel : ObservableObject
             : IsSongsMode
                 ? SelectedSongSection is null
                     ? Loc.T("Song_SearchHint")
-                    : $"{SelectedSongSection.SectionLabel} | {SelectedSong?.FileName ?? Loc.T("Song_Source")}"
+                    : SelectedSong is { HasMusicalKey: true }
+                        ? $"{SelectedSongSection.SectionLabel} | {SelectedSong.MusicalKeyText} | {SelectedSong.FileName}"
+                        : $"{SelectedSongSection.SectionLabel} | {SelectedSong?.FileName ?? Loc.T("Song_Source")}"
             : SelectedParagraph is null
                 ? Loc.T("Sermon_SearchHintShort")
                 : $"{SelectedParagraph.MetadataLine} | {Loc.F("Sermon_ParagraphLabel", SelectedParagraph.ParagraphNumber)}";

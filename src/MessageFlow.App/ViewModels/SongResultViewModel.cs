@@ -1,4 +1,5 @@
 using MessageFlow.Search;
+using MessageFlow.App.Localization;
 
 namespace MessageFlow.App.ViewModels;
 
@@ -15,7 +16,15 @@ public sealed class SongResultViewModel
         WarningSummary = result.WarningSummary;
         SectionLabel = result.SectionLabel;
         LyricSnippet = result.LyricSnippet;
+        MusicalKey = result.MusicalKey ?? string.Empty;
     }
+
+    /// <summary>Songbook key, for the operator only (never projected).</summary>
+    public string MusicalKey { get; }
+
+    public bool HasMusicalKey => !string.IsNullOrWhiteSpace(MusicalKey);
+
+    public string MusicalKeyText => HasMusicalKey ? Loc.F("Song_KeyLabel", MusicalKey) : string.Empty;
 
     public int SongId { get; }
 
@@ -41,9 +50,7 @@ public sealed class SongResultViewModel
         string.IsNullOrWhiteSpace(SourceFolder) ? "Songs" : SourceFolder;
 
     public string MetaLine =>
-        string.IsNullOrWhiteSpace(SectionLabel)
-            ? SourceDisplay
-            : $"{SourceDisplay} | {SectionLabel}";
+        string.Join(" | ", new[] { SourceDisplay, MusicalKeyText, SectionLabel }.Where(part => !string.IsNullOrWhiteSpace(part)));
 
     public string TooltipText =>
         string.IsNullOrWhiteSpace(WarningSummary)

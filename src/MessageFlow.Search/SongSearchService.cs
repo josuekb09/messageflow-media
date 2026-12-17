@@ -39,13 +39,17 @@ public sealed class SongSearchService(MessageFlowDbContext dbContext) : ISongSea
                     song.Sections
                         .OrderBy(section => section.SectionOrder)
                         .Select(section => section.Text.Length <= 220 ? section.Text : section.Text.Substring(0, 220) + "...")
-                        .FirstOrDefault() ?? string.Empty))
+                        .FirstOrDefault() ?? string.Empty,
+                    song.MusicalKey))
                 .Take(limit)
                 .ToListAsync(cancellationToken);
         }
 
         var containsLike = BuildContainsLike(normalized);
         var startsWithLike = BuildStartsWithLike(normalized);
+        // "25" finds hymn 25 first (titles are "25. TITLE"), not 250 or a "25" in the lyrics.
+        var isNumber = normalized.All(char.IsAsciiDigit);
+        var numberLike = BuildStartsWithLike(normalized + " ");
         var terms = normalized.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Take(8)
             .ToArray();
@@ -72,6 +76,7 @@ public sealed class SongSearchService(MessageFlowDbContext dbContext) : ISongSea
                 Song = song,
                 Rank =
                     song.NormalizedTitle == normalized ? 0 :
+                    isNumber && EF.Functions.Like(song.NormalizedTitle, numberLike, "\\") ? 0 :
                     EF.Functions.Like(song.NormalizedTitle, startsWithLike, "\\") ? 1 :
                     EF.Functions.Like(song.NormalizedTitle, containsLike, "\\") ? 2 : 3,
                 MatchedSection = song.Sections
@@ -111,7 +116,8 @@ public sealed class SongSearchService(MessageFlowDbContext dbContext) : ISongSea
                     ? CreateSnippet(row.MatchedSection.Text)
                     : row.FirstSection != null
                         ? CreateSnippet(row.FirstSection.Text)
-                        : string.Empty))
+                        : string.Empty,
+                row.Song.MusicalKey))
             .ToListAsync(cancellationToken);
     }
 
