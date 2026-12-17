@@ -1089,15 +1089,55 @@
                                 </Grid.RowDefinitions>
 
                                 <StackPanel>
-                                    <TextBlock Text="{loc:Tr Song_SearchHint}"
-                                               Margin="4,0,4,8"
-                                               Foreground="{DynamicResource MutedTextBrush}"
-                                               FontSize="13"
-                                               TextWrapping="Wrap" />
-                                    <TextBox x:Name="SongSearchBox"
+                                    <controls:SearchTextBox x:Name="SongSearchBox"
                                              Text="{Binding SongSearchText, UpdateSourceTrigger=PropertyChanged}"
+                                             Placeholder="{loc:Tr Song_SearchHint}"
                                              ToolTip="{loc:Tr Song_SearchTooltip}"
                                              VerticalContentAlignment="Center" />
+                                    <!-- 1.0.13 F5: the songs the church wrote itself. -->
+                                    <WrapPanel Margin="0,10,0,0">
+                                        <RadioButton x:Name="AllSongsChip"
+                                                     Style="{StaticResource ScopeChipStyle}"
+                                                     GroupName="SongList"
+                                                     Content="{loc:Tr ChurchSong_All}"
+                                                     IsChecked="{Binding IsAllSongs}" />
+                                        <RadioButton x:Name="ChurchSongsChip"
+                                                     Style="{StaticResource ScopeChipStyle}"
+                                                     GroupName="SongList"
+                                                     Content="{loc:Tr ChurchSong_List}"
+                                                     ToolTip="{loc:Tr ChurchSong_ListTooltip}"
+                                                     IsChecked="{Binding IsChurchSongsOnly}" />
+                                    </WrapPanel>
+                                    <WrapPanel>
+                                        <Button x:Name="NewChurchSongButton"
+                                                Style="{StaticResource CompactGhostButtonStyle}"
+                                                Content="{loc:Tr ChurchSong_New}"
+                                                ToolTip="{loc:Tr ChurchSong_NewTooltip}"
+                                                Command="{Binding NewChurchSongCommand}"
+                                                Margin="0,0,6,6" />
+                                        <Button x:Name="EditChurchSongButton"
+                                                Style="{StaticResource CompactGhostButtonStyle}"
+                                                Content="{loc:Tr ChurchSong_Edit}"
+                                                ToolTip="{loc:Tr ChurchSong_EditTooltip}"
+                                                ToolTipService.ShowOnDisabled="True"
+                                                Command="{Binding EditChurchSongCommand}"
+                                                Margin="0,0,6,6" />
+                                        <StackPanel Orientation="Horizontal"
+                                                    Visibility="{Binding IsChurchSongsOnly, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                            <Button x:Name="ImportChurchSongsButton"
+                                                    Style="{StaticResource CompactGhostButtonStyle}"
+                                                    Content="{loc:Tr ChurchSong_Import}"
+                                                    ToolTip="{loc:Tr ChurchSong_ImportTooltip}"
+                                                    Click="ImportChurchSongs_Click"
+                                                    Margin="0,0,6,6" />
+                                            <Button x:Name="ExportChurchSongsButton"
+                                                    Style="{StaticResource CompactGhostButtonStyle}"
+                                                    Content="{loc:Tr ChurchSong_ExportAll}"
+                                                    ToolTip="{loc:Tr ChurchSong_ExportAllTooltip}"
+                                                    Click="ExportChurchSongs_Click"
+                                                    Margin="0,0,0,6" />
+                                        </StackPanel>
+                                    </WrapPanel>
                                 </StackPanel>
 
                                 <Grid Grid.Row="1">
@@ -1848,7 +1888,6 @@
                                             <Grid.RowDefinitions>
                                                 <RowDefinition Height="Auto" />
                                                 <RowDefinition Height="Auto" />
-                                                <RowDefinition Height="Auto" />
                                             </Grid.RowDefinitions>
                                             <DockPanel>
                                                 <TextBlock Text="{Binding SectionLabel}"
@@ -1862,12 +1901,6 @@
                                                            HorizontalAlignment="Right" />
                                             </DockPanel>
                                             <TextBlock Grid.Row="1"
-                                                       Margin="0,8,0,0"
-                                                       Text="{Binding SectionType}"
-                                                       Foreground="{DynamicResource MutedTextBrush}"
-                                                       FontSize="13"
-                                                       TextWrapping="Wrap" />
-                                            <TextBlock Grid.Row="2"
                                                        Margin="0,9,0,0"
                                                        Text="{Binding PreviewText}"
                                                        FontSize="17"

@@ -153,7 +153,7 @@
             </Border>
             <WrapPanel Margin="0,12,0,0">
                 <Button Style="{StaticResource PrimaryButtonStyle}" Content="{loc:Tr Theme_UseForLibrary}" Command="{Binding UseForLibraryCommand}" Margin="0,0,8,8" />
-                <Button Style="{StaticResource GhostButtonStyle}" Content="{loc:Tr Theme_UseForFreePage}" Command="{Binding UseForFreePageCommand}" Visibility="{Binding CanUseForFreePage, Converter={StaticResource BoolToVisibility}}" Margin="0,0,8,8" />
+                <Button x:Name="UseThemeButton" Style="{StaticResource GhostButtonStyle}" Command="{Binding UseForFreePageCommand}" Visibility="{Binding CanUseForFreePage, Converter={StaticResource BoolToVisibility}}" Margin="0,0,8,8" />
             </WrapPanel>
             <Border Margin="0,18,0,0" Padding="12" CornerRadius="8" Background="{DynamicResource SecondaryPanelBrush}">
                 <StackPanel>

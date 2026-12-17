@@ -3997,17 +3997,22 @@ public sealed partial class MainViewModel : ObservableObject
             }
 
             SongResults.Clear();
-            foreach (var result in results.Select(result => new SongResultViewModel(result)))
+            foreach (var result in WithChurchSongs(results.Select(result => new SongResultViewModel(result)), queryText))
             {
                 SongResults.Add(result);
             }
 
-            SelectedSong = SongResults.FirstOrDefault();
-            StatusText = SongResults.Count == 0
-                ? HasSongContentForCurrentLanguage
+            SelectedSong = SongResults.FirstOrDefault(song => song.SongId == songToSelect) ?? SongResults.FirstOrDefault();
+            songToSelect = null;
+            var message = songListMessage;
+            songListMessage = null;
+            StatusText = message ?? (SongResults.Count == 0
+                ? IsChurchSongsOnly && queryText.Length == 0
+                    ? Loc.T("ChurchSong_NoneYet")
+                : HasSongContentForCurrentLanguage || IsChurchSongsOnly
                     ? Loc.T("Status_NoSongsFound")
                     : Loc.F("Song_NoContentForLanguage", SelectedContentLanguage.NativeName)
-                : Loc.Count(SongResults.Count, "Count_Song_One", "Count_Song_Many") + ".";
+                : Loc.Count(SongResults.Count, "Count_Song_One", "Count_Song_Many") + ".");
         }
         catch (OperationCanceledException)
         {
@@ -4034,24 +4039,31 @@ public sealed partial class MainViewModel : ObservableObject
         }
     }
 
+    private async Task<List<SongSectionViewModel>> LoadLibrarySongSectionsAsync(int songId)
+    {
+        await using var scope = scopeFactory.CreateAsyncScope();
+        var dbContext = scope.ServiceProvider.GetRequiredService<MessageFlowDbContext>();
+        return await dbContext.SongSections
+            .AsNoTracking()
+            .Where(section => section.SongId == songId)
+            .OrderBy(section => section.SectionOrder)
+            .Select(section => new SongSectionViewModel(
+                section.Id,
+                section.SongId,
+                section.SectionOrder,
+                section.SectionType,
+                section.SectionLabel,
+                section.Text))
+            .ToListAsync();
+    }
+
     private async Task LoadSongSectionsAsync(SongResultViewModel song)
     {
         try
         {
-            await using var scope = scopeFactory.CreateAsyncScope();
-            var dbContext = scope.ServiceProvider.GetRequiredService<MessageFlowDbContext>();
-            var sections = await dbContext.SongSections
-                .AsNoTracking()
-                .Where(section => section.SongId == song.SongId)
-                .OrderBy(section => section.SectionOrder)
-                .Select(section => new SongSectionViewModel(
-                    section.Id,
-                    section.SongId,
-                    section.SectionOrder,
-                    section.SectionType,
-                    section.SectionLabel,
-                    section.Text))
-                .ToListAsync();
+            var sections = song.IsChurchSong
+                ? FindChurchSong(song.SongId) is { } churchSong ? SectionsOf(churchSong) : []
+                : await LoadLibrarySongSectionsAsync(song.SongId);
 
             if (SelectedSong?.SongId != song.SongId)
             {
@@ -5734,7 +5746,8 @@ public sealed partial class MainViewModel : ObservableObject
             ItemId = section.SectionId,
             ItemOrder = section.SectionOrder,
             IsTitleSlide = section.SectionOrder <= 1,
-            SourceKey = song.Title
+            SourceKey = song.Title,
+            Style = section.Style
         };
     }
 
@@ -7883,6 +7896,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     private void RaiseCommandStates()
     {
+        EditChurchSongCommand.RaiseCanExecuteChanged();
         // Back stayed grey in an open sermon after a visit to the Bible or the songs.
         OpenSermonCommand.RaiseCanExecuteChanged();
         BackToSermonSearchResultsCommand.RaiseCanExecuteChanged();

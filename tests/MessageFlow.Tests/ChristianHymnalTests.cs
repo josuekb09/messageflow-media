@@ -121,6 +121,7 @@ public sealed class ChristianHymnalTests
         var readers = Directory.EnumerateFiles(src, "*.cs", SearchOption.AllDirectories)
             .Where(file => !file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}") && File.ReadAllText(file).Contains("MusicalKey"))
             .Select(Path.GetFileName)
+            .Where(name => !name!.Contains("ChurchSong", StringComparison.Ordinal)) // the editor of the church's own songs (1.0.13 F5)
             .Order()
             .ToList();
         Assert.Equal(

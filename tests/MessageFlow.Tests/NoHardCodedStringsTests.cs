@@ -36,6 +36,7 @@ public sealed class NoHardCodedStringsTests
         @"src\MessageFlow.App\MainWindow.xaml",
         @"src\MessageFlow.App\ProjectWindow.xaml",
         @"src\MessageFlow.App\ThemeEditorWindow.xaml",
+        @"src\MessageFlow.App\ChurchSongEditorWindow.xaml",
         @"src\MessageFlow.App\AdminToolsWindow.xaml",
         @"src\MessageFlow.App\SettingsWindow.xaml",
         @"src\MessageFlow.App\AdminPinWindow.xaml",

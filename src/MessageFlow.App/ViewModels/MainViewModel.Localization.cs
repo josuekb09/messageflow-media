@@ -174,12 +174,16 @@ public sealed partial class MainViewModel
             : Loc.F("Sermon_NoContentForLanguageDetail", SelectedContentLanguage.NativeName);
 
     public string SongEmptyStateTitle =>
-        HasSongContentForCurrentLanguage
+        IsChurchSongsOnly
+            ? Loc.T(ChurchIndex.Songs.Count == 0 ? "ChurchSong_NoneYet" : "Status_NoSongsFound")
+        : HasSongContentForCurrentLanguage
             ? Loc.T("Song_ReadyToSearch")
             : Loc.F("Song_NoContentForLanguage", SelectedContentLanguage.NativeName);
 
     public string SongEmptyStateDetail =>
-        HasSongContentForCurrentLanguage
+        IsChurchSongsOnly
+            ? Loc.T(ChurchIndex.Songs.Count == 0 ? "ChurchSong_NoneYetDetail" : "Song_SearchHintShort")
+        : HasSongContentForCurrentLanguage
             ? Loc.T("Song_SearchHintShort")
             : Loc.F("Song_NoContentForLanguageDetail", SelectedContentLanguage.NativeName);
 

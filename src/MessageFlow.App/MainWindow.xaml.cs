@@ -49,6 +49,7 @@ public partial class MainWindow : Window
             box.CaretIndex = box.Text.Length;
         });
         InitializeFreePage();
+        viewModel.ChurchSongEditorRequested += OpenChurchSongEditor;
         SystemEvents.DisplaySettingsChanged += SystemEvents_DisplaySettingsChanged;
 
         // 1.0.12 night check: when no control has the keyboard (Esc out of a text box clears it,
@@ -246,6 +247,7 @@ public partial class MainWindow : Window
             IsEnabled = true;
             SearchBox.Focus();
             initialization.TrySetResult(failure);
+            _ = Task.Run(viewModel.BackUpChurchSongs);
             App.LogStartupMessage("Search ready and UI interactive.");
         }
     }

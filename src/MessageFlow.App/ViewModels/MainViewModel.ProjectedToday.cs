@@ -66,6 +66,12 @@ public sealed partial class MainViewModel
     /// <summary>Called for everything that reached the church screen.</summary>
     private void RecordProjectedToday(ProjectedContentSnapshot snapshot)
     {
+        // A church song projected before it is saved cannot be opened again from the list.
+        if (snapshot.ContentType == ProjectionContentType.Song && snapshot.SourceId == 0)
+        {
+            return;
+        }
+
         try
         {
             ProjectedTodayLog.Record(CreateProjectedTodayEntry(snapshot));

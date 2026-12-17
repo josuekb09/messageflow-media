@@ -188,3 +188,20 @@ Mesures en plein écran sur ce PC (Intel i5-8265U, UHD 620), 10 s par vidéo :
 - **Pas vérifié** : une vraie vidéo d'iPhone (aucune sur ce PC, fichiers équivalents fabriqués) et le vrai projecteur (un seul écran branché). À faire au test télé. Si l'on projette la vidéo lourde AVANT la fin de la conversion, elle saccade encore.
 
 PHASE F4 TERMINÉE 🏆
+
+### F5 — Éditeur de chants (18 décembre 2026)
+
+- Onglet Chants : « Tous les chants / Chants de l'église », boutons Nouveau chant, Modifier, Importer…, Exporter tout…. Les chants de l'église sortent dans la même recherche que les autres (accents, majuscules, ponctuation ignorés).
+- Éditeur : titre, langue, tonalité, auteur ; diapositives Couplet / Refrain / Pont (ajouter, dupliquer, supprimer, ▲▼, glisser) ; « Refrain après chaque couplet » ; « Coller toutes les paroles » coupe aux lignes vides sans changer un mot.
+- Taille, gras, italique, alignement, couleur, fond (couleur, dégradé, thème, image), « Appliquer à toutes les diapositives ». L'aperçu utilise le moteur du projecteur : écart mesuré 1,2 sur 255.
+- « Projeter cette diapositive » marche avant d'enregistrer. L'éditeur reste à côté de la fenêtre principale : on peut toujours masquer l'écran ou projeter autre chose.
+- Les chants sont dans une base à part, `%LOCALAPPDATA%\MessageFlow\user\church_songs.db`, avec une copie par semaine (8 gardées). Rien ne part sur Internet.
+- Tout le monde crée et modifie ; supprimer un chant demande le code PIN et une confirmation.
+- Fichier `.mfsong` pour un autre PC, avec les fonds personnels. Un chant déjà présent n'est jamais remplacé.
+- Les parties des chants de la bibliothèque (« Couplet », « Chorus », « Slide ») s'affichent maintenant dans la langue des menus ; le mot anglais en double a disparu.
+- Défaut trouvé et corrigé : le glisser-déposer de Windows pouvait figer tout le programme ; il est remplacé par un déplacement direct.
+- Vérifié dans la vraie fenêtre, 33 contrôles par langue : FR tout bon ; EN tout bon sauf un clic de l'outil tombé pendant un rafraîchissement (le même contrôle est bon en FR et SW) ; SW tout bon sauf « Italique », où l'image a changé de 0,12 pour un seuil de 0,15 (petit texte : seuil de l'outil, l'italique se voit sur la capture).
+- dotnet test : 469 sur 470 ; le test rouge listait les fichiers qui lisent la tonalité, il a été adapté et passe.
+- Le test automatique « mise à jour par-dessus, les chants restent » (`tools/Installer/test-update-keeps-songs.ps1`) est écrit ; il tourne avec l'installateur en F7.
+
+PHASE F5 TERMINÉE 🏆

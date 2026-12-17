@@ -56,6 +56,13 @@ public sealed class ThemeEditorViewModel : ObservableObject
     private string message = string.Empty;
     private bool loading;
 
+    /// <summary>"Automatic" and the text colours, for themes and church songs.</summary>
+    public static IReadOnlyList<NamedChoice> CreateTextColorChoices() =>
+    [
+        new NamedChoice(null, Loc.T("Theme_TextAuto")),
+        .. TextColors.Select(color => new NamedChoice(color.Hex, Loc.T(color.NameKey), ThemeColors.TryParse(color.Hex, out var parsed) ? ThemeColors.Frozen(new SolidColorBrush(parsed)) : null))
+    ];
+
     public ThemeEditorViewModel(ProjectionThemeService service, string? selectedId, Action<string?>? useForFreePage)
     {
         this.service = service;
@@ -63,11 +70,7 @@ public sealed class ThemeEditorViewModel : ObservableObject
         Colors = ThemePalette.Colors.Select(color => new NamedChoice(color.Key, Loc.T(color.NameKey), color.Brush)).ToList();
         Gradients = ThemeGradients.All.Select(gradient => new NamedChoice(gradient.Id, Loc.T(gradient.NameKey), gradient.CreateBrush())).ToList();
         Motifs = [new NamedChoice(null, Loc.T("Motif_None")), .. ThemeMotifs.All.Select(motif => new NamedChoice(motif.Id, Loc.T(motif.NameKey)))];
-        TextColorChoices =
-        [
-            new NamedChoice(null, Loc.T("Theme_TextAuto")),
-            .. TextColors.Select(color => new NamedChoice(color.Hex, Loc.T(color.NameKey), ThemeColors.TryParse(color.Hex, out var parsed) ? ThemeColors.Frozen(new SolidColorBrush(parsed)) : null))
-        ];
+        TextColorChoices = CreateTextColorChoices();
         FontChoices = Fonts;
 
         SaveCommand = new RelayCommand(() => Save(asNew: editIsBuiltIn), () => CanSave);

@@ -6,12 +6,14 @@ using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
+using MessageFlow.App.ChurchSongs;
 using MessageFlow.App.FreePages;
 using MessageFlow.App.Infrastructure;
 using MessageFlow.App.ProjectionThemes;
 using MessageFlow.App.Services;
 using MessageFlow.App.Video;
 using MessageFlow.App.ViewModels;
+using MessageFlow.Core.ChurchSongs;
 using MessageFlow.Core.Localization;
 using Forms = System.Windows.Forms;
 using WpfKeyEventArgs = System.Windows.Input.KeyEventArgs;
@@ -31,6 +33,7 @@ public partial class ProjectWindow : Window
     private int pendingFirstWord = -1;
     private bool startOnLastPage;
     private int currentPageIndex;
+    private ChurchSlideStyle? slideStyle;
 
     public ProjectWindow(MainViewModel viewModel)
         : this(viewModel, isTestProjection: false)
@@ -94,12 +97,22 @@ public partial class ProjectWindow : Window
     /// </summary>
     private void ApplyLibraryTheme()
     {
-        var theme = ProjectionThemeService.Instance.LibraryTheme;
+        // A church-song slide may bring its own background and text colour (1.0.13 F5).
+        var theme = SongSlideLook.ThemeOf(slideStyle);
+        var slideBrush = SongSlideLook.TextBrush(slideStyle);
         if (theme is null)
         {
             LibraryBackdrop.Visibility = Visibility.Collapsed;
             ProjectionRoot.SetResourceReference(Panel.BackgroundProperty, "ProjectionBackgroundBrush");
-            Resources.Remove("ProjectionTextBrush");
+            if (slideBrush is null)
+            {
+                Resources.Remove("ProjectionTextBrush");
+            }
+            else
+            {
+                Resources["ProjectionTextBrush"] = slideBrush;
+            }
+
             Resources.Remove("ProjectionTitleBrush");
             Resources.Remove("ProjectionIndicatorBrush");
             return;
@@ -109,7 +122,7 @@ public partial class ProjectWindow : Window
         LibraryBackdrop.Apply(look);
         LibraryBackdrop.Visibility = Visibility.Visible;
         ProjectionRoot.Background = Brushes.Transparent;
-        Resources["ProjectionTextBrush"] = look.TextBrush;
+        Resources["ProjectionTextBrush"] = slideBrush ?? look.TextBrush;
         Resources["ProjectionTitleBrush"] = look.TextBrush;
         Resources["ProjectionIndicatorBrush"] = ThemeColors.Frozen(new SolidColorBrush(look.TextColor) { Opacity = 0.75 });
         UpdateLibraryBackdropArea();
@@ -489,6 +502,15 @@ public partial class ProjectWindow : Window
         }
     }
 
+    private void UseSlideStyle(ChurchSlideStyle? style)
+    {
+        if (style != slideStyle)
+        {
+            slideStyle = style;
+            ApplyLibraryTheme();
+        }
+    }
+
     private void QueueProjectionUpdate()
     {
         if (updateQueued)
@@ -539,6 +561,7 @@ public partial class ProjectWindow : Window
         else
         {
             var content = viewModel.ActiveProjectionContent;
+            UseSlideStyle(content?.Style);
             if (content is null)
             {
                 projectionPages.Clear();
@@ -569,7 +592,9 @@ public partial class ProjectWindow : Window
             dpiScaleY,
             viewModel.ProjectionFontScaleMultiplier,
             isTitleSlide,
-            viewModel.ProjectionSizePresetFactor);
+            viewModel.ProjectionSizePresetFactor * (slideStyle?.Size ?? 1),
+            SongSlideLook.Weight(slideStyle),
+            slideStyle?.Italic == true);
 
         // The same frame for every kind of text: margins, a header band with the reference or
         // title line, the text block centred, and a footer band of the same height (page number).
@@ -606,8 +631,9 @@ public partial class ProjectWindow : Window
         ParagraphTextBlock.FontSize = layout.FontSize;
         ParagraphTextBlock.LineHeight = layout.LineHeight;
         ParagraphTextBlock.Text = projectionPages[currentPageIndex];
-        ParagraphTextBlock.TextAlignment = TextAlignment.Center;
-        ParagraphTextBlock.FontWeight = ProjectionAutoFitEngine.BodyWeight;
+        ParagraphTextBlock.TextAlignment = SongSlideLook.Alignment(slideStyle);
+        ParagraphTextBlock.FontWeight = SongSlideLook.Weight(slideStyle);
+        ParagraphTextBlock.FontStyle = slideStyle?.Italic == true ? FontStyles.Italic : FontStyles.Normal;
 
         if (layout.IsPaginated && projectionPages.Count > 1)
         {

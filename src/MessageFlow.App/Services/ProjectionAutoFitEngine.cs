@@ -107,7 +107,9 @@ public static partial class ProjectionAutoFitEngine
         double Height,
         double Scale,
         bool IsTitleSlide,
-        double SizePreset);
+        double SizePreset,
+        int Weight,
+        bool Italic);
 
     private const double EmergencyMinimumFontSize = 14;
 
@@ -140,7 +142,7 @@ public static partial class ProjectionAutoFitEngine
             cache.Clear();
         }
 
-        var weight = fontWeight.ToOpenTypeWeight();
+        var weight = fontWeight.ToOpenTypeWeight() + (measuringItalic ? 10000 : 0);
         var widest = 0.0;
         foreach (var word in BreakingWhiteSpaceRegex().Split(text).Where(piece => piece.Length > 0))
         {
@@ -154,6 +156,7 @@ public static partial class ProjectionAutoFitEngine
                 };
                 block.Text = word;
                 block.FontWeight = fontWeight;
+                block.FontStyle = measuringItalic ? FontStyles.Italic : FontStyles.Normal;
                 block.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
                 width = block.DesiredSize.Width;
                 cache[(word, weight)] = width;
@@ -167,6 +170,10 @@ public static partial class ProjectionAutoFitEngine
 
     [ThreadStatic]
     private static TextBlock? measuringBlock;
+
+    /// <summary>Set only while the layout of an italic church-song slide is measured.</summary>
+    [ThreadStatic]
+    private static bool measuringItalic;
 
     [ThreadStatic]
     private static Dictionary<LayoutKey, ProjectionLayoutResult>? layoutCacheStorage;
@@ -189,17 +196,30 @@ public static partial class ProjectionAutoFitEngine
         double dpiScaleY = 1.0,
         double operatorScaleMultiplier = 1.0,
         bool isTitleSlide = false,
-        double sizePresetFactor = 1.0)
+        double sizePresetFactor = 1.0,
+        FontWeight? weight = null,
+        bool italic = false)
     {
         // Going back to a paragraph, or re-projecting it, reuses its layout instead of measuring
         // the text again. The layout depends only on these inputs.
-        var key = new LayoutKey(contentType, rawTitle, rawSubtitle, rawText, windowWidth, windowHeight, operatorScaleMultiplier, isTitleSlide, sizePresetFactor);
+        var key = new LayoutKey(contentType, rawTitle, rawSubtitle, rawText, windowWidth, windowHeight, operatorScaleMultiplier, isTitleSlide, sizePresetFactor,
+            (weight ?? BodyWeight).ToOpenTypeWeight(), italic);
         if (layoutCache.TryGetValue(key, out var cached))
         {
             return cached;
         }
 
-        var layout = ComputeLayout(contentType, rawTitle, rawSubtitle, rawText, windowWidth, windowHeight, operatorScaleMultiplier * sizePresetFactor);
+        ProjectionLayoutResult layout;
+        try
+        {
+            measuringItalic = italic;
+            layout = ComputeLayout(contentType, rawTitle, rawSubtitle, rawText, windowWidth, windowHeight, operatorScaleMultiplier * sizePresetFactor, weight ?? BodyWeight);
+        }
+        finally
+        {
+            measuringItalic = false;
+        }
+
         if (layoutCacheOrder.Count >= LayoutCacheCapacity)
         {
             layoutCache.Remove(layoutCacheOrder.Dequeue());
@@ -230,7 +250,8 @@ public static partial class ProjectionAutoFitEngine
         string rawText,
         double windowWidth,
         double windowHeight,
-        double sizeMultiplier)
+        double sizeMultiplier,
+        FontWeight bodyWeight)
     {
         var isSong = contentType == ProjectionContentType.Song;
 
@@ -292,7 +313,7 @@ public static partial class ProjectionAutoFitEngine
         // 3. A word wider than the stage would be broken in two by WPF: when even the readable
         // minimum is too large for the longest word, the minimum becomes the largest size at which
         // that word fits whole.
-        var widestWordAt100 = WidestWordWidth(text, BodyWeight, 100);
+        var widestWordAt100 = WidestWordWidth(text, bodyWeight, 100);
         if (widestWordAt100 > 0 && safeWidth * 100 / widestWordAt100 < readableMinimum)
         {
             // Text typed without spaces ("song—Christreturneth!Hallelujah!Amen."): a line may end
@@ -302,7 +323,7 @@ public static partial class ProjectionAutoFitEngine
             if (!ReferenceEquals(opened, text))
             {
                 text = opened;
-                widestWordAt100 = WidestWordWidth(text, BodyWeight, 100);
+                widestWordAt100 = WidestWordWidth(text, bodyWeight, 100);
             }
         }
 
@@ -313,16 +334,16 @@ public static partial class ProjectionAutoFitEngine
         var target = Math.Max(minimum, Math.Min(baseSize, wordLimitedSize));
 
         // 4. Base size, never larger.
-        if (DoesTextFit(text, safeWidth, safeHeight, target, BodyWeight, TextAlignment.Center, contentType))
+        if (DoesTextFit(text, safeWidth, safeHeight, target, bodyWeight, TextAlignment.Center, contentType))
         {
             var larger = Math.Floor(target * 1.05 / PrecisionStep) * PrecisionStep;
             var canGrow = larger <= wordLimitedSize &&
-                          DoesTextFit(text, safeWidth, safeHeight, larger, BodyWeight, TextAlignment.Center, contentType);
+                          DoesTextFit(text, safeWidth, safeHeight, larger, bodyWeight, TextAlignment.Center, contentType);
             return Result([text], target, baseSize, minimum, ProjectionFitKind.Base, !canGrow);
         }
 
         // 5. Reduced just enough to fit on one screen.
-        var fitting = FindMaxFittingFontSize(text, safeWidth, safeHeight, minimum, target, BodyWeight, TextAlignment.Center, contentType);
+        var fitting = FindMaxFittingFontSize(text, safeWidth, safeHeight, minimum, target, bodyWeight, TextAlignment.Center, contentType);
         if (fitting >= minimum)
         {
             return Result([text], fitting, baseSize, minimum, ProjectionFitKind.Reduced, true);
@@ -330,12 +351,12 @@ public static partial class ProjectionAutoFitEngine
 
         // 6. Pages: as few as at the readable minimum, each shown at the largest size that needs
         // no more pages. Every page is cut at the size it is shown at.
-        var pages = SplitIntoCleanPages(text, safeWidth, safeHeight, minimum, BodyWeight, TextAlignment.Center, contentType);
-        if (!AllPagesFit(pages, safeWidth, safeHeight, minimum, BodyWeight, TextAlignment.Center, contentType))
+        var pages = SplitIntoCleanPages(text, safeWidth, safeHeight, minimum, bodyWeight, TextAlignment.Center, contentType);
+        if (!AllPagesFit(pages, safeWidth, safeHeight, minimum, bodyWeight, TextAlignment.Center, contentType))
         {
             // A single run that cannot be cut (a song line longer than a whole screen): shrink
             // below the minimum only as far as that run needs.
-            var emergency = FindMaxFittingFontSizeForAllPages(pages, safeWidth, safeHeight, Math.Min(EmergencyMinimumFontSize, minimum), minimum, BodyWeight, TextAlignment.Center, contentType);
+            var emergency = FindMaxFittingFontSizeForAllPages(pages, safeWidth, safeHeight, Math.Min(EmergencyMinimumFontSize, minimum), minimum, bodyWeight, TextAlignment.Center, contentType);
             return Result(pages, emergency, baseSize, minimum, ProjectionFitKind.Paged, true);
         }
 
@@ -345,9 +366,9 @@ public static partial class ProjectionAutoFitEngine
         while (high - low > 1)
         {
             var size = Math.Floor((low + high) / 2 / PrecisionStep) * PrecisionStep;
-            var candidate = SplitIntoCleanPages(text, safeWidth, safeHeight, size, BodyWeight, TextAlignment.Center, contentType);
+            var candidate = SplitIntoCleanPages(text, safeWidth, safeHeight, size, bodyWeight, TextAlignment.Center, contentType);
             if (candidate.Count <= pageCount &&
-                AllPagesFit(candidate, safeWidth, safeHeight, size, BodyWeight, TextAlignment.Center, contentType))
+                AllPagesFit(candidate, safeWidth, safeHeight, size, bodyWeight, TextAlignment.Center, contentType))
             {
                 low = size;
                 pages = candidate;
@@ -360,7 +381,7 @@ public static partial class ProjectionAutoFitEngine
 
         if (pages.Count > 1)
         {
-            pages = BalancePages(text, pages, safeWidth, safeHeight, low, BodyWeight, TextAlignment.Center, contentType);
+            pages = BalancePages(text, pages, safeWidth, safeHeight, low, bodyWeight, TextAlignment.Center, contentType);
         }
 
         return Result(pages, low, baseSize, minimum, ProjectionFitKind.Paged, true);
@@ -486,6 +507,7 @@ public static partial class ProjectionAutoFitEngine
         };
         tb.Text = text;
         tb.FontWeight = fontWeight;
+        tb.FontStyle = measuringItalic ? FontStyles.Italic : FontStyles.Normal;
         tb.FontSize = fontSize;
         tb.LineHeight = CalculateLineHeight(fontSize, contentType);
         tb.TextAlignment = alignment;

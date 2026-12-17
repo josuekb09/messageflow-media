@@ -14,7 +14,7 @@ public sealed class SongResultViewModel
         FileName = result.FileName;
         SourceFilePath = result.SourceFilePath;
         WarningSummary = result.WarningSummary;
-        SectionLabel = result.SectionLabel;
+        SectionLabel = CardLabels.SongSection(result.SectionLabel);
         LyricSnippet = result.LyricSnippet;
         MusicalKey = result.MusicalKey ?? string.Empty;
     }
@@ -27,6 +27,9 @@ public sealed class SongResultViewModel
     public string MusicalKeyText => HasMusicalKey ? Loc.F("Song_KeyLabel", MusicalKey) : string.Empty;
 
     public int SongId { get; }
+
+    /// <summary>Written by the church itself (1.0.13 F5), not part of the library.</summary>
+    public bool IsChurchSong => SongId < 0;
 
     public int? MatchedSectionId { get; }
 
@@ -47,7 +50,7 @@ public sealed class SongResultViewModel
     public bool HasWarnings => !string.IsNullOrWhiteSpace(WarningSummary);
 
     public string SourceDisplay =>
-        string.IsNullOrWhiteSpace(SourceFolder) ? "Songs" : SourceFolder;
+        string.IsNullOrWhiteSpace(SourceFolder) ? Loc.T("Nav_Songs") : SourceFolder;
 
     public string MetaLine =>
         string.Join(" | ", new[] { SourceDisplay, MusicalKeyText, SectionLabel }.Where(part => !string.IsNullOrWhiteSpace(part)));

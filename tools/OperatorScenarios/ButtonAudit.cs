@@ -35,6 +35,7 @@ internal sealed partial class Runner
             File.Delete(Path.Combine(AppDirectory, "settings", file));
         }
 
+        UseOwnSongFolder();
         EnsureRunning(language, 0);
         Group("nav", () => AuditNavigation());
         Group("sermons", () => AuditSermons(language, data));
@@ -42,6 +43,7 @@ internal sealed partial class Runner
         Group("bible", () => AuditBible(language, data));
         Group("phrase", () => AuditBiblePhrase());
         Group("songs", () => AuditSongs(data));
+        Group("editor", () => AuditSongEditor());
         Group("today", () => AuditProjectedToday());
         Group("panel", () => AuditTicksAndPanel(language, data));
         Group("favorites", () => AuditFavoritesAndHistory());
@@ -1112,7 +1114,8 @@ internal sealed partial class Runner
             TypePin("AdminPinBox", "1111");
             Press2(Ctl(PinWindow(), "Pin_Ok"));
             Thread.Sleep(700);
-            Need(PinOpen() && DialogOrNull("Admin_Title") is null, "a wrong PIN opened the administration");
+            // In French the PIN window and the administration have the same title.
+            Need(PinOpen() && !AppWindows().Any(w => CtlOrNull(w, "Admin_BackupDatabaseTooltip") is not null), "a wrong PIN opened the administration");
             Need(ItemText(PinWindow()).Contains(T("Pin_Wrong"), StringComparison.Ordinal), "no message");
             return T("Pin_Wrong");
         });
