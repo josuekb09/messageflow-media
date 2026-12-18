@@ -1,3 +1,34 @@
+# MessageFlow Media 1.0.13 (December 2026)
+
+Free for church use. Windows 10 and 11. Works offline.
+
+## New
+
+- **Search inside one Bible book or chapter.** Type a reference such as `1 Samuel 2`, click "Search a phrase in 1 Samuel 2", and type the words you heard. A second box searches only there.
+- **The Christian Hymnal.** 203 hymns, word for word from the printed book. Search by number, title or lyrics. The key is shown to the operator, never on the projector.
+- **Church songs.** Write your own songs with verse, chorus and bridge slides and a live preview. They are kept in their own file, so updates never touch them, and you can move them to another PC.
+- **Already projected.** Everything shown today gets a ✓ and the time. The list starts empty for each service (another day, 4 hours without projecting, or the "New service" button). History is never emptied.
+- **Smoother videos.** Heavy phone or 4K videos get an easy copy in the background; the original file is never changed.
+- **Settings and a PIN.** One language setting for menus and content. The administration opens only with a PIN you choose.
+- **Safer updates and backups.** Favourites, history and church songs survive an update. A weekly backup is made. After a crash, MessageFlow reopens where you were.
+- **One logo everywhere.**
+
+## Fixed
+
+- Songs fill the screen, and nothing is cut at the bottom, in full screen or in a window.
+- No black screen on the first projection after testing the projector.
+- Long sermons open in under half a second.
+- *Project* works again in Favourites and History.
+- Hymns 57, 67, 167, 171 and 180 now follow the printed book. A few sermon paragraphs were re-split to follow the PDF, without changing a word.
+- Buttons cut at 150 % scaling, and English words left in the French and Kiswahili menus.
+
+## Known limitations
+
+- The keys of hymns 66 and 90 are not shown (not readable in the book).
+- A heavy video projected before its easy copy is ready can stutter.
+
+The full list, with how it was tested: [docs/RELEASE_NOTES_1.0.13.md](docs/RELEASE_NOTES_1.0.13.md).
+
 # MessageFlow Media 1.0.12
 
 Church operator and projection software for Windows 10 and 11. Search and project sermons, Scripture, and hymns from the operator desk, in English, French, and Kiswahili. Free for church use, not for sale. It works fully offline after installation.
