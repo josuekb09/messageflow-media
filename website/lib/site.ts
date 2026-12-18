@@ -1,4 +1,4 @@
-const githubReleaseTag = "v1.0.12";
+const githubReleaseTag = "v1.0.13";
 
 export const site = {
   name: "MessageFlow Media",
@@ -6,7 +6,7 @@ export const site = {
   description:
     "Free offline Windows software for church media teams. Search and project Brother Branham's sermons, Brother Frank's documents (English and French), the Bible, and songs in English, French, and Kiswahili.",
   url: "https://www.messageflow.tech",
-  version: "1.0.12",
+  version: "1.0.13",
   releaseDate: "December 2026",
   // Same date as releaseDate, for month names in French and Kiswahili.
   releaseMonth: "2026-12",
@@ -20,12 +20,13 @@ export const site = {
   // with each release. The exact byte count lives only in the GitHub release
   // notes and the README.
   downloadHref: `https://github.com/josuekb09/messageflow-media/releases/download/${githubReleaseTag}/MessageFlowMediaSetup.exe`,
-  installerSize: "676 MB",
+  installerSize: "697 MB",
   // SHA-256 of MessageFlowMediaSetup.exe for this release (also in the GitHub release notes),
   // shown on the download page so a church can check its download.
-  installerSha256: "A933A88D18BFA9712A9F5205070242244825A593D60D60FE725EE0891B999844",
+  // TO UPDATE with the final 1.0.13 installer (rebuilt after the full-screen fix) before merging.
+  installerSha256: "199AEDCAE1ACF8C7A1861A940516E0BC4056129A2D678C664D47F400B09F3518",
   requiredFreeSpace: "3 GB",
-  // Counts in the bundled 1.0.12 database (same library as 1.0.11). Brother Frank documents exist in
+  // Counts in the bundled 1.0.13 database (same sermons, Bibles and songs as 1.0.12, plus The Christian Hymnal). Brother Frank documents exist in
   // English (148, of which 63 are new broadcast transcriptions) and French (700,
   // all new broadcast transcriptions); there are none in Kiswahili yet. The
   // Brother Branham counts include 3 English and 32 French broadcasts of his sermons.
@@ -38,6 +39,8 @@ export const site = {
       sw: "Biblia Takatifu (SWHULB)",
     },
     songs: { en: 357, fr: 499, sw: 281 },
+    // The Christian Hymnal (English), imported in 1.0.13 with the permission of its compiler.
+    hymnal: 203,
   },
   supportEmail: "kabuyatambwe03@gmail.com",
   ccEmail: "Paulinkabeya@gmail.com",

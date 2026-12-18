@@ -5,13 +5,10 @@ type BrandLogoProps = {
 };
 
 /**
- * The MessageFlow logo as the desktop app shows it in its header: the "M" mark in
- * the app's cyan accent (#38BDF8, AccentBrush in Themes/DarkTheme.xaml).
- *
- * public/brand/mark-cyan.svg is src/MessageFlow.App/Assets/Brand/messageflow-mark.svg
- * with only the stroke colour changed to #38BDF8; the shape is untouched. The same
- * file is used for the favicon and every icon size, so one logo appears everywhere.
+ * The MessageFlow logo: a white "M" with rounded strokes on a blue rounded square.
+ * public/brand/logo.svg is the same drawing as the app icon (assets/logo/messageflow.svg),
+ * and every favicon and app icon size on the site is rendered from it.
  */
 export function BrandLogo({ className }: BrandLogoProps) {
-  return <img src="/brand/mark-cyan.svg" alt="MessageFlow" width={512} height={512} className={className} />;
+  return <img src="/brand/logo.svg" alt="" width={120} height={120} className={className} />;
 }
