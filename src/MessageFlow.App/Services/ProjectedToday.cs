@@ -89,13 +89,20 @@ public sealed class ProjectedTodayEntry : INotifyPropertyChanged
 }
 
 /// <summary>
-/// 1.0.13 phase 6: what reached the church screen during today's service, newest first, pinned
+/// 1.0.13 phase 6: what reached the church screen during this service, newest first, pinned
 /// lines (star) above the others. It is kept on disk so a restart during the service loses
-/// nothing, and starts empty the next day.
+/// nothing. A new service starts empty (pinned lines stay): on another day, after
+/// <see cref="ServiceGap"/> without any projection, or with the "New service" button.
 /// </summary>
 public sealed class ProjectedTodayLog
 {
     public const int MaximumUnpinned = 150;
+
+    /// <summary>No projection for this long: the next one belongs to a new service.</summary>
+    public static readonly TimeSpan ServiceGap = TimeSpan.FromHours(4);
+
+    /// <summary>What a reset took away, so "Undo" can put it back.</summary>
+    public sealed record ServiceReset(IReadOnlyList<ProjectedTodayEntry> Entries, DateOnly Day, DateTime ServiceStart);
 
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = false };
 
@@ -105,7 +112,22 @@ public sealed class ProjectedTodayLog
     {
         Clock = clock ?? (() => DateTime.Now);
         day = DateOnly.FromDateTime(Clock());
+        ServiceStart = DateTime.MinValue;
     }
+
+    /// <summary>
+    /// When the current service began. Only lines projected since then carry a ✓; a pinned line
+    /// kept from an earlier service stays in the list without one.
+    /// </summary>
+    public DateTime ServiceStart { get; private set; }
+
+    /// <summary>The last projection of the current service, if any.</summary>
+    public DateTime? LastProjection =>
+        Entries.Where(entry => entry.ProjectedAt >= ServiceStart).Select(entry => (DateTime?)entry.ProjectedAt).Max();
+
+    /// <summary>True when this line was projected during the current service.</summary>
+    public bool InThisService(ProjectedTodayEntry entry) =>
+        entry.ProjectedAt >= ServiceStart && DateOnly.FromDateTime(entry.ProjectedAt) == DateOnly.FromDateTime(Clock());
 
     /// <summary>Settings file; tests point it elsewhere. Null: nothing is written.</summary>
     public string? SettingsPath { get; set; } =
@@ -118,7 +140,7 @@ public sealed class ProjectedTodayLog
     /// <summary>Adds a projection at the top (or moves it there when it was already projected today).</summary>
     public ProjectedTodayEntry Record(ProjectedTodayEntry entry)
     {
-        StartNewDayIfNeeded();
+        StartNewServiceIfNeeded();
         var now = Clock();
         var existing = Entries.FirstOrDefault(candidate => candidate.SameItemAs(entry));
         if (existing is not null)
@@ -172,17 +194,51 @@ public sealed class ProjectedTodayLog
         Save();
     }
 
-    /// <summary>Empties the column when the date changed since the last projection.</summary>
-    public void StartNewDayIfNeeded()
+    /// <summary>
+    /// Starts a new service when the date changed, or when nothing was projected for
+    /// <see cref="ServiceGap"/>. Returns true when the list was emptied.
+    /// </summary>
+    public bool StartNewServiceIfNeeded()
     {
-        var today = DateOnly.FromDateTime(Clock());
-        if (today == day)
+        var now = Clock();
+        var newDay = DateOnly.FromDateTime(now) != day;
+        var quiet = LastProjection is { } last && now - last >= ServiceGap;
+        if (!newDay && !quiet)
         {
-            return;
+            return false;
         }
 
-        day = today;
+        NewService();
+        return true;
+    }
+
+    /// <summary>"New service": empties the list and the ✓ marks; pinned lines stay. History is not touched.</summary>
+    public ServiceReset NewService()
+    {
+        var reset = new ServiceReset(Entries.ToList(), day, ServiceStart);
+        var now = Clock();
+        day = DateOnly.FromDateTime(now);
+        ServiceStart = now;
+        foreach (var entry in Entries.Where(entry => !entry.IsPinned).ToList())
+        {
+            Entries.Remove(entry);
+        }
+
+        Save();
+        return reset;
+    }
+
+    /// <summary>"Undo": the list as it was before <see cref="NewService"/>.</summary>
+    public void Undo(ServiceReset reset)
+    {
+        day = reset.Day;
+        ServiceStart = reset.ServiceStart;
         Entries.Clear();
+        foreach (var entry in reset.Entries)
+        {
+            Entries.Add(entry);
+        }
+
         Save();
     }
 
@@ -190,6 +246,7 @@ public sealed class ProjectedTodayLog
     {
         Entries.Clear();
         day = DateOnly.FromDateTime(Clock());
+        ServiceStart = DateTime.MinValue;
         if (SettingsPath is null || !File.Exists(SettingsPath))
         {
             return;
@@ -198,10 +255,15 @@ public sealed class ProjectedTodayLog
         try
         {
             var stored = JsonSerializer.Deserialize<StoredLog>(File.ReadAllText(SettingsPath), Json);
-            if (stored is null || stored.Day != day)
+            if (stored is null)
             {
                 return;
             }
+
+            // Opened on another day: a new service; only the pinned lines come back.
+            var sameDay = stored.Day == day;
+            day = stored.Day;
+            ServiceStart = stored.ServiceStart ?? DateTime.MinValue;
 
             foreach (var line in stored.Entries)
             {
@@ -217,6 +279,15 @@ public sealed class ProjectedTodayLog
                     Verse = line.Verse,
                     Song = line.Song
                 });
+            }
+
+            if (!sameDay)
+            {
+                NewService();
+            }
+            else
+            {
+                StartNewServiceIfNeeded();
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or NotSupportedException)
@@ -236,7 +307,7 @@ public sealed class ProjectedTodayLog
 
         try
         {
-            var stored = new StoredLog(day, Entries.Select(entry => new StoredEntry(
+            var stored = new StoredLog(day, ServiceStart, Entries.Select(entry => new StoredEntry(
                 entry.Kind, entry.SourceId, entry.ItemId, entry.Label, entry.Detail, entry.ProjectedAt,
                 entry.IsPinned, entry.Verse, entry.Song)).ToList());
             Directory.CreateDirectory(Path.GetDirectoryName(SettingsPath)!);
@@ -248,7 +319,7 @@ public sealed class ProjectedTodayLog
         }
     }
 
-    private sealed record StoredLog(DateOnly Day, List<StoredEntry> Entries);
+    private sealed record StoredLog(DateOnly Day, DateTime? ServiceStart, List<StoredEntry> Entries);
 
     private sealed record StoredEntry(
         ProjectionContentType Kind,

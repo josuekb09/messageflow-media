@@ -32,14 +32,14 @@ public sealed class ProjectedTimeConverter : IMultiValueConverter
         DateTime? last = null;
         foreach (var entry in log.Entries)
         {
-            if (entry.Kind == kind && same(entry) && (last is null || entry.ProjectedAt > last))
+            if (entry.Kind == kind && same(entry) && log.InThisService(entry) && (last is null || entry.ProjectedAt > last))
             {
                 last = entry.ProjectedAt;
             }
         }
 
-        // The log empties itself at the next projection; a tick of yesterday must not stay after midnight.
-        return last?.Date == log.Clock().Date ? last : null;
+        // Only this service's projections, of today: a tick of yesterday or of a service that ended does not stay.
+        return last;
     }
 
     public object[] ConvertBack(object value, Type[] targetTypes, object? parameter, CultureInfo culture) => throw new NotSupportedException();

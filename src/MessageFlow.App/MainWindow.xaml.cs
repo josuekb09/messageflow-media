@@ -210,6 +210,7 @@ public partial class MainWindow : Window
 
     private void NoteSession()
     {
+        viewModel.StartNewServiceIfDue();
         if (LibraryTabs.SelectedItem is not TabItem { Name: { Length: > 0 } tab })
         {
             return;
