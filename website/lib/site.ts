@@ -21,11 +21,10 @@ export const site = {
   // notes and the README.
   // Always the latest PUBLISHED release, so the button never points at a draft.
   downloadHref: "https://github.com/josuekb09/messageflow-media/releases/latest/download/MessageFlowMediaSetup.exe",
-  installerSize: "697 MB",
+  installerSize: "697 MB", // 696,956,406 bytes
   // SHA-256 of MessageFlowMediaSetup.exe for this release (also in the GitHub release notes),
   // shown on the download page so a church can check its download.
-  // TO UPDATE with the final 1.0.13 installer (rebuilt after the full-screen fix) before merging.
-  installerSha256: "199AEDCAE1ACF8C7A1861A940516E0BC4056129A2D678C664D47F400B09F3518",
+  installerSha256: "D3C8FADD919F7F136576D9D9CB35F0A15F110501C5EDF4ED6C75C780790AF4B8",
   requiredFreeSpace: "3 GB",
   // Counts in the bundled 1.0.13 database (same sermons, Bibles and songs as 1.0.12, plus The Christian Hymnal). Brother Frank documents exist in
   // English (148, of which 63 are new broadcast transcriptions) and French (700,
