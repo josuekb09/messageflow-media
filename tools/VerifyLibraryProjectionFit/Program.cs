@@ -68,6 +68,12 @@ if (!File.Exists(dbPath))
 
 Console.WriteLine($"Database: {dbPath}");
 
+// 1.0.13 fill fix: songs fill the screen, nothing cut (several sizes, windowed, editor preview).
+if (GetOption(args, "--fill") is { } fillFolder)
+{
+    return FillGallery.Run(new SqliteConnectionStringBuilder { DataSource = dbPath, Mode = SqliteOpenMode.ReadOnly }.ToString(), fillFolder);
+}
+
 // 1.0.13 phase 2: real projection screens at 1920x1080 as PNG files.
 if (GetOption(args, "--gallery") is { } galleryFolder)
 {

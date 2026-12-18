@@ -1,4 +1,6 @@
 using System.Collections.ObjectModel;
+using System.Windows;
+using System.Windows.Threading;
 using MessageFlow.App.Infrastructure;
 using MessageFlow.App.Localization;
 using MessageFlow.App.Services;
@@ -11,6 +13,91 @@ public sealed partial class MainViewModel
 {
     private ProjectedTodayLog? projectedTodayLog;
     private RelayCommand<ProjectedTodayEntry>? toggleProjectedTodayPinCommand;
+    private RelayCommand? newServiceCommand;
+    private RelayCommand? undoNewServiceCommand;
+    private ProjectedTodayLog.ServiceReset? lastServiceReset;
+    private DispatcherTimer? undoNewServiceTimer;
+
+    /// <summary>How long "Undo" stays in the status bar after "New service".</summary>
+    public static readonly TimeSpan NewServiceUndoTime = TimeSpan.FromSeconds(10);
+
+    /// <summary>Asks before "New service" empties the list; tests answer without a window.</summary>
+    public Func<bool> ConfirmNewService { get; set; } = AskNewService;
+
+    private static bool AskNewService()
+    {
+        var owner = Application.Current?.MainWindow is { IsVisible: true } main ? main : null;
+        var answer = owner is null
+            ? MessageBox.Show(Loc.T("ProjectedToday_NewServiceConfirm"), Loc.T("ProjectedToday_NewService"), MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No)
+            : MessageBox.Show(owner, Loc.T("ProjectedToday_NewServiceConfirm"), Loc.T("ProjectedToday_NewService"), MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
+        return answer == MessageBoxResult.Yes;
+    }
+
+    /// <summary>"New service": confirmation, then the list and every ✓ empty; pinned lines and History stay.</summary>
+    public RelayCommand NewServiceCommand => newServiceCommand ??= new RelayCommand(StartNewServiceByHand);
+
+    /// <summary>Puts back the list emptied by "New service" (10 seconds).</summary>
+    public RelayCommand UndoNewServiceCommand => undoNewServiceCommand ??= new RelayCommand(UndoNewService);
+
+    public bool CanUndoNewService => lastServiceReset is not null;
+
+    private void StartNewServiceByHand()
+    {
+        if (!ConfirmNewService())
+        {
+            return;
+        }
+
+        lastServiceReset = ProjectedTodayLog.NewService();
+        RefreshProjectedMarks();
+        StatusText = Loc.T("ProjectedToday_NewServiceDone");
+        OnPropertyChanged(nameof(CanUndoNewService));
+        if (Application.Current?.Dispatcher is { } dispatcher)
+        {
+            undoNewServiceTimer?.Stop();
+            undoNewServiceTimer = new DispatcherTimer(NewServiceUndoTime, DispatcherPriority.Normal, (_, _) => ForgetServiceReset(), dispatcher);
+            undoNewServiceTimer.Start();
+        }
+    }
+
+    private void UndoNewService()
+    {
+        if (lastServiceReset is not { } reset)
+        {
+            return;
+        }
+
+        ProjectedTodayLog.Undo(reset);
+        ForgetServiceReset();
+        RefreshProjectedMarks();
+        StatusText = Loc.T("ProjectedToday_NewServiceUndone");
+    }
+
+    /// <summary>The 10 seconds are over: "Undo" leaves the status bar.</summary>
+    public void ForgetServiceReset()
+    {
+        undoNewServiceTimer?.Stop();
+        undoNewServiceTimer = null;
+        lastServiceReset = null;
+        OnPropertyChanged(nameof(CanUndoNewService));
+    }
+
+    /// <summary>Called every few seconds: after 4 hours without projection the next service starts empty.</summary>
+    public void StartNewServiceIfDue()
+    {
+        if (ProjectedTodayLog.StartNewServiceIfNeeded())
+        {
+            RefreshProjectedMarks();
+        }
+    }
+
+    private void RefreshProjectedMarks()
+    {
+        ProjectedTodayVersion++;
+        OnPropertyChanged(nameof(ProjectedTodayVersion));
+        OnPropertyChanged(nameof(IsProjectedTodayEmpty));
+        OnPropertyChanged(nameof(ProjectedTodayHeaderText));
+    }
 
     public ProjectedTodayLog ProjectedTodayLog
     {

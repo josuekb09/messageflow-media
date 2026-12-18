@@ -20,7 +20,7 @@
         DpiChanged="Window_DpiChanged"
         KeyDown="Window_KeyDown"
         MouseLeftButtonDown="Window_MouseLeftButtonDown">
-    <Grid x:Name="ProjectionOuter">
+    <Grid x:Name="ProjectionOuter" SizeChanged="ProjectionOuter_SizeChanged">
     <!-- 1.0.12: theme behind sermons, Bible and songs, only when the operator turns it on. -->
     <themes:ThemeBackdrop x:Name="LibraryBackdrop"
                           Visibility="Collapsed" />

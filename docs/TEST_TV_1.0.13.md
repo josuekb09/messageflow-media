@@ -2,7 +2,7 @@
 
 Pour Josué, sur le PC de l'église avec la télé (ou le projecteur) en HDMI. Cochez, et notez à côté ce qui ne va pas.
 
-**Installateur :** `E:\MessageFlow Releases\1.0.13-beta\MessageFlowMediaSetup.exe` (version du 18 décembre, 1 h 35, avec F1 à F6 ; SHA-256 `70E991CA…B14B95`, 696 947 989 octets ; si une version plus ancienne est déjà installée, relancer simplement celui-ci)
+**Installateur :** `E:\MessageFlow Releases\1.0.13-beta\MessageFlowMediaSetup.exe` (version du 18 décembre, 6 h 39, avec F1 à F6, chants plein écran et nouveau culte ; SHA-256 `59189B20…5CE86496`, 696 956 430 octets ; si une version plus ancienne est déjà installée, relancer simplement celui-ci)
 Il installe **« MessageFlow TEST »** à côté de votre MessageFlow actuel, dans un autre dossier : la version de l'église n'est pas touchée. Pour l'enlever : Paramètres Windows > Applications > « MessageFlow TEST ».
 
 ## 0. Préparation (avant les 20 minutes)
@@ -92,6 +92,13 @@ Page libre (Ctrl+6) > « Vidéo » > choisir la vidéo de l'iPhone.
 - [ ] **Plantage** : ouvrir un verset, puis Gestionnaire des tâches > MessageFlow TEST > « Fin de tâche ». Rouvrir : il revient sur le même verset et le dit en bas ; **la télé ne montre rien tant qu'on n'a pas appuyé sur Entrée**.
 - [ ] Administration (Ctrl+Maj+A) > « Copies de ce que l'église a fait » > « Ouvrir le dossier des copies » : un fichier `messageflow-….zip` y est.
 - [ ] **À vérifier absolument (l'outil automatique ne l'a pas pu)** : Favoris > « Projeter » sur un paragraphe, en FR, EN et SW. Il s'affiche sur la télé.
+
+## 9. Plein écran et nouveau culte (5 min)
+
+- [ ] Projeter le cantique 25 (couplet puis refrain), un chant français, un chant kiswahili et un chant de l'église : chacun **remplit l'écran**, rien n'est coupé, les lignes du chant restent entières. Vu du fond de la salle : **____**
+- [ ] A- rend le chant plus petit ; A+ ne le rend jamais plus grand que l'écran ; Auto revient au plein écran.
+- [ ] Projection en fenêtre (sans télé) : un long paragraphe (63-0317E §118) n'a **pas sa dernière ligne coupée**.
+- [ ] « Nouveau culte » (à droite de « Déjà projeté ») : il demande d'abord ; Oui vide la liste et les ✓ ; « Annuler » en bas les remet (10 secondes). Une ligne étoilée reste.
 
 ## Résultat
 

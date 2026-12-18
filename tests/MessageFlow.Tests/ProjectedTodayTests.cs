@@ -109,7 +109,7 @@ public sealed class ProjectedTodayTests : IDisposable
     }
 
     [Fact]
-    public void A_restart_the_same_day_keeps_the_column_and_the_next_day_it_is_empty()
+    public void A_restart_the_same_day_keeps_the_column_and_the_next_day_only_the_pinned_lines_stay()
     {
         var log = NewLog();
         log.Record(Verse(1, "Jean 3:16"));
@@ -123,15 +123,18 @@ public sealed class ProjectedTodayTests : IDisposable
         Assert.Equal("Jean", restarted.Entries[0].Verse!.BookName);
 
         now = new DateTime(2026, 12, 21, 8, 0, 0);
-        Assert.Empty(NewLog().Entries);
+        Assert.Equal(["Jean 3:16"], NewLog().Entries.Select(entry => entry.Label));
 
-        // Left open overnight: the first projection of the new day empties yesterday's lines.
+        // Left open overnight: the first projection of the new day empties yesterday's lines (not the pinned one).
         now = new DateTime(2026, 12, 20, 22, 0, 0);
+        File.Delete(Path.Combine(folder, "projected-today.json"));
         var open = NewLog();
-        Assert.Equal(2, open.Entries.Count);
+        open.Record(Verse(1, "Jean 3:16"));
+        open.Record(Paragraph(100, 45));
+        open.TogglePin(open.Entries[0]);
         now = new DateTime(2026, 12, 21, 9, 0, 0);
         open.Record(Verse(3, "Romains 8:28"));
-        Assert.Equal(["Romains 8:28"], open.Entries.Select(entry => entry.Label));
+        Assert.Equal(["Frère Branham — La Semence §45", "Romains 8:28"], open.Entries.Select(entry => entry.Label));
     }
 
     [Fact]

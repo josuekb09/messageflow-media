@@ -113,7 +113,8 @@ public sealed class ChurchSongEditorTests
 
         var normal = ProjectionAutoFitEngine.CalculateLayout(ProjectionContentType.Song, "Song", "", Words, 1920, 1080);
         Assert.Equal(normal, Layout());
-        Assert.True(Layout(size: 1.3).FontSize > normal.FontSize);
+        // A song already fills the screen: a larger slide size cannot go past it, a smaller one goes below.
+        Assert.Equal(normal.FontSize, Layout(size: 1.3).FontSize);
         Assert.True(Layout(size: 0.7).FontSize < normal.FontSize);
 
         // A long line: thin letters are narrower, so they may be larger; nothing is ever cut.

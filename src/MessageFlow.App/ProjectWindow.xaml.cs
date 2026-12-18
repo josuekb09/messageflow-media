@@ -526,8 +526,31 @@ public partial class ProjectWindow : Window
         }), DispatcherPriority.Loaded);
     }
 
-    private void UpdateProjectionLayout() =>
-        UpdateProjectionLayout(ActualWidth > 50 ? ActualWidth : Width, ActualHeight > 50 ? ActualHeight : Height);
+    /// <summary>
+    /// Lays the text out for the surface the congregation sees: the client area. In windowed mode the
+    /// window's own size also counts the title bar and borders, which cut the last line at the bottom.
+    /// </summary>
+    private void UpdateProjectionLayout()
+    {
+        if (ProjectionOuter.ActualWidth > 50 && ProjectionOuter.ActualHeight > 50)
+        {
+            UpdateProjectionLayout(ProjectionOuter.ActualWidth, ProjectionOuter.ActualHeight);
+            return;
+        }
+
+        var width = ActualWidth > 50 ? ActualWidth : Width;
+        var height = ActualHeight > 50 ? ActualHeight : Height;
+        if (WindowStyle != WindowStyle.None)
+        {
+            // Not laid out yet: leave room for the frame; the real size follows at once.
+            width -= 2 * SystemParameters.ResizeFrameVerticalBorderWidth;
+            height -= SystemParameters.WindowCaptionHeight + (2 * SystemParameters.ResizeFrameHorizontalBorderHeight);
+        }
+
+        UpdateProjectionLayout(width, height);
+    }
+
+    private void ProjectionOuter_SizeChanged(object sender, SizeChangedEventArgs e) => QueueProjectionUpdate();
 
     /// <summary>
     /// Lays the projection out for a window of the given size, in device-independent units. The
@@ -601,7 +624,7 @@ public partial class ProjectWindow : Window
         ProjectionRoot.Margin = layout.RootMargin;
         ProjectionRoot.RowDefinitions[0].Height = new GridLength(layout.HeaderBandHeight);
         ProjectionRoot.RowDefinitions[1].Height = new GridLength(0);
-        ProjectionRoot.RowDefinitions[3].Height = new GridLength(layout.HeaderBandHeight);
+        ProjectionRoot.RowDefinitions[3].Height = new GridLength(layout.FooterBandHeight);
         TitleTextBlock.FontSize = layout.TitleFontSize;
         TitleTextBlock.LineHeight = layout.TitleLineHeight;
         TitleTextBlock.Text = layout.HeaderText;

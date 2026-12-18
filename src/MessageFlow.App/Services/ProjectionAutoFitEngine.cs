@@ -32,6 +32,9 @@ public sealed record ProjectionLayoutResult(
     /// <summary>Height of the header band; the footer band (page indicator) has the same height.</summary>
     public double HeaderBandHeight { get; init; }
 
+    /// <summary>Height of the bottom band (page indicator). Zero for a song slide shown on one screen.</summary>
+    public double FooterBandHeight { get; init; }
+
     /// <summary>The body size this screen asked for (base size x S/M/L/XL x A-/A+).</summary>
     public double BaseFontSize { get; init; }
 
@@ -73,6 +76,15 @@ public static class ProjectionSizeRule
     public const double HeaderFraction = 0.04;
     public const double MarginXFraction = 0.04;
     public const double MarginYFraction = 0.04;
+
+    /// <summary>Songs fill the screen: 3 % margins on every side.</summary>
+    public const double SongMarginFraction = 0.03;
+
+    /// <summary>A song line is at most 1/6 of the screen height, so a two-line chorus is not absurd.</summary>
+    public const double SongLinesAtMost = 6;
+
+    /// <summary>Largest song text size for a window of this height.</summary>
+    public static double SongCapFontSize(double windowHeight) => windowHeight / SongLinesAtMost / LineHeightFactor;
 
     public static readonly IReadOnlyList<(string Key, double Factor)> Presets =
         [("S", 0.85), ("M", 1.00), ("L", 1.15), ("XL", 1.30)];
@@ -255,9 +267,9 @@ public static partial class ProjectionAutoFitEngine
     {
         var isSong = contentType == ProjectionContentType.Song;
 
-        // 1. The same margins, header and footer for every kind of text.
-        var horizontalMargin = Math.Round(windowWidth * ProjectionSizeRule.MarginXFraction);
-        var verticalMargin = Math.Round(windowHeight * ProjectionSizeRule.MarginYFraction);
+        // 1. The same margins, header and footer for sermons and Bible; songs use 3 % margins.
+        var horizontalMargin = Math.Round(windowWidth * (isSong ? ProjectionSizeRule.SongMarginFraction : ProjectionSizeRule.MarginXFraction));
+        var verticalMargin = Math.Round(windowHeight * (isSong ? ProjectionSizeRule.SongMarginFraction : ProjectionSizeRule.MarginYFraction));
         var rootMargin = new Thickness(horizontalMargin, verticalMargin, horizontalMargin, verticalMargin);
         var rootWidth = Math.Max(100, windowWidth - (horizontalMargin * 2));
         var rootHeight = Math.Max(100, windowHeight - (verticalMargin * 2));
@@ -279,7 +291,7 @@ public static partial class ProjectionAutoFitEngine
         // French typography: the space before : ; ! ? » and after « may not break a line.
         text = FrenchTypography.KeepWithNeighbour(text);
 
-        ProjectionLayoutResult Result(IReadOnlyList<string> pages, double fontSize, double baseSize, double minimum, ProjectionFitKind kind, bool atLargest) =>
+        ProjectionLayoutResult Result(IReadOnlyList<string> pages, double fontSize, double baseSize, double minimum, ProjectionFitKind kind, bool atLargest, bool noFooter = false) =>
             new(
                 Pages: pages,
                 FontSize: fontSize,
@@ -291,7 +303,7 @@ public static partial class ProjectionAutoFitEngine
                 RootMargin: rootMargin,
                 IsPaginated: pages.Count > 1,
                 StageWidth: stageWidth,
-                StageHeight: stageHeight,
+                StageHeight: noFooter ? stageHeight + headerBand : stageHeight,
                 IsTitleOnlySlide: false,
                 MinimumReadableFontSize: minimum,
                 IsAtLargestFit: atLargest,
@@ -299,6 +311,7 @@ public static partial class ProjectionAutoFitEngine
             {
                 HeaderText = header,
                 HeaderBandHeight = headerBand,
+                FooterBandHeight = noFooter ? 0 : headerBand,
                 BaseFontSize = baseSize,
                 FitKind = kind
             };
@@ -332,6 +345,32 @@ public static partial class ProjectionAutoFitEngine
             : double.MaxValue;
         var minimum = Math.Max(MinimumWordFitFontSize, Math.Min(readableMinimum, wordLimitedSize));
         var target = Math.Max(minimum, Math.Min(baseSize, wordLimitedSize));
+
+        if (isSong)
+        {
+            // Songs fill the screen: the largest size at which the whole slide fits under the title
+            // line (no footer band on a single screen), at most one line per sixth of the height.
+            // Auto = that size; A- and S go below it; A+, L and XL never above it.
+            var cap = Math.Floor(ProjectionSizeRule.SongCapFontSize(windowHeight) / PrecisionStep) * PrecisionStep;
+            var fullHeight = Math.Max(50, rootHeight - headerBand - SafetyBuffer);
+            // The song's own lines stay whole. A line that holds the whole slide back (too long for the
+            // screen at the readable minimum, or keeping everything a quarter smaller than it could be)
+            // wraps, at a word, never inside one.
+            var ceiling = Math.Max(minimum, Math.Min(cap, wordLimitedSize));
+            var whole = LargestSizeKeepingLines(text, safeWidth, fullHeight, minimum, ceiling, bodyWeight);
+            var wrapped = FindMaxFittingFontSize(text, safeWidth, fullHeight, minimum, ceiling, bodyWeight, TextAlignment.Center, contentType);
+            var fill = whole >= minimum && wrapped < whole * SongWrapGain ? whole : wrapped;
+            if (fill >= minimum)
+            {
+                var factor = Math.Min(1, sizeMultiplier);
+                var shown = Math.Max(minimum, Math.Floor(fill * factor / PrecisionStep) * PrecisionStep);
+                var asked = fill * sizeMultiplier;
+                return Result([text], shown, asked, minimum, factor >= 1 ? ProjectionFitKind.Base : ProjectionFitKind.Reduced, atLargest: sizeMultiplier >= 1, noFooter: true);
+            }
+
+            // Too long for one screen: pages, each as large as possible.
+            target = Math.Max(minimum, Math.Min(cap, wordLimitedSize));
+        }
 
         // 4. Base size, never larger.
         if (DoesTextFit(text, safeWidth, safeHeight, target, bodyWeight, TextAlignment.Center, contentType))
@@ -385,6 +424,56 @@ public static partial class ProjectionAutoFitEngine
         }
 
         return Result(pages, low, baseSize, minimum, ProjectionFitKind.Paged, true);
+    }
+
+    /// <summary>A song line is wrapped only when that makes the slide at least this much larger.</summary>
+    public const double SongWrapGain = 1.25;
+
+    /// <summary>
+    /// Largest size (half-point grid) at which every line of <paramref name="text"/> fits on one
+    /// screen line and the whole block fits in the height; 0 when even <paramref name="minSize"/> does not.
+    /// </summary>
+    public static double LargestSizeKeepingLines(string text, double maxWidth, double maxHeight, double minSize, double maxSize, FontWeight fontWeight)
+    {
+        var block = new TextBlock
+        {
+            Text = text,
+            FontFamily = DefaultFontFamily,
+            FontWeight = fontWeight,
+            FontStyle = measuringItalic ? FontStyles.Italic : FontStyles.Normal,
+            TextWrapping = TextWrapping.NoWrap,
+            TextAlignment = TextAlignment.Center
+        };
+
+        bool Fits(double size)
+        {
+            block.FontSize = size;
+            block.LineHeight = size * ProjectionSizeRule.LineHeightFactor;
+            block.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            return block.DesiredSize.Width <= maxWidth && block.DesiredSize.Height <= maxHeight;
+        }
+
+        var lowStep = (int)Math.Ceiling(minSize / PrecisionStep);
+        var highStep = (int)Math.Floor(maxSize / PrecisionStep);
+        if (highStep < lowStep || !Fits(lowStep * PrecisionStep))
+        {
+            return 0;
+        }
+
+        while (lowStep < highStep)
+        {
+            var mid = lowStep + ((highStep - lowStep + 1) / 2);
+            if (Fits(mid * PrecisionStep))
+            {
+                lowStep = mid;
+            }
+            else
+            {
+                highStep = mid - 1;
+            }
+        }
+
+        return lowStep * PrecisionStep;
     }
 
     /// <summary>One weight for the body text of sermons, Bible and songs.</summary>

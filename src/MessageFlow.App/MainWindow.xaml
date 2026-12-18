@@ -2159,17 +2159,32 @@
                                     </ControlTemplate>
                                 </Thumb.Template>
                             </Thumb>
-                            <Button x:Name="ProjectedTodayHeader"
-                                    Margin="0,2,0,2"
-                                    MinHeight="26"
-                                    Padding="2,2"
-                                    HorizontalContentAlignment="Left"
-                                    Style="{StaticResource LinkButtonStyle}"
-                                    Foreground="{DynamicResource SecondaryTextBrush}"
-                                    FontSize="12.5"
-                                    ToolTip="{loc:Tr ProjectedToday_HeaderTooltip}"
-                                    Content="{Binding ProjectedTodayHeaderText}"
-                                    Click="ProjectedTodayHeader_Click" />
+                            <DockPanel LastChildFill="True">
+                                <!-- Task A: a new service starts with an empty list (Undo for 10 s in the status bar). -->
+                                <Button x:Name="NewServiceButton"
+                                        DockPanel.Dock="Right"
+                                        AutomationProperties.AutomationId="NewServiceButton"
+                                        Margin="6,2,0,2"
+                                        MinHeight="26"
+                                        Padding="6,2"
+                                        Style="{StaticResource LinkButtonStyle}"
+                                        FontSize="12.5"
+                                        Focusable="False"
+                                        Content="{loc:Tr ProjectedToday_NewService}"
+                                        ToolTip="{loc:Tr ProjectedToday_NewServiceTooltip}"
+                                        Command="{Binding NewServiceCommand}" />
+                                <Button x:Name="ProjectedTodayHeader"
+                                        Margin="0,2,0,2"
+                                        MinHeight="26"
+                                        Padding="2,2"
+                                        HorizontalContentAlignment="Left"
+                                        Style="{StaticResource LinkButtonStyle}"
+                                        Foreground="{DynamicResource SecondaryTextBrush}"
+                                        FontSize="12.5"
+                                        ToolTip="{loc:Tr ProjectedToday_HeaderTooltip}"
+                                        Content="{Binding ProjectedTodayHeaderText}"
+                                        Click="ProjectedTodayHeader_Click" />
+                            </DockPanel>
                             <StackPanel x:Name="ProjectedTodayBody">
                             <TextBlock Text="{loc:Tr ProjectedToday_Empty}"
                                        Margin="2,0,2,2"
@@ -2691,12 +2706,25 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
 
-                <TextBlock x:Name="StatusBarText"
-                           Grid.Column="0"
-                           Text="{Binding StatusText}"
-                           Foreground="{DynamicResource SecondaryTextBrush}"
-                           FontSize="13"
-                           TextTrimming="CharacterEllipsis" />
+                <DockPanel Grid.Column="0" LastChildFill="True">
+                    <Button DockPanel.Dock="Right"
+                            AutomationProperties.AutomationId="UndoNewServiceButton"
+                            Style="{StaticResource LinkButtonStyle}"
+                            Margin="10,0,0,0"
+                            Padding="6,0"
+                            FontSize="13"
+                            Focusable="False"
+                            Content="{loc:Tr ProjectedToday_Undo}"
+                            ToolTip="{loc:Tr ProjectedToday_UndoTooltip}"
+                            Command="{Binding UndoNewServiceCommand}"
+                            Visibility="{Binding CanUndoNewService, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                    <TextBlock x:Name="StatusBarText"
+                               Text="{Binding StatusText}"
+                               Foreground="{DynamicResource SecondaryTextBrush}"
+                               FontSize="13"
+                               VerticalAlignment="Center"
+                               TextTrimming="CharacterEllipsis" />
+                </DockPanel>
 
                 <TextBlock Grid.Column="1"
                            Margin="14,0,0,0"
