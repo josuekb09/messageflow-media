@@ -65,7 +65,7 @@ export function ProjectionScreen() {
   }, [index, paused, reduced]);
 
   return (
-    <figure className="w-full">
+    <figure className="w-full" translate="no">
       <div
         role="group"
         aria-roledescription="carousel"
@@ -87,7 +87,7 @@ export function ProjectionScreen() {
                   className={`screen-text text-balance ${
                     slide.kind === "bible"
                       ? "text-[clamp(15px,2.35vw,25px)] leading-[1.35]"
-                      : "text-[clamp(17px,2.9vw,31px)] leading-[1.3]"
+                      : "text-[clamp(16px,2.4vw,30px)] leading-[1.3] whitespace-nowrap"
                   }`}
                 >
                   {slide.lines.map((line, n) => (

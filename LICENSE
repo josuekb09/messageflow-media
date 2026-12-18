@@ -1,0 +1,53 @@
+MessageFlow Media License (free church use)
+
+Copyright (c) 2026 Josué Kabuya. All rights reserved.
+
+MessageFlow Media, its source code, its name and its logo belong to the copyright
+holder. This license lets churches use the app for free. It does not give away
+the software.
+
+1. What you may do
+
+   - Download the official installer from github.com/josuekb09 or messageflow.tech
+     and install it on as many computers as your church, ministry or home needs.
+   - Use it in services, meetings, rehearsals and at home, free of charge.
+   - Give the official, unmodified installer to another church, free of charge.
+
+2. What you may not do
+
+   - Sell, rent or charge for the app, its installer or its bundled content, or put
+     it behind a subscription, advertising or in-app purchases.
+   - Use the app or its content for fundraising.
+   - Copy, modify, translate, decompile or reverse-engineer the app or its source
+     code, or build another product from it, except where the law allows this
+     whatever a license says.
+   - Publish or share a modified version, or the app under another name or logo.
+   - Remove or change this license, the copyright notice or NOTICE.md.
+
+   Being able to read the source code does not give you any right to use it.
+
+3. Bundled content
+
+   The sermons, Bible translations, hymns and songs in the app belong to their own
+   authors and publishers. They are included with permission or under free-use
+   conditions, and this license gives you no rights over them. MessageFlow Media
+   is not affiliated with or endorsed by Voice of God Recordings unless stated in
+   writing.
+
+4. Third-party components
+
+   LibVLC, LibVLCSharp and FFmpeg come with their own licenses (listed in
+   NOTICE.md). Nothing here limits the rights those licenses give you over those
+   components.
+
+5. No warranty
+
+   The app is provided "as is", without any warranty. The copyright holder is not
+   liable for any damage or loss that comes from using it, to the extent the law
+   allows.
+
+6. End of the license
+
+   If you break these terms, your right to use the app ends at once.
+
+Questions or permission requests: www.messageflow.tech/feedback

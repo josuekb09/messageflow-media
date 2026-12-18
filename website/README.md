@@ -1,20 +1,19 @@
 # MessageFlow website
 
-Light-themed landing site for the MessageFlow Windows desktop application.
+The site at www.messageflow.tech, for the MessageFlow Media Windows app.
 
 ## Logo
 
-The site uses one logo everywhere: the "M" mark as the desktop app shows it in its
-header, in the app's cyan accent `#38BDF8` (`AccentBrush` in `Themes/DarkTheme.xaml`).
+One logo everywhere: a white "M" with rounded strokes on a blue (`#2563EB`) rounded square.
+`public/brand/logo.svg` and `app/icon1.svg` are the same drawing as the app icon
+(`assets/logo/messageflow.svg`). Every PNG icon and `app/favicon.ico` is rendered from it.
 
-- `public/brand/mark-cyan.svg` and `app/icon1.svg`: `src/MessageFlow.App/Assets/Brand/messageflow-mark.svg`
-  with only the stroke colour changed from `#B8791E` to `#38BDF8`. The shape is untouched.
-- `public/brand/icons/icon-16|32|48|180|192|512.png`, `app/icon2|3|4.png`, `app/apple-icon.png`
-  and `app/favicon.ico` (16, 32, 48, 256): rendered from `mark-cyan.svg`, transparent background.
+## Design
 
-The gold app icon (`public/brand/app-icon.svg`, the window, taskbar and installer icon) and the
-gold, black and white marks stay in `public/brand/` as copies of the app files but are not shown
-on the site. The old blue `messageflow-mark-*.png` files in the app are not used anywhere.
+Always light. White page, navy text (`#0F1B2D`), one accent: the logo blue. Dark surfaces are only
+the projection screen at the top and the video band. Fonts (Instrument Sans, Source Sans 3) are served
+from `app/fonts`, with no call to Google Fonts. Screenshots in `public/screens/1013` are real captures
+of the app; the demo videos are in `public/videos`.
 
 ## Run locally
 
