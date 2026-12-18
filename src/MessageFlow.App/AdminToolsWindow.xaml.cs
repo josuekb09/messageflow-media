@@ -33,6 +33,11 @@ public partial class AdminToolsWindow : Window
         window.ShowDialog();
     }
 
+    private void ChangePin_Click(object sender, RoutedEventArgs e)
+    {
+        AdminPinWindow.Change(this);
+    }
+
     private void Close_Click(object sender, RoutedEventArgs e)
     {
         Close();

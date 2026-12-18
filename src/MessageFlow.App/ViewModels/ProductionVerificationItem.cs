@@ -5,5 +5,5 @@ public sealed record ProductionVerificationItem(
     bool Passed,
     string Message)
 {
-    public string StatusText => Passed ? "Pass" : "Review";
+    public string StatusText => MessageFlow.App.Localization.Loc.T(Passed ? "Verify_Pass" : "Verify_Review");
 }

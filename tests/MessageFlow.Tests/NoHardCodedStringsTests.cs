@@ -21,10 +21,15 @@ public sealed class NoHardCodedStringsTests
         @"src\MessageFlow.App\ViewModels\MainViewModel.Localization.cs",
         @"src\MessageFlow.App\ViewModels\MainViewModel.SermonFinder.cs",
         @"src\MessageFlow.App\ViewModels\MainViewModel.LiveBackground.cs",
+        @"src\MessageFlow.App\ViewModels\MainViewModel.ProjectedToday.cs",
+        @"src\MessageFlow.App\ViewModels\MainViewModel.Video.cs",
         @"src\MessageFlow.App\MainWindow.xaml.cs",
         @"src\MessageFlow.App\MainWindow.FreePage.cs",
         @"src\MessageFlow.App\ProjectWindow.xaml.cs",
         @"src\MessageFlow.App\App.xaml.cs",
+        @"src\MessageFlow.App\SettingsWindow.xaml.cs",
+        @"src\MessageFlow.App\AdminPinWindow.xaml.cs",
+        @"src\MessageFlow.App\ViewModels\MainViewModel.Stability.cs",
     ];
 
     private static readonly string[] OperatorXaml =
@@ -32,7 +37,16 @@ public sealed class NoHardCodedStringsTests
         @"src\MessageFlow.App\MainWindow.xaml",
         @"src\MessageFlow.App\ProjectWindow.xaml",
         @"src\MessageFlow.App\ThemeEditorWindow.xaml",
+        @"src\MessageFlow.App\ChurchSongEditorWindow.xaml",
         @"src\MessageFlow.App\AdminToolsWindow.xaml",
+        @"src\MessageFlow.App\SettingsWindow.xaml",
+        @"src\MessageFlow.App\AdminPinWindow.xaml",
+        @"src\MessageFlow.App\ManageSourcesWindow.xaml",
+        @"src\MessageFlow.App\AddContentSourceWindow.xaml",
+        @"src\MessageFlow.App\LibraryImportWindow.xaml",
+        @"src\MessageFlow.App\ImportPreviewWindow.xaml",
+        @"src\MessageFlow.App\ProductionVerificationWindow.xaml",
+        @"src\MessageFlow.App\KeyboardHelpWindow.xaml",
     ];
 
     /// <summary>
@@ -41,9 +55,12 @@ public sealed class NoHardCodedStringsTests
     /// </summary>
     private static readonly HashSet<string> SameInEveryLanguage = new(StringComparer.Ordinal)
     {
+        "Description", "Source", "Sources", "Type", "Documents",
         "MessageFlow", "OK", "KJV", "LSG", "SWHULB", "A-", "A+", "Menus", "Bible", "Ctrl+F", "Esc",
         "Sermons", "Sermons > {0}", "sermon", "document", "Centre", "Volume", "Logo (L)", "Auto", "Video",
-        "Page {0}",
+        "Page {0}", "Administration", "Administration…",
+        // Names printed on the keys of the keyboard (1.0.13 F6 keyboard help).
+        "Enter", "Enter  ·  Shift+Enter  ·  Esc", "Enter  ·  Shift+Enter  ·  ↓ ↑", "↑  ←  Page Up", "↓ → ↑ ←  Backspace  Esc",
     };
 
     private static readonly Regex StatusAssignment = new(

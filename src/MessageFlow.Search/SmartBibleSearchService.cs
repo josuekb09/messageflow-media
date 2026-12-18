@@ -48,7 +48,7 @@ public sealed record SmartBibleSearchRequest(
 /// </summary>
 public sealed class SmartBibleSearchService
 {
-    private static readonly HashSet<string> StopWords = new(StringComparer.Ordinal)
+    internal static readonly HashSet<string> StopWords = new(StringComparer.Ordinal)
     {
         // English
         "the", "of", "and", "a", "an", "to", "in", "that", "is", "it", "for", "be", "was", "his", "he",
@@ -162,6 +162,23 @@ public sealed class SmartBibleSearchService
             if (results.TryGetValue(hit.VerseId, out var result))
             {
                 hits.Add(new SmartBibleHit(result, hit.Matched, ranked.Searched, hit.Exact == ranked.Searched, hit.Bm25));
+            }
+        }
+
+        // 1.0.13 phase 4, the engine of the sermon search: a phrase of two words or more ranks
+        // first the verses holding it, typing errors allowed, words in the order typed first. The
+        // word ranking above stays for verses of equal phrase score and for single words.
+        if (words.Count >= 2)
+        {
+            var phrase = PhraseMatcher.ParseQuery(string.Join(' ', words));
+            if (phrase.Words.Count >= 2)
+            {
+                hits = hits
+                    .Select((hit, order) => (Hit: hit, Order: order, Score: Math.Round(PhraseMatcher.Find(phrase, hit.Result.Text)?.Score ?? 0, 2)))
+                    .OrderByDescending(item => item.Score)
+                    .ThenBy(item => item.Order)
+                    .Select(item => item.Hit)
+                    .ToList();
             }
         }
 

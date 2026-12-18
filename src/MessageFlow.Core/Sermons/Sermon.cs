@@ -4,6 +4,13 @@ using MessageFlow.Core.ContentSources;
 
 public sealed class Sermon
 {
+    /// <summary>
+    /// <see cref="ContentType"/> of a document whose stored text could not be checked against its
+    /// source (for example a PDF printed in a font no reader can decode). It is kept in the database
+    /// for review but never listed, searched or projected until someone has checked it.
+    /// </summary>
+    public const string NeedsReviewContentType = "NeedsReview";
+
     public int Id { get; set; }
 
     public int AuthorId { get; set; }

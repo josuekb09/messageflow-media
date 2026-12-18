@@ -100,7 +100,6 @@
                         <TextBox x:Name="DescriptionBox"
                                  Grid.Row="3"
                                  Grid.ColumnSpan="5"
-                                 Text="King James Version local CSV import."
                                  MinHeight="32"
                                  TextChanged="InputChanged" />
 

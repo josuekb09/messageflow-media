@@ -16,6 +16,7 @@ public partial class ImportBibleWindow : Window
         InitializeComponent();
         WindowPlacement.ConfigureDialog(this, 880, 700, 720, 560, canResize: true);
         SuggestedFileText.Visibility = Visibility.Visible;
+        DescriptionBox.Text = Loc.T("ImportBible_DefaultDescription");
     }
 
     public BibleImportPreviewSummary? PreviewSummary { get; private set; }

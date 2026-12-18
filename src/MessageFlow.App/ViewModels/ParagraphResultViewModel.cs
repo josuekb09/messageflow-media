@@ -102,7 +102,7 @@ public sealed class ParagraphResultViewModel : ObservableObject
     public string Language { get; }
 
     public string ContentSourceDisplay =>
-        string.IsNullOrWhiteSpace(SourceDisplayName) ? "Local library" : SourceDisplayName;
+        string.IsNullOrWhiteSpace(SourceDisplayName) ? MessageFlow.App.Localization.Loc.T("Source_LocalLibrary") : SourceDisplayName;
 
     /// <summary>
     /// The document's own type when it has one, falling back to the library's declared type for
@@ -141,7 +141,7 @@ public sealed class ParagraphResultViewModel : ObservableObject
         {
             if (IsCircularLetter)
             {
-                var circularParts = new List<string> { "Circular Letter" };
+                var circularParts = new List<string> { CardLabels.ContentType("CircularLetter") };
                 if (!string.IsNullOrWhiteSpace(DateDisplay))
                 {
                     circularParts.Add(DateDisplay);

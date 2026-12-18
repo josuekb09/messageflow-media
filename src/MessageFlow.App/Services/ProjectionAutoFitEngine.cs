@@ -24,7 +24,67 @@ public sealed record ProjectionLayoutResult(
     bool IsTitleOnlySlide,
     double MinimumReadableFontSize = 0,
     bool IsAtLargestFit = false,
-    bool IsAtSmallestReadable = false);
+    bool IsAtSmallestReadable = false)
+{
+    /// <summary>The single reference/title line shown at the top of every screen.</summary>
+    public string HeaderText { get; init; } = string.Empty;
+
+    /// <summary>Height of the header band; the footer band (page indicator) has the same height.</summary>
+    public double HeaderBandHeight { get; init; }
+
+    /// <summary>The body size this screen asked for (base size x S/M/L/XL x A-/A+).</summary>
+    public double BaseFontSize { get; init; }
+
+    public ProjectionFitKind FitKind { get; init; }
+}
+
+/// <summary>How a screen of text was fitted.</summary>
+public enum ProjectionFitKind
+{
+    /// <summary>Shown at the base size.</summary>
+    Base,
+
+    /// <summary>Reduced, just enough to fit on one screen, never below the readable minimum.</summary>
+    Reduced,
+
+    /// <summary>Too long for one screen at the readable minimum: cut into pages.</summary>
+    Paged
+}
+
+/// <summary>
+/// 1.0.13 projection rule, the same for sermons, Bible and songs (all values are fractions of the
+/// projection window, so they hold at every resolution and DPI):
+///   * margins: 4 % of the width left and right, 4 % of the height top and bottom;
+///   * header: one reference/title line at the top, 4 % of the height, same place every time;
+///     the footer (page indicator) is a band of the same height, so the text block is centred
+///     on the screen;
+///   * base text size (Medium): one line = 1/12 of the window height (line height 1.15 x size:
+///     78 px text, 90 px lines on a 1080-line screen); short text stays at the base size;
+///   * S / M / L / XL: 85 / 100 / 115 / 130 % of the base;
+///   * text that would overflow is reduced just enough to fit, never below 65 % of the Medium
+///     base (51 px on 1080 lines); below that it is cut into pages at sentence boundaries (song
+///     lines for songs), shown at the largest size that needs no more pages.
+/// </summary>
+public static class ProjectionSizeRule
+{
+    public const double LinesPerScreen = 12;
+    public const double LineHeightFactor = 1.15;
+    public const double MinimumFactor = 0.65;
+    public const double HeaderFraction = 0.04;
+    public const double MarginXFraction = 0.04;
+    public const double MarginYFraction = 0.04;
+
+    public static readonly IReadOnlyList<(string Key, double Factor)> Presets =
+        [("S", 0.85), ("M", 1.00), ("L", 1.15), ("XL", 1.30)];
+
+    /// <summary>Medium body size for a window of this height (device-independent units).</summary>
+    public static double BaseFontSize(double windowHeight) => windowHeight / LinesPerScreen / LineHeightFactor;
+
+    public static double MinimumFontSize(double windowHeight) => BaseFontSize(windowHeight) * MinimumFactor;
+
+    public static double PresetFactor(string? key) =>
+        Presets.FirstOrDefault(preset => string.Equals(preset.Key, key, StringComparison.OrdinalIgnoreCase)).Factor is var factor and > 0 ? factor : 1.0;
+}
 
 /// <summary>
 /// Robust layout engine for projection screens.
@@ -46,13 +106,13 @@ public static partial class ProjectionAutoFitEngine
         double Width,
         double Height,
         double Scale,
-        bool IsTitleSlide);
+        bool IsTitleSlide,
+        double SizePreset,
+        int Weight,
+        bool Italic);
 
     private const double EmergencyMinimumFontSize = 14;
 
-    // Smallest sermon text, as a share of the stage height: about 66 px on a 1080-line projector,
-    // just above the Medium preset (62 px). Longer paragraphs are cut into pages at this size.
-    private const double SermonReadableFraction = 0.065;
     private const int MaxPagesBalancedTogether = 6;
     private const double PrecisionStep = 0.5;
     private const double SafetyBuffer = 8.0;
@@ -82,7 +142,7 @@ public static partial class ProjectionAutoFitEngine
             cache.Clear();
         }
 
-        var weight = fontWeight.ToOpenTypeWeight();
+        var weight = fontWeight.ToOpenTypeWeight() + (measuringItalic ? 10000 : 0);
         var widest = 0.0;
         foreach (var word in BreakingWhiteSpaceRegex().Split(text).Where(piece => piece.Length > 0))
         {
@@ -96,6 +156,7 @@ public static partial class ProjectionAutoFitEngine
                 };
                 block.Text = word;
                 block.FontWeight = fontWeight;
+                block.FontStyle = measuringItalic ? FontStyles.Italic : FontStyles.Normal;
                 block.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
                 width = block.DesiredSize.Width;
                 cache[(word, weight)] = width;
@@ -109,6 +170,10 @@ public static partial class ProjectionAutoFitEngine
 
     [ThreadStatic]
     private static TextBlock? measuringBlock;
+
+    /// <summary>Set only while the layout of an italic church-song slide is measured.</summary>
+    [ThreadStatic]
+    private static bool measuringItalic;
 
     [ThreadStatic]
     private static Dictionary<LayoutKey, ProjectionLayoutResult>? layoutCacheStorage;
@@ -130,17 +195,31 @@ public static partial class ProjectionAutoFitEngine
         double dpiScaleX = 1.0,
         double dpiScaleY = 1.0,
         double operatorScaleMultiplier = 1.0,
-        bool isTitleSlide = false)
+        bool isTitleSlide = false,
+        double sizePresetFactor = 1.0,
+        FontWeight? weight = null,
+        bool italic = false)
     {
         // Going back to a paragraph, or re-projecting it, reuses its layout instead of measuring
         // the text again. The layout depends only on these inputs.
-        var key = new LayoutKey(contentType, rawTitle, rawSubtitle, rawText, windowWidth, windowHeight, operatorScaleMultiplier, isTitleSlide);
+        var key = new LayoutKey(contentType, rawTitle, rawSubtitle, rawText, windowWidth, windowHeight, operatorScaleMultiplier, isTitleSlide, sizePresetFactor,
+            (weight ?? BodyWeight).ToOpenTypeWeight(), italic);
         if (layoutCache.TryGetValue(key, out var cached))
         {
             return cached;
         }
 
-        var layout = ComputeLayout(contentType, rawTitle, rawSubtitle, rawText, windowWidth, windowHeight, operatorScaleMultiplier, isTitleSlide);
+        ProjectionLayoutResult layout;
+        try
+        {
+            measuringItalic = italic;
+            layout = ComputeLayout(contentType, rawTitle, rawSubtitle, rawText, windowWidth, windowHeight, operatorScaleMultiplier * sizePresetFactor, weight ?? BodyWeight);
+        }
+        finally
+        {
+            measuringItalic = false;
+        }
+
         if (layoutCacheOrder.Count >= LayoutCacheCapacity)
         {
             layoutCache.Remove(layoutCacheOrder.Dequeue());
@@ -151,6 +230,19 @@ public static partial class ProjectionAutoFitEngine
         return layout;
     }
 
+    /// <summary>"Title · detail" (sermon paragraph label, song section); a Bible reference alone.</summary>
+    public static string HeaderText(ProjectionContentType contentType, string title, string subtitle)
+    {
+        title = (title ?? string.Empty).Trim();
+        subtitle = (subtitle ?? string.Empty).Trim();
+        if (contentType == ProjectionContentType.Bible || subtitle.Length == 0)
+        {
+            return title;
+        }
+
+        return title.Length == 0 ? subtitle : $"{title}  \u00B7  {subtitle}";
+    }
+
     private static ProjectionLayoutResult ComputeLayout(
         ProjectionContentType contentType,
         string rawTitle,
@@ -158,226 +250,145 @@ public static partial class ProjectionAutoFitEngine
         string rawText,
         double windowWidth,
         double windowHeight,
-        double operatorScaleMultiplier,
-        bool isTitleSlide)
+        double sizeMultiplier,
+        FontWeight bodyWeight)
     {
         var isSong = contentType == ProjectionContentType.Song;
-        var isBible = contentType == ProjectionContentType.Bible;
-        var isSermon = contentType == ProjectionContentType.Sermon;
 
-        // 1. Calculate safe root margins
-        var horizontalMargin = Math.Clamp(windowWidth * 0.032, 24, 58);
-        var verticalMargin = Math.Clamp(windowHeight * 0.030, 20, 52);
+        // 1. The same margins, header and footer for every kind of text.
+        var horizontalMargin = Math.Round(windowWidth * ProjectionSizeRule.MarginXFraction);
+        var verticalMargin = Math.Round(windowHeight * ProjectionSizeRule.MarginYFraction);
         var rootMargin = new Thickness(horizontalMargin, verticalMargin, horizontalMargin, verticalMargin);
-
         var rootWidth = Math.Max(100, windowWidth - (horizontalMargin * 2));
         var rootHeight = Math.Max(100, windowHeight - (verticalMargin * 2));
 
-        // 2. Normalize body text
-        var text = isSong ? NormalizeSongText(rawText) : NormalizeProseText(rawText);
+        var header = HeaderText(contentType, rawTitle, rawSubtitle);
+        var headerFontSize = Math.Max(12, windowHeight * ProjectionSizeRule.HeaderFraction);
+        var headerLineHeight = headerFontSize * 1.2;
+        var headerGap = Math.Round(windowHeight * 0.02);
+        var headerBand = Math.Max(headerLineHeight, MeasureTextHeight(header, rootWidth, headerFontSize, headerLineHeight, FontWeights.SemiBold)) + headerGap;
+        var indicatorFontSize = Math.Max(12, headerFontSize * 0.75);
 
+        var stageWidth = rootWidth;
+        var stageHeight = Math.Max(50, rootHeight - (2 * headerBand));
+        var safeWidth = Math.Max(50, stageWidth - SafetyBuffer);
+        var safeHeight = Math.Max(50, stageHeight - SafetyBuffer);
+
+        // 2. Body text, exactly as stored (line breaks kept for songs only).
+        var text = isSong ? NormalizeSongText(rawText) : NormalizeProseText(rawText);
         // French typography: the space before : ; ! ? » and after « may not break a line.
         text = FrenchTypography.KeepWithNeighbour(text);
 
-        if (string.IsNullOrWhiteSpace(text))
-        {
-            return new ProjectionLayoutResult(
-                Pages: [string.Empty],
-                FontSize: 36,
-                LineHeight: 44,
-                TitleFontSize: 32,
-                TitleLineHeight: 38,
-                NumberFontSize: 22,
-                IndicatorFontSize: 16,
-                RootMargin: rootMargin,
-                IsPaginated: false,
-                StageWidth: rootWidth,
-                StageHeight: rootHeight,
-                IsTitleOnlySlide: isTitleSlide,
-                IsAtLargestFit: true,
-                IsAtSmallestReadable: true);
-        }
-
-        // 3. Header dimensions
-        double titleFontSize;
-        double titleLineHeight;
-        double titleHeight = 0;
-
-        if (isSong)
-        {
-            // Songs show only their own slide text: the first slide already carries the title,
-            // so no generated header is added and the whole stage is left to the lyrics.
-            titleFontSize = 0;
-            titleLineHeight = 0;
-            titleHeight = 0;
-        }
-        else if (isBible)
-        {
-            titleFontSize = Math.Clamp(rootHeight * 0.078, 30, 68);
-            titleLineHeight = titleFontSize * 1.10;
-            titleHeight = MeasureTextHeight(rawTitle, rootWidth, titleFontSize, titleLineHeight, FontWeights.Bold) + 12;
-        }
-        else
-        {
-            // Sermon or Brother Frank publication
-            titleFontSize = Math.Clamp(rootHeight * 0.046, 22, 38);
-            titleLineHeight = titleFontSize * 1.14;
-            titleHeight = string.IsNullOrWhiteSpace(rawTitle)
-                ? 0
-                : MeasureTextHeight(rawTitle, rootWidth, titleFontSize, titleLineHeight, FontWeights.SemiBold) + 8;
-        }
-
-        double numberFontSize = 0;
-        double numberHeight = 0;
-        if (isSermon && !string.IsNullOrWhiteSpace(rawSubtitle))
-        {
-            numberFontSize = Math.Clamp(titleFontSize * 0.72, 18, 26);
-            numberHeight = MeasureTextHeight(rawSubtitle, rootWidth, numberFontSize, numberFontSize * 1.15, FontWeights.SemiBold) + 16;
-        }
-
-        // Page indicator dimensions (reserved whenever paged)
-        var indicatorFontSize = Math.Clamp(rootHeight * 0.026, 14, 20);
-        var indicatorHeight = MeasureTextHeight("Page 99 of 99", rootWidth, indicatorFontSize, indicatorFontSize * 1.2, FontWeights.SemiBold) + 16;
-
-        // Stage available dimensions
-        var stageWidth = rootWidth;
-        var safeStageWidth = Math.Max(50, stageWidth - SafetyBuffer);
-
-        var stageHeightSingle = Math.Max(50, rootHeight - titleHeight - numberHeight);
-        var safeStageHeightSingle = Math.Max(50, stageHeightSingle - SafetyBuffer);
-
-        var stageHeightPaged = Math.Max(50, rootHeight - titleHeight - numberHeight - indicatorHeight);
-        var safeStageHeightPaged = Math.Max(50, stageHeightPaged - SafetyBuffer);
-
-        // 4. Readability boundaries. A word wider than the stage would be broken in two by WPF,
-        // so when even the readable minimum is too large for the longest word, the minimum
-        // becomes the largest size at which that word fits whole.
-        var fontWeightForWords = isBible || isSong ? FontWeights.Bold : FontWeights.SemiBold;
-        var widestWordAt100 = WidestWordWidth(text, fontWeightForWords, 100);
-        var wordLimitedSize = widestWordAt100 > 0
-            ? Math.Floor(safeStageWidth * 100 / widestWordAt100 / PrecisionStep) * PrecisionStep
-            : double.MaxValue;
-        // A sermon paragraph must be readable from the back of the hall: below this size it is cut
-        // into pages instead of being shrunk. Bible verses and song sections keep their own floor.
-        var readableFloor = isSermon
-            ? Math.Clamp(rootHeight * SermonReadableFraction, 24, 130)
-            : Math.Clamp(rootHeight * 0.042, 24, 85);
-        var minReadable = Math.Max(
-            MinimumWordFitFontSize,
-            Math.Min(readableFloor, wordLimitedSize));
-        var maxAesthetic = isSong && isTitleSlide
-            ? Math.Clamp(rootHeight * 0.14, 54, 180)
-            : isBible
-                ? Math.Clamp(rootHeight * 0.11, 48, 160)
-                : isSong
-                    ? Math.Clamp(rootHeight * 0.10, 44, 150)
-                    : Math.Max(minReadable, Math.Clamp(rootHeight * 0.09, 44, 130));
-
-        var fontWeight = isBible || isSong ? FontWeights.Bold : FontWeights.SemiBold;
-        var textAlignment = TextAlignment.Center;
-
-        // 5. Try single-screen fit first
-        var singleFit = FindMaxFittingFontSize(
-            text,
-            safeStageWidth,
-            safeStageHeightSingle,
-            minReadable,
-            maxAesthetic,
-            fontWeight,
-            textAlignment,
-            contentType);
-
-        if (singleFit >= minReadable)
-        {
-            // Fits entirely on a single screen. A+ can never go past the largest size that fits
-            // and A- never below the readable minimum.
-            var scaled = singleFit * operatorScaleMultiplier;
-            var finalFontSize = Math.Clamp(scaled, minReadable, singleFit);
-            var lineHeight = CalculateLineHeight(finalFontSize, contentType);
-
-            return new ProjectionLayoutResult(
-                Pages: [text],
-                FontSize: finalFontSize,
-                LineHeight: lineHeight,
-                TitleFontSize: titleFontSize,
-                TitleLineHeight: titleLineHeight,
-                NumberFontSize: numberFontSize,
+        ProjectionLayoutResult Result(IReadOnlyList<string> pages, double fontSize, double baseSize, double minimum, ProjectionFitKind kind, bool atLargest) =>
+            new(
+                Pages: pages,
+                FontSize: fontSize,
+                LineHeight: CalculateLineHeight(fontSize, contentType),
+                TitleFontSize: headerFontSize,
+                TitleLineHeight: headerLineHeight,
+                NumberFontSize: 0,
                 IndicatorFontSize: indicatorFontSize,
                 RootMargin: rootMargin,
-                IsPaginated: false,
+                IsPaginated: pages.Count > 1,
                 StageWidth: stageWidth,
-                StageHeight: stageHeightSingle,
-                IsTitleOnlySlide: isTitleSlide,
-                MinimumReadableFontSize: minReadable,
-                IsAtLargestFit: finalFontSize >= singleFit - 0.01,
-                IsAtSmallestReadable: finalFontSize <= minReadable + 0.01);
-        }
-
-        // 6. Text is too long for single screen: paginate at sentence boundaries
-        var basePageFontSize = Math.Clamp(rootHeight * 0.058, minReadable, Math.Max(minReadable, maxAesthetic * 0.72));
-        var targetPageFontSize = Math.Clamp(basePageFontSize * operatorScaleMultiplier, minReadable, maxAesthetic);
-
-        // Every page is cut at the size it is shown at. When a page cannot be cut to fit (a single
-        // unbreakable run longer than the stage), cut again at a smaller size, but never below the
-        // readable minimum; only text that cannot fit even word by word goes under it.
-        var pageFontSize = targetPageFontSize;
-        List<string> pages;
-        bool pagesFit;
-        while (true)
-        {
-            pages = SplitIntoCleanPages(
-                text,
-                safeStageWidth,
-                safeStageHeightPaged,
-                pageFontSize,
-                fontWeight,
-                textAlignment,
-                contentType);
-
-            pagesFit = AllPagesFit(pages, safeStageWidth, safeStageHeightPaged, pageFontSize, fontWeight, textAlignment, contentType);
-            if (pagesFit || pageFontSize <= minReadable)
+                StageHeight: stageHeight,
+                IsTitleOnlySlide: false,
+                MinimumReadableFontSize: minimum,
+                IsAtLargestFit: atLargest,
+                IsAtSmallestReadable: fontSize <= minimum + 0.01)
             {
-                break;
-            }
+                HeaderText = header,
+                HeaderBandHeight = headerBand,
+                BaseFontSize = baseSize,
+                FitKind = kind
+            };
 
-            pageFontSize = Math.Max(minReadable, Math.Floor(pageFontSize * 0.92 / PrecisionStep) * PrecisionStep);
-        }
-
-        if (isSermon && pagesFit && pages.Count > 1)
+        var baseSize = Math.Floor(ProjectionSizeRule.BaseFontSize(windowHeight) * sizeMultiplier / PrecisionStep) * PrecisionStep;
+        var readableMinimum = Math.Floor(ProjectionSizeRule.MinimumFontSize(windowHeight) / PrecisionStep) * PrecisionStep;
+        if (string.IsNullOrWhiteSpace(text))
         {
-            pages = BalancePages(text, pages, safeStageWidth, safeStageHeightPaged, pageFontSize, fontWeight, textAlignment, contentType);
+            return Result([string.Empty], baseSize, baseSize, readableMinimum, ProjectionFitKind.Base, true);
         }
 
-        // Strict verification: ensure every page fits in the stage
-        var verifiedFontSize = pagesFit ? pageFontSize : FindMaxFittingFontSizeForAllPages(
-            pages,
-            safeStageWidth,
-            safeStageHeightPaged,
-            Math.Min(EmergencyMinimumFontSize, minReadable),
-            pageFontSize,
-            fontWeight,
-            textAlignment,
-            contentType);
+        // 3. A word wider than the stage would be broken in two by WPF: when even the readable
+        // minimum is too large for the longest word, the minimum becomes the largest size at which
+        // that word fits whole.
+        var widestWordAt100 = WidestWordWidth(text, bodyWeight, 100);
+        if (widestWordAt100 > 0 && safeWidth * 100 / widestWordAt100 < readableMinimum)
+        {
+            // Text typed without spaces ("song—Christreturneth!Hallelujah!Amen."): a line may end
+            // right after an inner punctuation mark of a "word" too long for the line at the
+            // readable minimum. Only an invisible break opportunity is added; every character stays.
+            var opened = AllowBreaksInsideLongWords(text, safeWidth, readableMinimum);
+            if (!ReferenceEquals(opened, text))
+            {
+                text = opened;
+                widestWordAt100 = WidestWordWidth(text, bodyWeight, 100);
+            }
+        }
 
-        var pagedLineHeight = CalculateLineHeight(verifiedFontSize, contentType);
+        var wordLimitedSize = widestWordAt100 > 0
+            ? Math.Floor(safeWidth * 100 / widestWordAt100 / PrecisionStep) * PrecisionStep
+            : double.MaxValue;
+        var minimum = Math.Max(MinimumWordFitFontSize, Math.Min(readableMinimum, wordLimitedSize));
+        var target = Math.Max(minimum, Math.Min(baseSize, wordLimitedSize));
 
-        return new ProjectionLayoutResult(
-            Pages: pages,
-            FontSize: verifiedFontSize,
-            LineHeight: pagedLineHeight,
-            TitleFontSize: titleFontSize,
-            TitleLineHeight: titleLineHeight,
-            NumberFontSize: numberFontSize,
-            IndicatorFontSize: indicatorFontSize,
-            RootMargin: rootMargin,
-            IsPaginated: pages.Count > 1,
-            StageWidth: stageWidth,
-            StageHeight: stageHeightPaged,
-            IsTitleOnlySlide: isTitleSlide,
-            MinimumReadableFontSize: minReadable,
-            IsAtLargestFit: targetPageFontSize >= maxAesthetic - 0.01,
-            IsAtSmallestReadable: verifiedFontSize <= minReadable + 0.01);
+        // 4. Base size, never larger.
+        if (DoesTextFit(text, safeWidth, safeHeight, target, bodyWeight, TextAlignment.Center, contentType))
+        {
+            var larger = Math.Floor(target * 1.05 / PrecisionStep) * PrecisionStep;
+            var canGrow = larger <= wordLimitedSize &&
+                          DoesTextFit(text, safeWidth, safeHeight, larger, bodyWeight, TextAlignment.Center, contentType);
+            return Result([text], target, baseSize, minimum, ProjectionFitKind.Base, !canGrow);
+        }
+
+        // 5. Reduced just enough to fit on one screen.
+        var fitting = FindMaxFittingFontSize(text, safeWidth, safeHeight, minimum, target, bodyWeight, TextAlignment.Center, contentType);
+        if (fitting >= minimum)
+        {
+            return Result([text], fitting, baseSize, minimum, ProjectionFitKind.Reduced, true);
+        }
+
+        // 6. Pages: as few as at the readable minimum, each shown at the largest size that needs
+        // no more pages. Every page is cut at the size it is shown at.
+        var pages = SplitIntoCleanPages(text, safeWidth, safeHeight, minimum, bodyWeight, TextAlignment.Center, contentType);
+        if (!AllPagesFit(pages, safeWidth, safeHeight, minimum, bodyWeight, TextAlignment.Center, contentType))
+        {
+            // A single run that cannot be cut (a song line longer than a whole screen): shrink
+            // below the minimum only as far as that run needs.
+            var emergency = FindMaxFittingFontSizeForAllPages(pages, safeWidth, safeHeight, Math.Min(EmergencyMinimumFontSize, minimum), minimum, bodyWeight, TextAlignment.Center, contentType);
+            return Result(pages, emergency, baseSize, minimum, ProjectionFitKind.Paged, true);
+        }
+
+        var pageCount = pages.Count;
+        var low = minimum;
+        var high = target;
+        while (high - low > 1)
+        {
+            var size = Math.Floor((low + high) / 2 / PrecisionStep) * PrecisionStep;
+            var candidate = SplitIntoCleanPages(text, safeWidth, safeHeight, size, bodyWeight, TextAlignment.Center, contentType);
+            if (candidate.Count <= pageCount &&
+                AllPagesFit(candidate, safeWidth, safeHeight, size, bodyWeight, TextAlignment.Center, contentType))
+            {
+                low = size;
+                pages = candidate;
+            }
+            else
+            {
+                high = size;
+            }
+        }
+
+        if (pages.Count > 1)
+        {
+            pages = BalancePages(text, pages, safeWidth, safeHeight, low, bodyWeight, TextAlignment.Center, contentType);
+        }
+
+        return Result(pages, low, baseSize, minimum, ProjectionFitKind.Paged, true);
     }
+
+    /// <summary>One weight for the body text of sermons, Bible and songs.</summary>
+    public static FontWeight BodyWeight => FontWeights.SemiBold;
 
     private static bool AllPagesFit(
         IReadOnlyList<string> pages,
@@ -414,23 +425,29 @@ public static partial class ProjectionAutoFitEngine
             return 0;
         }
 
-        var low = minSize;
-        var high = maxSize;
-
-        while (high - low > PrecisionStep)
+        // Search on the half-point grid itself, so the size returned is the largest grid size
+        // that fits (a plain bisection followed by a floor could lose up to half a point).
+        var lowStep = (int)Math.Ceiling(minSize / PrecisionStep);
+        var highStep = (int)Math.Floor(maxSize / PrecisionStep);
+        if (highStep < lowStep || !DoesTextFit(text, maxWidth, maxHeight, lowStep * PrecisionStep, fontWeight, alignment, contentType))
         {
-            var mid = low + ((high - low) / 2.0);
-            if (DoesTextFit(text, maxWidth, maxHeight, mid, fontWeight, alignment, contentType))
+            return minSize;
+        }
+
+        while (lowStep < highStep)
+        {
+            var mid = lowStep + ((highStep - lowStep + 1) / 2);
+            if (DoesTextFit(text, maxWidth, maxHeight, mid * PrecisionStep, fontWeight, alignment, contentType))
             {
-                low = mid;
+                lowStep = mid;
             }
             else
             {
-                high = mid;
+                highStep = mid - 1;
             }
         }
 
-        return Math.Floor(low / PrecisionStep) * PrecisionStep;
+        return lowStep * PrecisionStep;
     }
 
     private static double FindMaxFittingFontSizeForAllPages(
@@ -490,6 +507,7 @@ public static partial class ProjectionAutoFitEngine
         };
         tb.Text = text;
         tb.FontWeight = fontWeight;
+        tb.FontStyle = measuringItalic ? FontStyles.Italic : FontStyles.Normal;
         tb.FontSize = fontSize;
         tb.LineHeight = CalculateLineHeight(fontSize, contentType);
         tb.TextAlignment = alignment;
@@ -529,16 +547,8 @@ public static partial class ProjectionAutoFitEngine
         return tb.DesiredSize.Height;
     }
 
-    public static double CalculateLineHeight(double fontSize, ProjectionContentType contentType)
-    {
-        return contentType switch
-        {
-            ProjectionContentType.Bible => fontSize * 1.10,
-            ProjectionContentType.Song => fontSize * 1.12,
-            ProjectionContentType.Sermon => fontSize * 1.14,
-            _ => fontSize * 1.14
-        };
-    }
+    public static double CalculateLineHeight(double fontSize, ProjectionContentType contentType) =>
+        fontSize * ProjectionSizeRule.LineHeightFactor;
 
     /// <summary>
     /// Partitions text into pages at sentence boundaries (song lines for songs), using clause and
@@ -781,6 +791,59 @@ public static partial class ProjectionAutoFitEngine
         return result;
     }
 
+    /// <summary>Invisible line-break opportunity (zero-width space); never shown, never a character of the text.</summary>
+    public const char BreakOpportunity = '​';
+
+    /// <summary>The text exactly as stored: the projected pages without the invisible break opportunities.</summary>
+    public static string WithoutBreakOpportunities(string text) =>
+        text.Contains(BreakOpportunity, StringComparison.Ordinal)
+            ? text.Replace(BreakOpportunity.ToString(), string.Empty, StringComparison.Ordinal)
+            : text;
+
+    /// <summary>
+    /// In every whitespace-separated "word" wider than <paramref name="maxWidth"/> at
+    /// <paramref name="fontSize"/>, allows a line break right after an inner punctuation mark
+    /// (! . — , ; : ?) followed by a letter, not between two digits (3.5, 12:30). Returns the same
+    /// instance when nothing changes.
+    /// </summary>
+    internal static string AllowBreaksInsideLongWords(string text, double maxWidth, double fontSize)
+    {
+        StringBuilder? builder = null;
+        var position = 0;
+        foreach (Match word in WordRegex().Matches(text))
+        {
+            if (WidestWordWidth(word.Value, BodyWeight, fontSize) <= maxWidth)
+            {
+                continue;
+            }
+
+            builder ??= new StringBuilder(text.Length + 16);
+            builder.Append(text, position, word.Index - position);
+            var value = word.Value;
+            for (var i = 0; i < value.Length; i++)
+            {
+                builder.Append(value[i]);
+                if (i < value.Length - 1 &&
+                    "!.—,;:?".Contains(value[i]) &&
+                    !(i > 0 && char.IsDigit(value[i - 1]) && char.IsDigit(value[i + 1])) &&
+                    !"!.—,;:?\"'»)]}".Contains(value[i + 1]))
+                {
+                    builder.Append(BreakOpportunity);
+                }
+            }
+
+            position = word.Index + word.Length;
+        }
+
+        if (builder is null)
+        {
+            return text;
+        }
+
+        builder.Append(text, position, text.Length - position);
+        return builder.ToString();
+    }
+
     public static string NormalizeProseText(string text)
     {
         if (string.IsNullOrWhiteSpace(text))
@@ -825,6 +888,10 @@ public static partial class ProjectionAutoFitEngine
     [GeneratedRegex(@"[^\S\u00A0\u202F]+")]
     private static partial Regex MultipleWhitespaceRegex();
 
-    [GeneratedRegex(@"[^\S\u00A0\u202F]+")]
+    // A zero-width space is a break opportunity too (see AllowBreaksInsideLongWords).
+    [GeneratedRegex(@"(?:[^\S\u00A0\u202F]|\u200B)+")]
     private static partial Regex BreakingWhiteSpaceRegex();
+
+    [GeneratedRegex(@"[^\s\u200B]+")]
+    private static partial Regex WordRegex();
 }

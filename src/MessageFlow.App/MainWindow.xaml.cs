@@ -42,7 +42,14 @@ public partial class MainWindow : Window
         viewModel.ProjectionPreviewRequested += ShowWindowedProjectionPreview;
         viewModel.PropertyChanged += ViewModel_PropertyChanged;
         viewModel.BibleScrollRequested += ViewModel_BibleScrollRequested;
+        viewModel.BiblePhraseFocusRequested += inPhraseBox => Dispatcher.BeginInvoke(DispatcherPriority.Input, () =>
+        {
+            TextBox box = inPhraseBox ? BiblePhraseBox : BibleSearchBox;
+            box.Focus();
+            box.CaretIndex = box.Text.Length;
+        });
         InitializeFreePage();
+        viewModel.ChurchSongEditorRequested += OpenChurchSongEditor;
         SystemEvents.DisplaySettingsChanged += SystemEvents_DisplaySettingsChanged;
 
         // 1.0.12 night check: when no control has the keyboard (Esc out of a text box clears it,
@@ -73,6 +80,7 @@ public partial class MainWindow : Window
     protected override void OnClosed(EventArgs e)
     {
         SystemEvents.DisplaySettingsChanged -= SystemEvents_DisplaySettingsChanged;
+        viewModel.StopVideoCopies();
         base.OnClosed(e);
     }
 
@@ -167,12 +175,83 @@ public partial class MainWindow : Window
                 WindowState = WindowState.Maximized;
             }
         }
+
+        // 1.0.13: on a screen scaled to 150 % the window is taller than the room above the
+        // taskbar, which hid the Settings button (bottom right): open full screen instead.
+        if (Height > SystemParameters.WorkArea.Height || Width > SystemParameters.WorkArea.Width)
+        {
+            WindowState = WindowState.Maximized;
+        }
     }
 
     protected override void OnClosing(CancelEventArgs e)
     {
         MainWindowPlacementPreference.Save(this);
         base.OnClosing(e);
+        if (!e.Cancel)
+        {
+            sessionTimer?.Stop();
+            SessionState.Clear();
+            viewModel.SaveUserState();
+        }
+    }
+
+    // ---- 1.0.13 F6: back where the operator was after a crash ----
+
+    private DispatcherTimer? sessionTimer;
+    private string? sessionWritten;
+
+    private void StartNotingSession()
+    {
+        sessionTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(2) };
+        sessionTimer.Tick += (_, _) => NoteSession();
+        sessionTimer.Start();
+    }
+
+    private void NoteSession()
+    {
+        if (LibraryTabs.SelectedItem is not TabItem { Name: { Length: > 0 } tab })
+        {
+            return;
+        }
+
+        var json = new SessionState(tab, ReferenceEquals(LibraryTabs.SelectedItem, FreePageTab) ? null : viewModel.CurrentItemForRecovery()).ToJson();
+        if (json != sessionWritten)
+        {
+            SessionState.Write(json);
+            sessionWritten = json;
+        }
+    }
+
+    /// <summary>The file is still there: the last run did not end through Close. Nothing is projected.</summary>
+    private async Task ReopenAfterCrashAsync()
+    {
+        if (SessionState.Load() is not { } last)
+        {
+            return;
+        }
+
+        try
+        {
+            App.LogStartupMessage($"The last run did not close normally; reopening tab {last.Tab}.");
+            if (FindName(last.Tab) is TabItem tab && !ReferenceEquals(LibraryTabs.SelectedItem, tab))
+            {
+                LibraryTabs.SelectedItem = tab;
+            }
+
+            if (last.Open is { } item && await viewModel.OpenProjectedTodayAsync(item))
+            {
+                viewModel.ShowStartupMessage(Loc.F("Recovery_Reopened", item.Label));
+            }
+            else
+            {
+                viewModel.ShowStartupMessage(Loc.T("Recovery_ReopenedTab"));
+            }
+        }
+        catch (Exception ex)
+        {
+            App.LogStartupError("The place of the last run could not be reopened.", ex);
+        }
     }
 
     private void ViewModel_PropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
@@ -232,6 +311,9 @@ public partial class MainWindow : Window
             IsEnabled = true;
             SearchBox.Focus();
             initialization.TrySetResult(failure);
+            _ = Task.Run(viewModel.BackUpChurchThings);
+            await ReopenAfterCrashAsync();
+            StartNotingSession();
             App.LogStartupMessage("Search ready and UI interactive.");
         }
     }
@@ -243,8 +325,6 @@ public partial class MainWindow : Window
             var displayTarget = viewModel.ResolveLiveProjectionDisplayTarget();
             var useFullscreen = ProjectionDisplayService.ShouldUseFullscreenProjection(displayTarget);
             var targetSignature = CreateDisplayTargetSignature(displayTarget);
-            CloseTestProjectionWindow();
-
             var isNewWindow = projectWindow is null;
             if (projectWindow is null)
             {
@@ -262,6 +342,10 @@ public partial class MainWindow : Window
                     UpdateProjectionClosedStatus();
                 };
             }
+
+            // Only now that the live window exists: closing the last projection window clears the
+            // projected text, so the first projection after "Test the projector" was a black screen.
+            CloseTestProjectionWindow();
 
             var targetChanged = !string.Equals(
                 liveProjectionTargetKey,
@@ -380,8 +464,6 @@ public partial class MainWindow : Window
         try
         {
             var displayTarget = viewModel.ResolveProjectionDisplayTarget();
-            CloseTestProjectionWindow();
-
             if (projectWindow is null)
             {
                 projectWindow = new ProjectWindow(viewModel);
@@ -394,6 +476,8 @@ public partial class MainWindow : Window
                 ProjectionDisplayService.PrepareWindowedPreviewWindow(projectWindow, displayTarget);
                 projectWindow.Show();
             }
+
+            CloseTestProjectionWindow();
 
             ProjectionDisplayService.ShowWindowedPreviewOnTarget(projectWindow, displayTarget);
             liveProjectionIsFullscreen = false;
@@ -456,6 +540,13 @@ public partial class MainWindow : Window
             TryHandleProjectionTextSizeShortcut(e.Key))
         {
             e.Handled = true;
+            return;
+        }
+
+        if (e.Key == Key.F1 && Keyboard.Modifiers == ModifierKeys.None)
+        {
+            e.Handled = true;
+            KeyboardHelpWindow.ShowFor(this);
             return;
         }
 
@@ -530,7 +621,7 @@ public partial class MainWindow : Window
         }
 
         if (ReferenceEquals(LibraryTabs.SelectedItem, BibleTab) &&
-            (BibleSearchBox.IsKeyboardFocusWithin || BibleNavigationList.IsKeyboardFocusWithin))
+            (BibleSearchBox.IsKeyboardFocusWithin || BiblePhraseBox.IsKeyboardFocusWithin || BibleNavigationList.IsKeyboardFocusWithin))
         {
             if (e.Key == Key.Enter || e.Key == Key.Return)
             {
@@ -542,12 +633,16 @@ public partial class MainWindow : Window
                     return;
                 }
 
-                viewModel.RememberBibleSearch(viewModel.BibleSearchText);
+                if (!viewModel.IsBiblePhraseOpen)
+                {
+                    viewModel.RememberBibleSearch(viewModel.BibleSearchText);
+                }
+
                 await viewModel.ActivateSelectedBibleNavigationItemAsync();
                 return;
             }
 
-            if (e.Key is Key.Down or Key.Up && BibleSearchBox.IsKeyboardFocusWithin)
+            if (e.Key is Key.Down or Key.Up && !BibleNavigationList.IsKeyboardFocusWithin)
             {
                 MoveBibleNavigationSelection(e.Key == Key.Down ? 1 : -1);
                 BibleNavigationList.Focus();
@@ -568,20 +663,51 @@ public partial class MainWindow : Window
         if (ReferenceEquals(LibraryTabs.SelectedItem, SermonsTab) &&
             SermonWithinSearchBox.IsKeyboardFocusWithin)
         {
-            if (e.Key == Key.Enter || e.Key == Key.Return)
+            // 1.0.13 phase 3: Enter projects the paragraph found (or the number typed);
+            // Down / Up (and Shift+Enter) move between the paragraphs found.
+            if ((e.Key == Key.Enter || e.Key == Key.Return) && Keyboard.Modifiers == ModifierKeys.None)
             {
-                if ((Keyboard.Modifiers & ModifierKeys.Shift) == ModifierKeys.Shift)
-                {
-                    viewModel.PreviousSermonWithinMatchCommand.Execute(null);
-                }
-                else
-                {
-                    viewModel.NextSermonWithinMatchCommand.Execute(null);
-                }
+                e.Handled = true;
+                await viewModel.ProjectSermonFindSelectionAsync();
+                return;
+            }
 
+            if ((e.Key == Key.Enter || e.Key == Key.Return) && Keyboard.Modifiers == ModifierKeys.Shift)
+            {
+                viewModel.PreviousSermonWithinMatchCommand.Execute(null);
                 e.Handled = true;
                 return;
             }
+
+            if (e.Key is (Key.Down or Key.Up) && Keyboard.Modifiers == ModifierKeys.None)
+            {
+                (e.Key == Key.Down ? viewModel.NextSermonWithinMatchCommand : viewModel.PreviousSermonWithinMatchCommand).Execute(null);
+                e.Handled = true;
+                return;
+            }
+        }
+
+        // 1.0.13 phase 6: Enter on a line of "Already projected" projects it again.
+        if ((e.Key == Key.Enter || e.Key == Key.Return) &&
+            Keyboard.Modifiers == ModifierKeys.None &&
+            ProjectedTodayList.IsKeyboardFocusWithin &&
+            ProjectedTodayList.SelectedItem is ProjectedTodayEntry again)
+        {
+            e.Handled = true;
+            SelectTabFor(again);
+            await viewModel.ProjectAgainAsync(again);
+            ProjectedTodayList.Focus();
+            return;
+        }
+
+        if ((e.Key == Key.Enter || e.Key == Key.Return) &&
+            Keyboard.Modifiers == ModifierKeys.None &&
+            ParagraphResultsList.IsKeyboardFocusWithin &&
+            viewModel.ProjectCommand.CanExecute(null))
+        {
+            e.Handled = true;
+            viewModel.ProjectCommand.Execute(null);
+            return;
         }
 
         HandleNavigationKey(e);
@@ -622,7 +748,61 @@ public partial class MainWindow : Window
             Owner = this
         };
         window.ShowDialog();
+        viewModel.RefreshLiveBackgroundChips();
         ReturnFocusToContent();
+    }
+
+    /// <summary>Shares the height of the right panel between its parts (see <see cref="RightPanelLayout"/>).</summary>
+    private void RightPanel_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (e.HeightChanged)
+        {
+            ApplyRightPanelLayout();
+        }
+    }
+
+    private Services.RightPanelPreference rightPanel = Services.RightPanelPreference.Load();
+
+    private void ApplyRightPanelLayout()
+    {
+        var sizes = RightPanelLayout.Compute(
+            RightPanelGrid.ActualHeight, RightPanelTop.ActualHeight, RightPanelActions.ActualHeight, rightPanel.Open, rightPanel.Height);
+        // Lines that only repeat what is already on screen go first.
+        var detail = sizes.Compact ? Visibility.Collapsed : Visibility.Visible;
+        RightPanelReadingMeta.Visibility = detail;
+        RightPanelHeading.Visibility = detail;
+        LiveBackgroundNote.Visibility = detail;
+        // In Kiswahili this word pushed the chips onto a second line and the "already projected" list off the panel.
+        LiveBackgroundLabel.Visibility = detail;
+        var open = sizes.List > 0;
+        viewModel.IsProjectedTodayOpen = open;
+        ProjectedTodayBody.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+        ProjectedTodaySplitter.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+        ProjectedTodayList.MaxHeight = open ? sizes.List : 0;
+        // A height the operator dragged is kept even when the list is shorter.
+        ProjectedTodayList.Height = open && rightPanel.Height is not null ? sizes.List : double.NaN;
+        RightPanelActionsScroll.MaxHeight = sizes.Actions;
+    }
+
+    private void ProjectedTodayHeader_Click(object sender, RoutedEventArgs e)
+    {
+        rightPanel = rightPanel with { Open = !viewModel.IsProjectedTodayOpen };
+        rightPanel.Save();
+        ApplyRightPanelLayout();
+        ReturnFocusToContent();
+    }
+
+    private void ProjectedTodaySplitter_DragDelta(object sender, System.Windows.Controls.Primitives.DragDeltaEventArgs e)
+    {
+        rightPanel = rightPanel with { Open = true, Height = Math.Max(RightPanelLayout.ListMinHeight, ProjectedTodayList.ActualHeight - e.VerticalChange) };
+        ApplyRightPanelLayout();
+    }
+
+    private void ProjectedTodaySplitter_DragCompleted(object sender, System.Windows.Controls.Primitives.DragCompletedEventArgs e)
+    {
+        // What is on screen, not how far the mouse went.
+        rightPanel = rightPanel with { Height = ProjectedTodayList.ActualHeight };
+        rightPanel.Save();
     }
 
     private void HandleNavigationKey(WpfKeyEventArgs e) =>
@@ -707,6 +887,22 @@ public partial class MainWindow : Window
         if (SearchBox.IsKeyboardFocusWithin && !string.IsNullOrEmpty(viewModel.SearchText))
         {
             viewModel.SearchText = string.Empty;
+            e.Handled = true;
+            return;
+        }
+
+        if (BiblePhraseBox.IsKeyboardFocusWithin)
+        {
+            // Esc empties the second box, then closes it.
+            if (viewModel.BiblePhraseText.Length > 0)
+            {
+                viewModel.BiblePhraseText = string.Empty;
+            }
+            else
+            {
+                viewModel.CloseBiblePhraseCommand.Execute(null);
+            }
+
             e.Handled = true;
             return;
         }
@@ -866,9 +1062,23 @@ public partial class MainWindow : Window
                 if (ReferenceEquals(ParagraphResultsList.SelectedItem, selected))
                 {
                     ParagraphResultsList.ScrollIntoView(selected);
+                    KeepListKeyboardOn(selected);
                 }
             },
             System.Windows.Threading.DispatcherPriority.Loaded);
+    }
+
+    /// <summary>
+    /// The arrows of the projection move the chosen paragraph; the keyboard must follow it, or the
+    /// next Up/Down in the list would start again from the paragraph clicked long before.
+    /// </summary>
+    private void KeepListKeyboardOn(object selected)
+    {
+        if (ParagraphResultsList.IsKeyboardFocusWithin &&
+            ParagraphResultsList.ItemContainerGenerator.ContainerFromItem(selected) is ListBoxItem { IsKeyboardFocusWithin: false } item)
+        {
+            item.Focus();
+        }
     }
 
     private async void FavoritesList_MouseDoubleClick(object sender, MouseButtonEventArgs e)
@@ -884,6 +1094,59 @@ public partial class MainWindow : Window
         if (BibleFavoritesList.SelectedItem is BibleFavoriteVerseViewModel favoriteVerse)
         {
             await viewModel.ProjectBibleFavoriteAsync(favoriteVerse);
+        }
+    }
+
+    /// <summary>1.0.13 phase 6: a click shows the line in the preview; the church screen does not change.</summary>
+    private async void ProjectedTodayList_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        if (e.OriginalSource is not DependencyObject source ||
+            ItemsControl.ContainerFromElement(ProjectedTodayList, source) is not ListBoxItem item ||
+            item.DataContext is not ProjectedTodayEntry entry ||
+            FindAncestor<Button>(source) is not null)
+        {
+            return;
+        }
+
+        SelectTabFor(entry);
+        await viewModel.OpenProjectedTodayAsync(entry);
+        ProjectedTodayList.SelectedItem = entry;
+        ProjectedTodayList.Focus();
+    }
+
+    private void SelectTabFor(ProjectedTodayEntry entry)
+    {
+        var tab = entry.Kind switch
+        {
+            ProjectionContentType.Bible => BibleTab,
+            ProjectionContentType.Song => SongsTab,
+            _ => SermonsTab
+        };
+        if (!ReferenceEquals(LibraryTabs.SelectedItem, tab))
+        {
+            LibraryTabs.SelectedItem = tab;
+        }
+    }
+
+    private static T? FindAncestor<T>(DependencyObject? element) where T : DependencyObject
+    {
+        while (element is not null and not T)
+        {
+            element = element is System.Windows.Media.Visual or System.Windows.Media.Media3D.Visual3D
+                ? System.Windows.Media.VisualTreeHelper.GetParent(element)
+                : LogicalTreeHelper.GetParent(element);
+        }
+
+        return element as T;
+    }
+
+    /// <summary>A click on the saved page already chosen (it is, right after Save) shows it again.</summary>
+    private void SavedFreePagesList_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.OriginalSource is DependencyObject source &&
+            ItemsControl.ContainerFromElement(SavedFreePagesList, source) is ListBoxItem { IsSelected: true })
+        {
+            viewModel.ReopenSelectedFreePage();
         }
     }
 
@@ -1010,17 +1273,32 @@ public partial class MainWindow : Window
         }
     }
 
-    private void Admin_Click(object sender, RoutedEventArgs e)
+    /// <summary>1.0.13 phase 5: the operator's settings; the administration from there asks for the PIN.</summary>
+    private void Settings_Click(object sender, RoutedEventArgs e)
     {
-        ShowAdminTools();
+        var window = new SettingsWindow(viewModel)
+        {
+            Owner = this
+        };
+        window.ShowDialog();
+        if (window.AdministrationRequested)
+        {
+            ShowAdminTools(unlocked: true);
+        }
     }
 
-    private void ShowAdminTools()
+    private void ShowAdminTools(bool unlocked = false)
     {
         if (adminToolsWindow is not null)
         {
             adminToolsWindow.Activate();
             adminToolsWindow.Focus();
+            return;
+        }
+
+        // 1.0.13 phase 5: library import, sources, backups and repairs only with the PIN.
+        if (!unlocked && !AdminPinWindow.Unlock(this))
+        {
             return;
         }
 

@@ -7,6 +7,7 @@ using System.Windows;
 using MessageFlow.App.Localization;
 using MessageFlow.Core.Localization;
 using MessageFlow.App.Infrastructure;
+using MessageFlow.App.Services;
 using MessageFlow.Core.Bible;
 using MessageFlow.Core.ContentSources;
 using MessageFlow.Core.Sermons;
@@ -92,6 +93,9 @@ public sealed partial class MainViewModel : ObservableObject
     private int projectionFontScaleStep;
     private bool projectionAtLargestFit;
     private bool projectionAtSmallestReadable;
+
+    /// <summary>Size on the screen divided by the size asked for: below 1 when a long text was reduced to fit.</summary>
+    private double projectionShownFraction = 1;
     private double projectionFontSizeAdjustment;
     private bool projectionFontSizeUsesSafeFit = true;
     private int projectionPageIndex;
@@ -622,6 +626,7 @@ public sealed partial class MainViewModel : ObservableObject
                 OnPropertyChanged(nameof(PreviewHeader));
                 OnPropertyChanged(nameof(PreviewMeta));
                 OnPropertyChanged(nameof(PreviewText));
+                OnPropertyChanged(nameof(NextParagraphPreview));
                 OnPropertyChanged(nameof(ProjectionParagraphTitle));
                 OnPropertyChanged(nameof(ProjectionParagraphNumber));
                 OnPropertyChanged(nameof(SelectedParagraphText));
@@ -753,6 +758,7 @@ public sealed partial class MainViewModel : ObservableObject
                 OnPropertyChanged(nameof(PreviewHeader));
                 OnPropertyChanged(nameof(PreviewMeta));
                 OnPropertyChanged(nameof(PreviewText));
+                OnPropertyChanged(nameof(NextParagraphPreview));
                 OnPropertyChanged(nameof(ProjectionParagraphTitle));
                 OnPropertyChanged(nameof(ProjectionParagraphNumber));
                 OnPropertyChanged(nameof(SelectedParagraphText));
@@ -834,8 +840,16 @@ public sealed partial class MainViewModel : ObservableObject
         get => bibleSearchText;
         set
         {
-            if (SetProperty(ref bibleSearchText, value) && !suppressBibleSearchQueue)
+            if (!SetProperty(ref bibleSearchText, value))
             {
+                return;
+            }
+
+            UpdateReferenceBibleScope();
+            if (!suppressBibleSearchQueue)
+            {
+                // Typing in the normal box is the normal search again.
+                SetPhraseScope(null, string.Empty);
                 QueueBibleSearch();
             }
         }
@@ -866,6 +880,12 @@ public sealed partial class MainViewModel : ObservableObject
         {
             if (SetProperty(ref selectedProjectionFontSize, value))
             {
+                if (value is not null && !loadingProjectionSizes)
+                {
+                    ProjectionSizePreference.Save(value.Key);
+                }
+
+                OnPropertyChanged(nameof(ProjectionSizePresetFactor));
                 projectionFontScaleStep = 0;
                 projectionFontSizeAdjustment = 0;
                 projectionFontSizeUsesSafeFit = true;
@@ -1237,7 +1257,9 @@ public sealed partial class MainViewModel : ObservableObject
             : IsSongsMode
                 ? SelectedSongSection is null
                     ? Loc.T("Song_SearchHint")
-                    : $"{SelectedSongSection.SectionLabel} | {SelectedSong?.FileName ?? Loc.T("Song_Source")}"
+                    : SelectedSong is { HasMusicalKey: true }
+                        ? $"{SelectedSongSection.SectionLabel} | {SelectedSong.MusicalKeyText} | {SelectedSong.FileName}"
+                        : $"{SelectedSongSection.SectionLabel} | {SelectedSong?.FileName ?? Loc.T("Song_Source")}"
             : SelectedParagraph is null
                 ? Loc.T("Sermon_SearchHintShort")
                 : $"{SelectedParagraph.MetadataLine} | {Loc.F("Sermon_ParagraphLabel", SelectedParagraph.ParagraphNumber)}";
@@ -1248,6 +1270,35 @@ public sealed partial class MainViewModel : ObservableObject
             : IsSongsMode
                 ? SelectedSongSection?.Text ?? string.Empty
             : SelectedParagraph?.FullParagraphText ?? string.Empty;
+
+    /// <summary>1.0.13: in an open sermon, the start of the paragraph that comes after the selected one.</summary>
+    public string NextParagraphPreview
+    {
+        get
+        {
+            if (!IsSermonReadingMode || IsBibleMode || IsSongsMode || SelectedParagraph is not { } current)
+            {
+                return string.Empty;
+            }
+
+            var next = focusedSermonParagraphs
+                .Where(paragraph => paragraph.SermonId == current.SermonId && paragraph.ParagraphNumber > current.ParagraphNumber)
+                .MinBy(paragraph => paragraph.ParagraphNumber);
+            if (next is null)
+            {
+                return string.Empty;
+            }
+
+            var text = next.FullParagraphText.Trim();
+            if (text.Length > 160)
+            {
+                var cut = text.LastIndexOf(' ', 160);
+                text = text[..(cut > 80 ? cut : 160)] + " …";
+            }
+
+            return Loc.F("Preview_NextParagraph", next.ParagraphNumber, text);
+        }
+    }
 
     public string SermonHighlightQuery =>
         IsSermonReadingMode ? SermonWithinSearchText : SearchText;
@@ -1327,6 +1378,11 @@ public sealed partial class MainViewModel : ObservableObject
 
     public int ProjectionFontScaleStep => projectionFontScaleStep;
 
+    /// <summary>S / M / L / XL as a factor of the base projection size (ProjectionSizeRule).</summary>
+    public double ProjectionSizePresetFactor => SelectedProjectionFontSize?.Factor ?? 1.0;
+
+    private bool loadingProjectionSizes;
+
     public double ProjectionFontScaleMultiplier => Math.Max(0.5, 1.0 + (projectionFontScaleStep * ProjectionFontScaleStepRatio));
 
     public bool IsProjectionFontAuto => projectionFontScaleStep == 0;
@@ -1402,18 +1458,18 @@ public sealed partial class MainViewModel : ObservableObject
             var filterLoadResult = await LoadFilterOptionsAsync(dbContext);
             if (filterLoadResult.LinkedAuthorCount == 0)
             {
-                startupMessages.Add("No sermon authors found.");
+                startupMessages.Add(Loc.T("Startup_NoAuthors"));
             }
 
             if (filterLoadResult.YearCount == 0)
             {
-                startupMessages.Add("No sermon years found.");
+                startupMessages.Add(Loc.T("Startup_NoYears"));
             }
         }
         catch (Exception ex)
         {
             App.LogStartupError("Author and year filters failed to load.", ex);
-            startupMessages.Add($"Author/year filters could not load: {ex.Message}");
+            startupMessages.Add(Loc.T("Startup_FiltersFailed"));
         }
 
         try
@@ -1423,7 +1479,7 @@ public sealed partial class MainViewModel : ObservableObject
         catch (Exception ex)
         {
             App.LogStartupError("Favorites failed to load during startup.", ex);
-            startupMessages.Add("Favorites could not load.");
+            startupMessages.Add(Loc.T("Startup_FavoritesFailed"));
         }
 
         try
@@ -1433,7 +1489,7 @@ public sealed partial class MainViewModel : ObservableObject
         catch (Exception ex)
         {
             App.LogStartupError("Projection history failed to load during startup.", ex);
-            startupMessages.Add("Projection history could not load.");
+            startupMessages.Add(Loc.T("Startup_HistoryFailed"));
         }
 
         try
@@ -1443,7 +1499,7 @@ public sealed partial class MainViewModel : ObservableObject
         catch (Exception ex)
         {
             App.LogStartupError("Content sources failed to load during startup.", ex);
-            startupMessages.Add("Content sources could not load.");
+            startupMessages.Add(Loc.T("Startup_SourcesFailed"));
         }
 
         try
@@ -1453,7 +1509,7 @@ public sealed partial class MainViewModel : ObservableObject
         catch (Exception ex)
         {
             App.LogStartupError("Bible translations failed to load during startup.", ex);
-            startupMessages.Add("Bible translations could not load.");
+            startupMessages.Add(Loc.T("Startup_BiblesFailed"));
         }
 
         try
@@ -1468,14 +1524,53 @@ public sealed partial class MainViewModel : ObservableObject
             App.LogStartupError("Content language availability failed to load during startup.", ex);
         }
 
-        StatusText = startupMessages.Count == 0
-            ? Loc.T("Sermon_SearchHint")
-            : string.Join(' ', startupMessages);
+        ShowStartupMessage(startupMessages.Count == 0
+            ? StartupStatus()
+            : string.Join(' ', startupMessages));
 
         if (IsBibleAvailable)
         {
             // After the window is interactive, so startup time is unchanged.
             _ = Task.Delay(TimeSpan.FromSeconds(3)).ContinueWith(_ => WarmSmartBibleSearchAsync(), TaskScheduler.Default).Unwrap();
+        }
+
+        _ = WarmSermonSearchAsync();
+    }
+
+    /// <summary>
+    /// Runs two ordinary sermon searches in the background after startup and shows nothing. The
+    /// first real search and the first sermon opened used to wait 2 to 3 seconds while Windows read
+    /// the search index from the disk and .NET prepared the code.
+    /// </summary>
+    private async Task WarmSermonSearchAsync()
+    {
+        try
+        {
+            var language = ContentLanguageCode;
+            var sources = VisibleContentSourceIds;
+            var phrase = language switch
+            {
+                "fr" => "la parole de Dieu est la vérité",
+                "sw" => "neno la Mungu ni kweli",
+                _ => "the word of God is the truth"
+            };
+            var started = Stopwatch.StartNew();
+            foreach (var query in new[] { "62-0318", phrase })
+            {
+                var results = await LoadSearchResultsAsync(
+                    new SearchSnapshot(query, null, null, null, 0, false, language, sources),
+                    CancellationToken.None);
+                if (results.FirstOrDefault() is { } first)
+                {
+                    await LoadSermonParagraphsAsync(first.SermonId);
+                }
+            }
+
+            App.LogStartupMessage($"Sermon search ready in {started.ElapsedMilliseconds} ms.");
+        }
+        catch (Exception ex)
+        {
+            App.LogStartupError("Sermon search could not be prepared; the first search may be slow.", ex);
         }
     }
 
@@ -1623,9 +1718,9 @@ public sealed partial class MainViewModel : ObservableObject
             .FirstOrDefaultAsync(source => source.Name == "brother_branham" ||
                                            source.DisplayName.Contains("Branham"));
         items.Add(new ProductionVerificationItem(
-            "Brother Branham source",
+            Loc.T("Verify_BranhamSource"),
             branhamSource is not null,
-            branhamSource is null ? "Brother Branham source was not found." : "Brother Branham source is available."));
+            Loc.T(branhamSource is null ? "Verify_BranhamSourceMissing" : "Verify_BranhamSourceOk")));
 
         var branhamDocumentCount = branhamSource is null
             ? 0
@@ -1633,9 +1728,9 @@ public sealed partial class MainViewModel : ObservableObject
                 .AsNoTracking()
                 .CountAsync(sermon => sermon.ContentSourceId == branhamSource.Id);
         items.Add(new ProductionVerificationItem(
-            "Brother Branham documents",
+            Loc.T("Verify_BranhamDocuments"),
             branhamDocumentCount is >= 1_150 and <= 1_260,
-            $"{branhamDocumentCount:N0} document(s) found."));
+            Loc.F("Verify_DocumentsFound", branhamDocumentCount.ToString("N0"))));
 
         var branhamParagraphCount = branhamSource is null
             ? 0
@@ -1643,25 +1738,25 @@ public sealed partial class MainViewModel : ObservableObject
                 .AsNoTracking()
                 .CountAsync(paragraph => paragraph.Sermon!.ContentSourceId == branhamSource.Id);
         items.Add(new ProductionVerificationItem(
-            "Brother Branham paragraphs",
+            Loc.T("Verify_BranhamParagraphs"),
             branhamParagraphCount > 190_000,
-            $"{branhamParagraphCount:N0} paragraph(s) found."));
+            Loc.F("Verify_ParagraphsFound", branhamParagraphCount.ToString("N0"))));
 
         var kjvTranslation = await dbContext.BibleTranslations
             .AsNoTracking()
             .FirstOrDefaultAsync(translation => translation.Abbreviation == "KJV");
         items.Add(new ProductionVerificationItem(
-            "KJV Bible",
+            Loc.T("Verify_Kjv"),
             kjvTranslation is not null,
-            kjvTranslation is null ? "KJV translation was not found." : "King James Version is available."));
+            Loc.T(kjvTranslation is null ? "Verify_KjvMissing" : "Verify_KjvOk")));
 
         var bibleBookCount = await dbContext.BibleBooks
             .AsNoTracking()
             .CountAsync();
         items.Add(new ProductionVerificationItem(
-            "Bible books",
+            Loc.T("Verify_BibleBooks"),
             bibleBookCount == 66,
-            $"{bibleBookCount:N0} book(s) found."));
+            Loc.F("Verify_BooksFound", bibleBookCount.ToString("N0"))));
 
         var kjvVerseCount = kjvTranslation is null
             ? 0
@@ -1669,9 +1764,9 @@ public sealed partial class MainViewModel : ObservableObject
                 .AsNoTracking()
                 .CountAsync(verse => verse.TranslationId == kjvTranslation.Id);
         items.Add(new ProductionVerificationItem(
-            "KJV verse count",
+            Loc.T("Verify_KjvVerses"),
             kjvVerseCount == 31_102,
-            $"{kjvVerseCount:N0} verse(s) found."));
+            Loc.F("Verify_VersesFound", kjvVerseCount.ToString("N0"))));
 
         if (kjvTranslation is not null)
         {
@@ -1681,26 +1776,27 @@ public sealed partial class MainViewModel : ObservableObject
         }
         else
         {
-            items.Add(new ProductionVerificationItem("Genesis 1:1", false, "KJV was not available for verse checks."));
-            items.Add(new ProductionVerificationItem("John 3:16", false, "KJV was not available for verse checks."));
-            items.Add(new ProductionVerificationItem("Revelation 22:21", false, "KJV was not available for verse checks."));
+            foreach (var reference in new[] { "Genesis 1:1", "John 3:16", "Revelation 22:21" })
+            {
+                items.Add(new ProductionVerificationItem(reference, false, Loc.T("Verify_NoKjvForVerse")));
+            }
         }
 
         items.Add(new ProductionVerificationItem(
-            "Operator source list",
+            Loc.T("Verify_SourceList"),
             ManageableContentSources.All(source => !LooksLikeTestSource(source) && !IsDeferredFrankLibrary(source)),
-            "Test sources and deferred Brother Frank placeholders are hidden from normal source selection."));
+            Loc.T("Verify_SourceListOk")));
 
         var searchIndexExists = await SearchIndexExistsAsync();
         items.Add(new ProductionVerificationItem(
-            "Sermon search index",
+            Loc.T("Verify_SearchIndex"),
             searchIndexExists,
-            searchIndexExists ? "Sermon search index is available." : "Sermon search index was not found."));
+            Loc.T(searchIndexExists ? "Verify_SearchIndexOk" : "Verify_SearchIndexMissing")));
 
         items.Add(new ProductionVerificationItem(
-            "Projection window",
+            Loc.T("Verify_ProjectionWindow"),
             true,
-            "Projection window is available from Project."));
+            Loc.T("Verify_ProjectionWindowOk")));
 
         return items;
     }
@@ -1724,7 +1820,7 @@ public sealed partial class MainViewModel : ObservableObject
         return new ProductionVerificationItem(
             reference,
             exists,
-            exists ? $"{reference} is available." : $"{reference} was not found.");
+            Loc.F(exists ? "Verify_VerseOk" : "Verify_VerseMissing", reference));
     }
 
     private static async Task<bool> SearchIndexExistsAsync()
@@ -2259,6 +2355,7 @@ public sealed partial class MainViewModel : ObservableObject
             DefaultExt = ".db",
             Filter = Loc.T("Msg_DatabaseFileFilter"),
             FileName = defaultBackupName,
+            InitialDirectory = EnsureBackupsFolder(),
             OverwritePrompt = true
         };
 
@@ -2287,6 +2384,8 @@ public sealed partial class MainViewModel : ObservableObject
         {
             App.LogStartupError("Database backup failed.", ex);
             StatusText = Loc.F("Msg_BackupFailed", ex.Message);
+            // The status bar is behind the administration window: say it where the operator looks.
+            MessageBox.Show(StatusText, Loc.T("Cap_Backup"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
         finally
         {
@@ -2299,6 +2398,7 @@ public sealed partial class MainViewModel : ObservableObject
         var dialog = new OpenFileDialog
         {
             Title = Loc.T("Msg_RestoreDialogTitle"),
+            InitialDirectory = EnsureBackupsFolder(),
             CheckFileExists = true,
             DefaultExt = ".db",
             Filter = Loc.T("Msg_DatabaseFileFilter")
@@ -2332,11 +2432,13 @@ public sealed partial class MainViewModel : ObservableObject
             await ReloadAfterDatabaseRestoreAsync();
 
             StatusText = Loc.T("Msg_RestoreCompletedSuccessfully");
+            MessageBox.Show(StatusText, Loc.T("Cap_Backup"), MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex)
         {
             App.LogStartupError("Database restore failed.", ex);
             StatusText = Loc.F("Msg_RestoreFailed", ex.Message);
+            MessageBox.Show(StatusText, Loc.T("Cap_Backup"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
         finally
         {
@@ -2348,9 +2450,8 @@ public sealed partial class MainViewModel : ObservableObject
     {
         try
         {
-            // Opens the backup folder itself, not the folder of whichever backup happened to be
-            // made during this session, so it works on a fresh launch.
-            var backupFolder = ResolveBackupsFolder();
+            // The folder where the last backup went, otherwise the usual one (also after a restart).
+            var backupFolder = LatestBackupFolder() ?? ResolveBackupsFolder();
             if (!Directory.Exists(backupFolder))
             {
                 StatusText = Loc.T("Msg_BackupFolderMissing");
@@ -3312,6 +3413,20 @@ public sealed partial class MainViewModel : ObservableObject
         await ExecuteSearchAsync(CreateSearchSnapshot(projectBestResult: false), CancellationToken.None);
     }
 
+    /// <summary>1.0.13: Enter in the find bar of an open sermon projects the paragraph found or typed.</summary>
+    public async Task ProjectSermonFindSelectionAsync()
+    {
+        if (!IsCurrentSermonWithinSearchResultSet())
+        {
+            await ApplySermonWithinSearchNowAsync();
+        }
+
+        if (ProjectCommand.CanExecute(null))
+        {
+            ProjectCommand.Execute(null);
+        }
+    }
+
     public async Task QuickProjectAsync()
     {
         searchDebounce?.Cancel();
@@ -3376,7 +3491,9 @@ public sealed partial class MainViewModel : ObservableObject
             return;
         }
 
-        if (string.IsNullOrWhiteSpace(queryText))
+        var phraseScope = phraseBibleScope;
+        var phrase = BiblePhraseText;
+        if (phraseScope is null && string.IsNullOrWhiteSpace(queryText))
         {
             ClearBibleNavigation(clearSelectedVerse: true);
             StatusText = Loc.T("Bible_SearchHint");
@@ -3388,7 +3505,9 @@ public sealed partial class MainViewModel : ObservableObject
             IsSearching = true;
             StatusText = Loc.T("Status_SearchingBible");
 
-            var result = await BuildBibleNavigationAsync(queryText, cancellationToken);
+            var result = phraseScope is null
+                ? await BuildBibleNavigationAsync(queryText, cancellationToken)
+                : await BuildBiblePhraseNavigationAsync(phraseScope, phrase, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
             if (!IsCurrentBibleSearch(version))
             {
@@ -3499,9 +3618,7 @@ public sealed partial class MainViewModel : ObservableObject
                         Localizer.Instance.BookReference(reference.BookName, reference.Chapter, reference.Verse)),
             AutoPreviewFirstVerse: reference.Verse is null,
             SelectedVerseNumber: reference.Verse,
-            Kind: BibleListKind.ChapterVerses,
-            OpenBook: reference.BookName,
-            OpenChapter: reference.Chapter);
+            Kind: BibleListKind.ChapterVerses);
     }
 
     private async Task<IReadOnlyList<BibleVerseResultViewModel>> LoadBibleVersesForReferenceAsync(
@@ -3542,7 +3659,8 @@ public sealed partial class MainViewModel : ObservableObject
 
         SelectedBibleNavigationItem = null;
         SelectedBibleVerse = null;
-        SetBibleListKind(BibleListKind.Chapters, item.BookName);
+        SetPhraseScope(null, string.Empty);
+        SetBibleListKind(BibleListKind.Chapters);
         StatusText = Loc.F(
             "Status_ChaptersFound",
             Loc.Count(chapters.Count, "Count_Chapter_One", "Count_Chapter_Many"),
@@ -3555,6 +3673,9 @@ public sealed partial class MainViewModel : ObservableObject
         {
             return;
         }
+
+        KeepBibleSearchResults();
+        SetPhraseScope(null, string.Empty);
 
         suppressBibleSearchQueue = true;
         // Keep the search box in the active UI language (Genèse 1 / Mwanzo 1), not canonical English.
@@ -3572,9 +3693,7 @@ public sealed partial class MainViewModel : ObservableObject
                     Loc.Count(verses.Count, "Count_Verse_One", "Count_Verse_Many"),
                     Localizer.Instance.BookReference(item.BookName, item.Chapter.Value)),
                 AutoPreviewFirstVerse: false,
-                Kind: BibleListKind.ChapterVerses,
-                OpenBook: item.BookName,
-                OpenChapter: item.Chapter.Value),
+                Kind: BibleListKind.ChapterVerses),
             selectExactOrKeywordVerse: false);
     }
 
@@ -3655,7 +3774,7 @@ public sealed partial class MainViewModel : ObservableObject
         // screen until the new ones are ready, and the UI thread rebuilds each list once.
         BibleResults.ReplaceAll(result.Verses);
         BibleNavigationItems.ReplaceAll(result.Items);
-        SetBibleListKind(result.Kind, result.OpenBook, result.OpenChapter);
+        SetBibleListKind(result.Kind);
 
         var selectedVerseItem = result.SelectedVerseNumber is null
             ? null
@@ -3681,10 +3800,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         BibleResults.Clear();
         BibleNavigationItems.Clear();
-        queryBibleBooks = [];
-        queryBibleChapter = null;
         SetBibleListKind(BibleListKind.None);
-        RaiseBibleScopeProperties();
         SelectedBibleNavigationItem = null;
         if (clearSelectedVerse)
         {
@@ -3753,7 +3869,8 @@ public sealed partial class MainViewModel : ObservableObject
             return;
         }
 
-        if (item.IsSearchHit)
+        // F2: a click on a verse found in the second box only previews it, the list stays.
+        if (item.IsSearchHit && !IsBiblePhraseOpen)
         {
             await OpenBibleSearchHitAsync(item);
             return;
@@ -3794,6 +3911,7 @@ public sealed partial class MainViewModel : ObservableObject
             suppressBibleSearchQueue = true;
             BibleSearchText = queryText;
             suppressBibleSearchQueue = false;
+            SetPhraseScope(null, string.Empty);
             BibleResults.Clear();
             BibleNavigationItems.Clear();
             SetBibleListKind(BibleListKind.None);
@@ -3880,17 +3998,22 @@ public sealed partial class MainViewModel : ObservableObject
             }
 
             SongResults.Clear();
-            foreach (var result in results.Select(result => new SongResultViewModel(result)))
+            foreach (var result in WithChurchSongs(results.Select(result => new SongResultViewModel(result)), queryText))
             {
                 SongResults.Add(result);
             }
 
-            SelectedSong = SongResults.FirstOrDefault();
-            StatusText = SongResults.Count == 0
-                ? HasSongContentForCurrentLanguage
+            SelectedSong = SongResults.FirstOrDefault(song => song.SongId == songToSelect) ?? SongResults.FirstOrDefault();
+            songToSelect = null;
+            var message = songListMessage;
+            songListMessage = null;
+            StatusText = message ?? (SongResults.Count == 0
+                ? IsChurchSongsOnly && queryText.Length == 0
+                    ? Loc.T("ChurchSong_NoneYet")
+                : HasSongContentForCurrentLanguage || IsChurchSongsOnly
                     ? Loc.T("Status_NoSongsFound")
                     : Loc.F("Song_NoContentForLanguage", SelectedContentLanguage.NativeName)
-                : Loc.Count(SongResults.Count, "Count_Song_One", "Count_Song_Many") + ".";
+                : Loc.Count(SongResults.Count, "Count_Song_One", "Count_Song_Many") + ".");
         }
         catch (OperationCanceledException)
         {
@@ -3917,24 +4040,31 @@ public sealed partial class MainViewModel : ObservableObject
         }
     }
 
+    private async Task<List<SongSectionViewModel>> LoadLibrarySongSectionsAsync(int songId)
+    {
+        await using var scope = scopeFactory.CreateAsyncScope();
+        var dbContext = scope.ServiceProvider.GetRequiredService<MessageFlowDbContext>();
+        return await dbContext.SongSections
+            .AsNoTracking()
+            .Where(section => section.SongId == songId)
+            .OrderBy(section => section.SectionOrder)
+            .Select(section => new SongSectionViewModel(
+                section.Id,
+                section.SongId,
+                section.SectionOrder,
+                section.SectionType,
+                section.SectionLabel,
+                section.Text))
+            .ToListAsync();
+    }
+
     private async Task LoadSongSectionsAsync(SongResultViewModel song)
     {
         try
         {
-            await using var scope = scopeFactory.CreateAsyncScope();
-            var dbContext = scope.ServiceProvider.GetRequiredService<MessageFlowDbContext>();
-            var sections = await dbContext.SongSections
-                .AsNoTracking()
-                .Where(section => section.SongId == song.SongId)
-                .OrderBy(section => section.SectionOrder)
-                .Select(section => new SongSectionViewModel(
-                    section.Id,
-                    section.SongId,
-                    section.SectionOrder,
-                    section.SectionType,
-                    section.SectionLabel,
-                    section.Text))
-                .ToListAsync();
+            var sections = song.IsChurchSong
+                ? FindChurchSong(song.SongId) is { } churchSong ? SectionsOf(churchSong) : []
+                : await LoadLibrarySongSectionsAsync(song.SongId);
 
             if (SelectedSong?.SongId != song.SongId)
             {
@@ -4018,7 +4148,7 @@ public sealed partial class MainViewModel : ObservableObject
             OnPropertyChanged(nameof(SermonWithinSearchText));
         }
 
-        sermonWithinSearchStatus = "Find in selected Sermon.";
+        sermonWithinSearchStatus = Loc.T("Sermon_FindInSelected");
         OnPropertyChanged(nameof(SermonWithinSearchStatus));
         OnPropertyChanged(nameof(FocusedSermonMatchCount));
 
@@ -4098,9 +4228,12 @@ public sealed partial class MainViewModel : ObservableObject
         if (string.IsNullOrWhiteSpace(snapshot.QueryText) && !snapshot.HasFilter)
         {
             SetResults([], isSermonBrowseMode: false);
-            StatusText = snapshot.ProjectBestResult
-                ? Loc.T("Status_NoMatchingParagraph")
-                : Loc.T("Sermon_SearchHintShort");
+            if (snapshot.ProjectBestResult || DateTime.UtcNow > keepStartupMessageUntil)
+            {
+                StatusText = snapshot.ProjectBestResult
+                    ? Loc.T("Status_NoMatchingParagraph")
+                    : Loc.T("Sermon_SearchHintShort");
+            }
             IsSearching = false;
             return;
         }
@@ -4129,7 +4262,7 @@ public sealed partial class MainViewModel : ObservableObject
             var resultCount = resultViewModels.Count;
 
             // "shown" = after the new results are laid out and drawn: what the operator waits for.
-            _ = System.Windows.Application.Current.Dispatcher.BeginInvoke(
+            _ = System.Windows.Application.Current?.Dispatcher.BeginInvoke(
                 () => App.LogStartupMessage($"Sermon search: {resultCount} results, query {queryMilliseconds} ms, listed {listedMilliseconds} ms, shown {stopwatch.ElapsedMilliseconds} ms."),
                 System.Windows.Threading.DispatcherPriority.ContextIdle);
 
@@ -4177,14 +4310,38 @@ public sealed partial class MainViewModel : ObservableObject
             var searchService = scope.ServiceProvider.GetRequiredService<ISermonSearchService>();
             var dbContext = scope.ServiceProvider.GetRequiredService<MessageFlowDbContext>();
             var language = snapshot.AllLanguages ? null : snapshot.Language;
+            var timing = Stopwatch.StartNew();
 
             // The sources visible in the church UI are part of the query, not a filter applied to
             // the results afterwards. Removing rows after the query has already applied its LIMIT
             // silently shrinks the page and can empty it entirely.
             var visibleSourceIds = snapshot.VisibleContentSourceIds;
 
-            IReadOnlyList<SearchResult> results;
-            if (snapshot.IsFilterOnlyBrowse)
+            IReadOnlyList<SearchResult> results = [];
+            if (!snapshot.IsFilterOnlyBrowse && !string.IsNullOrWhiteSpace(snapshot.QueryText) && !LooksLikeLookup(snapshot.QueryText))
+            {
+                // 1.0.13 phase 3: the phrase heard in church, typo tolerant, words in order first.
+                // The older search stays for what is not a phrase (codes, "title 12").
+                IReadOnlyList<int>? sources = visibleSourceIds;
+                if (snapshot.ContentSourceId is { } sourceId)
+                {
+                    sources = visibleSourceIds is null || visibleSourceIds.Contains(sourceId) ? [sourceId] : [];
+                }
+
+                if (sources is not { Count: 0 })
+                {
+                    var phraseSearch = scope.ServiceProvider.GetRequiredService<SermonPhraseSearch>();
+                    var hits = await phraseSearch.SearchAsync(
+                        snapshot.QueryText, snapshot.AuthorId, language, sources, snapshot.Year, cancellationToken: cancellationToken);
+                    results = SermonPhraseHit.ToSearchResults(hits);
+                }
+            }
+
+            if (results.Count > 0)
+            {
+                // The phrase was found: those sermons, best first.
+            }
+            else if (snapshot.IsFilterOnlyBrowse)
             {
                 results = await searchService.BrowseSermonsAsync(
                     snapshot.AuthorId,
@@ -4218,19 +4375,30 @@ public sealed partial class MainViewModel : ObservableObject
                     visibleSourceIds);
             }
 
+            var textMilliseconds = timing.ElapsedMilliseconds;
             cancellationToken.ThrowIfCancellationRequested();
             if (!snapshot.IsFilterOnlyBrowse)
             {
                 results = MergeTitleHits(await FindSermonsByTitleAsync(dbContext, snapshot, cancellationToken), results);
             }
 
+            var titleMilliseconds = timing.ElapsedMilliseconds - textMilliseconds;
             var viewModels = results
                 .Select(result => new ParagraphResultViewModel(result))
                 .ToList();
             await ApplyFavoriteStateAsync(dbContext, viewModels, cancellationToken);
+            if (timing.ElapsedMilliseconds > 500)
+            {
+                App.LogStartupMessage($"Sermon search slow: {snapshot.QueryText.Length} characters, text {textMilliseconds} ms, titles {titleMilliseconds} ms, total {timing.ElapsedMilliseconds} ms.");
+            }
+
             return viewModels;
         }, cancellationToken);
     }
+
+    /// <summary>A sermon code ("65-1127", "CL-2005-09") or "title 12" (paragraph 12): the older search answers it.</summary>
+    private static bool LooksLikeLookup(string query) =>
+        System.Text.RegularExpressions.Regex.IsMatch(query.Trim(), @"^\S.*\s§?\d{1,3}$|^\d{2}-\d{3,4}|^CL-\d", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
 
     private void SetResults(
         List<ParagraphResultViewModel> results,
@@ -4492,8 +4660,7 @@ public sealed partial class MainViewModel : ObservableObject
             return;
         }
 
-        var query = SermonTextSearchPattern.Create(queryText);
-        if (query.IsEmpty)
+        if (string.IsNullOrWhiteSpace(queryText))
         {
             SermonWithinSearchStatus = Loc.T("Msg_FindInSermon");
             RaiseSermonWithinSearchCommandStates();
@@ -4509,17 +4676,37 @@ public sealed partial class MainViewModel : ObservableObject
 
         sermonWithinSearchAppliedText = queryText;
         sermonWithinSearchAppliedSermonId = focusedId;
-        sermonWithinMatches = focusedSermonParagraphs
-            .Where(paragraph => paragraph.SermonId == focusedId.Value)
-            .Select(paragraph => new
+        // 1.0.13 phase 3, level 2: a number goes to that paragraph; a phrase lists the exact
+        // paragraphs holding it, in the order of the sermon. Nothing is projected before Enter.
+        var inSermon = focusedSermonParagraphs.Where(paragraph => paragraph.SermonId == focusedId.Value).ToList();
+        var found = SermonPhraseSearch.FindInSermon(
+            inSermon.Select(paragraph => (paragraph.ParagraphNumber, paragraph.FullParagraphText)).ToList(), queryText);
+        var typedNumber = queryText.Trim().TrimStart('§', '#').Trim();
+        if (typedNumber.Length is > 0 and <= 4 && typedNumber.All(char.IsDigit))
+        {
+            var target = found.GoToParagraph is { } number
+                ? inSermon.FirstOrDefault(paragraph => paragraph.ParagraphNumber == number)
+                : null;
+            sermonWithinMatches = target is null ? [] : [target];
+            sermonWithinMatchIndex = target is null ? -1 : 0;
+            OnPropertyChanged(nameof(FocusedSermonMatchCount));
+            if (target is null)
             {
-                Paragraph = paragraph,
-                Match = query.Match(paragraph.FullParagraphText)
-            })
-            .Where(item => item.Match is not null)
-            .OrderBy(item => item.Match!.Value.Score)
-            .ThenBy(item => item.Paragraph.ParagraphNumber)
-            .Select(item => item.Paragraph)
+                SermonWithinSearchStatus = Loc.F("SermonFind_NoParagraph", typedNumber);
+            }
+            else
+            {
+                SelectedParagraph = target;
+                SermonWithinSearchStatus = Loc.F("SermonFind_GoTo", target.ParagraphNumber);
+            }
+
+            RaiseSermonWithinSearchCommandStates();
+            return;
+        }
+
+        sermonWithinMatches = found.Paragraphs
+            .Select(match => inSermon.FirstOrDefault(paragraph => paragraph.ParagraphNumber == match.Number))
+            .OfType<ParagraphResultViewModel>()
             .ToList();
         OnPropertyChanged(nameof(FocusedSermonMatchCount));
 
@@ -4651,14 +4838,10 @@ public sealed partial class MainViewModel : ObservableObject
         var matchCountText = sermonWithinMatches.Count == 1
             ? Loc.T("Msg_OneMatch")
             : Loc.F("Msg_ManyMatches", sermonWithinMatches.Count);
-        return Loc.F(
-            "Msg_MatchStatus",
-            matchCountText,
-            sermonWithinMatchIndex + 1,
-            sermonWithinMatches.Count,
-            paragraph.ParagraphNumber,
-            BuildSermonIdentity(paragraph),
-            CreateSearchStatusSnippet(paragraph.FullParagraphText, SermonWithinSearchText));
+        // "3 results: §12, §45, §88 - paragraph 45 selected. Enter: project"
+        var numbers = string.Join(", ", sermonWithinMatches.Take(15).Select(match => "§" + match.ParagraphNumber)) +
+                      (sermonWithinMatches.Count > 15 ? ", …" : string.Empty);
+        return Loc.F("SermonFind_Status", matchCountText, numbers, paragraph.ParagraphNumber);
     }
 
     private static string BuildSermonIdentity(SermonResultViewModel sermon)
@@ -4784,7 +4967,9 @@ public sealed partial class MainViewModel : ObservableObject
 
         try
         {
+            var opening = Stopwatch.StartNew();
             var paragraphs = await LoadSermonParagraphsAsync(sermon.SermonId);
+            var loadedMilliseconds = opening.ElapsedMilliseconds;
             if (focusedSermonId != sermon.SermonId || !isSermonReadingMode)
             {
                 return;
@@ -4800,6 +4985,9 @@ public sealed partial class MainViewModel : ObservableObject
             StatusText = ParagraphResults.Count == 0
                 ? Loc.F("Msg_SermonNoParagraphs", sermon.Title)
                 : Loc.F("Msg_ReadingSermon", sermon.Title, ParagraphResults.Count);
+            _ = System.Windows.Application.Current?.Dispatcher.BeginInvoke(
+                () => App.LogStartupMessage($"Sermon opened: {sermon.SermonCode}, {paragraphs.Count} paragraphs, loaded {loadedMilliseconds} ms, shown {opening.ElapsedMilliseconds} ms."),
+                System.Windows.Threading.DispatcherPriority.ContextIdle);
         }
         catch (Exception ex)
         {
@@ -5218,8 +5406,10 @@ public sealed partial class MainViewModel : ObservableObject
     /// Called by the projection window after each layout so A+ and A- are only enabled while
     /// they can still change what the congregation sees.
     /// </summary>
-    public void ReportProjectionFitState(bool isPaginated, bool atLargestFit, bool atSmallestReadable)
+    public void ReportProjectionFitState(bool isPaginated, bool atLargestFit, bool atSmallestReadable, double shownFraction = 1)
     {
+        projectionShownFraction = shownFraction is > 0 and < 1 ? shownFraction : 1;
+
         // On a single screen the size is already capped at the largest fit, so a positive step
         // does nothing; keeping it would make the next A- presses look dead.
         if (!isPaginated && atLargestFit && projectionFontScaleStep > 0)
@@ -5293,7 +5483,15 @@ public sealed partial class MainViewModel : ObservableObject
 
     private void SelectBibleFavorite(BibleFavoriteVerseViewModel favorite)
     {
-        var verse = CreateBibleVerseResult(favorite);
+        SelectBibleVerse(CreateBibleVerseResult(favorite));
+        selectedBibleVerseIsFavorite = true;
+        OnPropertyChanged(nameof(FavoriteButtonText));
+        StatusText = Loc.F("Msg_SelectedItem", favorite.ReferenceDisplay);
+    }
+
+    /// <summary>Shows a verse in the preview without a search (favorites, "Already projected").</summary>
+    private void SelectBibleVerse(BibleVerseResultViewModel verse)
+    {
         var existingVerse = BibleResults.FirstOrDefault(result => result.VerseId == verse.VerseId);
         if (existingVerse is null)
         {
@@ -5311,9 +5509,6 @@ public sealed partial class MainViewModel : ObservableObject
         IsBibleMode = true;
         SelectedBibleNavigationItem = existingNavigationItem;
         SelectedBibleVerse = existingVerse;
-        selectedBibleVerseIsFavorite = true;
-        OnPropertyChanged(nameof(FavoriteButtonText));
-        StatusText = Loc.F("Msg_SelectedItem", favorite.ReferenceDisplay);
     }
 
     private void CopyBibleFavorite(BibleFavoriteVerseViewModel? favorite)
@@ -5521,6 +5716,7 @@ public sealed partial class MainViewModel : ObservableObject
 
         EndFreePageProjectionForLibraryContent();
         ActiveProjectionContent = snapshot;
+        RecordProjectedToday(snapshot);
         return true;
     }
 
@@ -5554,7 +5750,8 @@ public sealed partial class MainViewModel : ObservableObject
             ItemId = section.SectionId,
             ItemOrder = section.SectionOrder,
             IsTitleSlide = section.SectionOrder <= 1,
-            SourceKey = song.Title
+            SourceKey = song.Title,
+            Style = section.Style
         };
     }
 
@@ -5675,7 +5872,7 @@ public sealed partial class MainViewModel : ObservableObject
                 return false;
             }
 
-            SetResults([paragraph], paragraph.ParagraphId);
+            ShowSavedParagraph(paragraph);
             StatusText = Loc.F("Msg_SelectedParagraph", paragraph.ParagraphNumber);
             return true;
         }
@@ -5687,6 +5884,32 @@ public sealed partial class MainViewModel : ObservableObject
         }
     }
 
+    /// <summary>
+    /// A paragraph from Favorites, History or "Already projected". With a sermon open the results
+    /// list refuses new rows, so Project did nothing there: the paragraph is now chosen inside the
+    /// open sermon when it belongs to it, otherwise the open sermon is closed first.
+    /// </summary>
+    private void ShowSavedParagraph(ParagraphResultViewModel paragraph)
+    {
+        if (isSermonReadingMode)
+        {
+            var open = focusedSermonId == paragraph.SermonId
+                ? ParagraphResults.FirstOrDefault(candidate => candidate.ParagraphId == paragraph.ParagraphId)
+                : null;
+            if (open is not null)
+            {
+                // Cleared first: choosing the same paragraph again must also leave the Bible or the songs.
+                SelectedParagraph = null;
+                SelectedParagraph = open;
+                return;
+            }
+
+            ExitSermonReadingModeForGlobalSearch();
+        }
+
+        SetResults([paragraph], paragraph.ParagraphId);
+    }
+
     private async Task<ParagraphResultViewModel?> LoadParagraphAsync(int paragraphId)
     {
         await using var scope = scopeFactory.CreateAsyncScope();
@@ -5694,7 +5917,7 @@ public sealed partial class MainViewModel : ObservableObject
 
         var row = await dbContext.SermonParagraphs
             .AsNoTracking()
-            .Where(paragraph => paragraph.Id == paragraphId)
+            .Where(paragraph => paragraph.Id == paragraphId && paragraph.Sermon!.ContentType != Sermon.NeedsReviewContentType)
             .Select(paragraph => new
             {
                 ParagraphId = paragraph.Id,
@@ -5758,7 +5981,7 @@ public sealed partial class MainViewModel : ObservableObject
 
         var query = dbContext.SermonParagraphs
             .AsNoTracking()
-            .Where(paragraph => paragraph.SermonId == currentParagraph.SermonId);
+            .Where(paragraph => paragraph.SermonId == currentParagraph.SermonId && paragraph.Sermon!.ContentType != Sermon.NeedsReviewContentType);
 
         query = offset > 0
             ? query
@@ -5784,7 +6007,7 @@ public sealed partial class MainViewModel : ObservableObject
 
         var rows = await dbContext.SermonParagraphs
             .AsNoTracking()
-            .Where(paragraph => paragraph.SermonId == sermonId)
+            .Where(paragraph => paragraph.SermonId == sermonId && paragraph.Sermon!.ContentType != Sermon.NeedsReviewContentType)
             .OrderBy(paragraph => paragraph.ParagraphNumber)
             .Select(paragraph => new
             {
@@ -5979,6 +6202,7 @@ public sealed partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(PreviewHeader));
         OnPropertyChanged(nameof(PreviewMeta));
         OnPropertyChanged(nameof(PreviewText));
+        OnPropertyChanged(nameof(NextParagraphPreview));
         OnPropertyChanged(nameof(PreviewHighlightQuery));
         OnPropertyChanged(nameof(ProjectionParagraphTitle));
         OnPropertyChanged(nameof(ProjectionParagraphNumber));
@@ -6668,7 +6892,23 @@ public sealed partial class MainViewModel : ObservableObject
 
         if (projectionFontScaleStep > MinProjectionFontScaleStep)
         {
-            projectionFontScaleStep--;
+            // A long text is already shown smaller than the chosen size so that it fits. Go at once
+            // to the first step below what is on the screen, or A- seems to do nothing.
+            var shown = ProjectionFontScaleMultiplier * projectionShownFraction;
+            var before = projectionFontScaleStep;
+            do
+            {
+                projectionFontScaleStep--;
+            }
+            while (projectionFontScaleStep > MinProjectionFontScaleStep && ProjectionFontScaleMultiplier > shown - 0.01);
+
+            if (ProjectionFontScaleMultiplier > shown - 0.01)
+            {
+                projectionFontScaleStep = before;
+                StatusText = Loc.T("Msg_ProjectionTextAlreadyAtSmallest");
+                return;
+            }
+
             ApplyFontScaleChange();
             StatusText = Loc.F("Msg_ProjectionTextDecreased", projectionFontScaleStep * 5);
         }
@@ -7426,6 +7666,26 @@ public sealed partial class MainViewModel : ObservableObject
     /// The folder every backup is written to, beside the database. Resolved the same way as
     /// the backup writers above, so the button opens exactly where they save.
     /// </summary>
+    /// <summary>The folder chosen for the backup of this session, when it is still there.</summary>
+    private string? LatestBackupFolder() =>
+        File.Exists(LatestBackupPath) ? Path.GetDirectoryName(LatestBackupPath) : null;
+
+    /// <summary>Backups and restores start in the usual folder; a read-only disk must not block them.</summary>
+    private static string EnsureBackupsFolder()
+    {
+        var folder = ResolveBackupsFolder();
+        try
+        {
+            Directory.CreateDirectory(folder);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            App.LogStartupError("The backup folder could not be created.", ex);
+        }
+
+        return folder;
+    }
+
     private static string ResolveBackupsFolder()
     {
         var databasePath = MessageFlowDatabase.DefaultDatabasePath;
@@ -7447,7 +7707,8 @@ public sealed partial class MainViewModel : ObservableObject
         try
         {
             var backupFolder = ResolveBackupsFolder();
-            return Directory.Exists(backupFolder) && Directory.EnumerateFiles(backupFolder).Any();
+            return LatestBackupFolder() is not null ||
+                   (Directory.Exists(backupFolder) && Directory.EnumerateFiles(backupFolder).Any());
         }
         catch (Exception)
         {
@@ -7534,6 +7795,7 @@ public sealed partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(PreviewHeader));
         OnPropertyChanged(nameof(PreviewMeta));
         OnPropertyChanged(nameof(PreviewText));
+        OnPropertyChanged(nameof(NextParagraphPreview));
         OnPropertyChanged(nameof(ProjectionParagraphTitle));
         OnPropertyChanged(nameof(ProjectionParagraphNumber));
         OnPropertyChanged(nameof(SelectedParagraphText));
@@ -7638,6 +7900,10 @@ public sealed partial class MainViewModel : ObservableObject
 
     private void RaiseCommandStates()
     {
+        EditChurchSongCommand.RaiseCanExecuteChanged();
+        // Back stayed grey in an open sermon after a visit to the Bible or the songs.
+        OpenSermonCommand.RaiseCanExecuteChanged();
+        BackToSermonSearchResultsCommand.RaiseCanExecuteChanged();
         PreviousParagraphCommand.RaiseCanExecuteChanged();
         NextParagraphCommand.RaiseCanExecuteChanged();
         CopyCommand.RaiseCanExecuteChanged();
@@ -7738,9 +8004,7 @@ public sealed partial class MainViewModel : ObservableObject
         string StatusText,
         bool AutoPreviewFirstVerse,
         int? SelectedVerseNumber = null,
-        BibleListKind Kind = BibleListKind.None,
-        string? OpenBook = null,
-        int? OpenChapter = null);
+        BibleListKind Kind = BibleListKind.None);
 
     private sealed record PdfSourceScanResult(
         List<string> PdfFilePaths,

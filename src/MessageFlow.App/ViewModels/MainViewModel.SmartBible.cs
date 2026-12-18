@@ -5,27 +5,22 @@ using MessageFlow.App.Localization;
 using MessageFlow.Core.Localization;
 using MessageFlow.Data;
 using MessageFlow.Search;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace MessageFlow.App.ViewModels;
 
 /// <summary>
-/// 1.0.12 smart Bible search: scope chips, book prefix, tolerant word search grouped by chapter,
+/// 1.0.12 smart Bible search: phrase inside a book or chapter (1.0.13), book prefix, tolerant word search grouped by chapter,
 /// "did you mean", recent searches, and the in-chapter find bar (Ctrl+F).
 /// </summary>
 public sealed partial class MainViewModel
 {
     private const int MaxRecentBibleSearches = 10;
 
-    private BibleSearchScopeKind? chosenBibleScopeKind;
-    private BibleSearchScope effectiveBibleScope = BibleSearchScope.AllBible;
-    private string? openBibleBook;
-    private int? openBibleChapter;
-    private IReadOnlyList<string> queryBibleBooks = [];
-    private int? queryBibleChapter;
     private string bibleDidYouMean = string.Empty;
     private BibleListKind bibleListKind = BibleListKind.None;
-    private (BibleNavigationResult Result, string Query)? lastBibleSearchResult;
+    private (BibleNavigationResult Result, string Query, BibleSearchScope? PhraseScope, string Phrase)? lastBibleSearchResult;
     private bool isBibleFindBarOpen;
     private string bibleFindText = string.Empty;
     private string bibleFindStatus = string.Empty;
@@ -46,60 +41,139 @@ public sealed partial class MainViewModel
 
     public bool HasRecentBibleSearches => RecentBibleSearches.Count > 0;
 
-    // ---- Scope chips ----
+    // ---- F2: search a phrase inside the book or chapter written in the box ----
 
-    public bool IsBibleScopeAll
+    private BibleSearchScope? referenceBibleScope;
+    private BibleSearchScope? phraseBibleScope;
+    private string biblePhraseText = string.Empty;
+    private (int TranslationId, BibleSearchScope Scope, BibleScopePhraseSearch Search)? loadedPhraseScope;
+
+    /// <summary>"Search a phrase in 1 Samuel 2": shown while the box holds a reference.</summary>
+    public bool CanOpenBiblePhrase => referenceBibleScope is not null && !IsBiblePhraseOpen;
+
+    public string OpenBiblePhraseText =>
+        referenceBibleScope is null ? string.Empty : Loc.F("BiblePhrase_Open", DescribeBibleScope(referenceBibleScope));
+
+    public bool IsBiblePhraseOpen => phraseBibleScope is not null;
+
+    /// <summary>"In 1 Samuel 2", above the second search box.</summary>
+    public string BiblePhraseScopeText =>
+        phraseBibleScope is null ? string.Empty : Loc.F("BiblePhrase_In", DescribeBibleScope(phraseBibleScope));
+
+    public string BiblePhraseText
     {
-        get => effectiveBibleScope.Kind == BibleSearchScopeKind.AllBible;
-        set => ChooseBibleScope(value, BibleSearchScopeKind.AllBible);
+        get => biblePhraseText;
+        set
+        {
+            if (SetProperty(ref biblePhraseText, value ?? string.Empty) && IsBiblePhraseOpen)
+            {
+                QueueBibleSearch();
+            }
+        }
     }
 
-    public bool IsBibleScopeOldTestament
+    public RelayCommand OpenBiblePhraseCommand => openBiblePhraseCommand ??= new RelayCommand(() =>
     {
-        get => effectiveBibleScope.Kind == BibleSearchScopeKind.OldTestament;
-        set => ChooseBibleScope(value, BibleSearchScopeKind.OldTestament);
+        if (referenceBibleScope is { } scope)
+        {
+            SetPhraseScope(scope, string.Empty);
+            BiblePhraseFocusRequested?.Invoke(true);
+        }
+    });
+
+    /// <summary>×: back to the normal search, which shows the book or chapter of the box again.</summary>
+    public RelayCommand CloseBiblePhraseCommand => closeBiblePhraseCommand ??= new RelayCommand(() =>
+    {
+        SetPhraseScope(null, string.Empty);
+        QueueBibleSearch();
+        BiblePhraseFocusRequested?.Invoke(false);
+    });
+
+    private RelayCommand? openBiblePhraseCommand;
+    private RelayCommand? closeBiblePhraseCommand;
+
+    /// <summary>True: put the cursor in the phrase box; false: back in the normal box.</summary>
+    public event Action<bool>? BiblePhraseFocusRequested;
+
+    private void SetPhraseScope(BibleSearchScope? scope, string text)
+    {
+        phraseBibleScope = scope;
+        biblePhraseText = text;
+        OnPropertyChanged(nameof(BiblePhraseText));
+        RaiseBiblePhraseProperties();
     }
 
-    public bool IsBibleScopeNewTestament
+    /// <summary>The text of the normal box changed: which book or chapter does it name?</summary>
+    private void UpdateReferenceBibleScope()
     {
-        get => effectiveBibleScope.Kind == BibleSearchScopeKind.NewTestament;
-        set => ChooseBibleScope(value, BibleSearchScopeKind.NewTestament);
+        referenceBibleScope = BibleScopePhraseSearch.ScopeOf(BibleSearchText);
+        RaiseBiblePhraseProperties();
     }
 
-    public bool IsBibleScopeBook
+    private void RaiseBiblePhraseProperties()
     {
-        get => effectiveBibleScope.Kind == BibleSearchScopeKind.Book;
-        set => ChooseBibleScope(value, BibleSearchScopeKind.Book);
+        OnPropertyChanged(nameof(IsBiblePhraseOpen));
+        OnPropertyChanged(nameof(CanOpenBiblePhrase));
+        OnPropertyChanged(nameof(OpenBiblePhraseText));
+        OnPropertyChanged(nameof(BiblePhraseScopeText));
     }
 
-    public bool IsBibleScopeChapter
+    /// <summary>The verses of the scope that hold the phrase; without a phrase, the book or chapter itself.</summary>
+    private async Task<BibleNavigationResult> BuildBiblePhraseNavigationAsync(BibleSearchScope scope, string phrase, CancellationToken cancellationToken)
     {
-        get => effectiveBibleScope.Kind == BibleSearchScopeKind.Chapter;
-        set => ChooseBibleScope(value, BibleSearchScopeKind.Chapter);
+        if (string.IsNullOrWhiteSpace(phrase))
+        {
+            if (scope.Chapter is { } chapter)
+            {
+                return await BuildReferenceNavigationAsync(new BibleReference(scope.BookNames[0], chapter, null, true, string.Empty), cancellationToken);
+            }
+
+            var chapters = await LoadBibleChapterItemsAsync(scope.BookNames[0], cancellationToken);
+            return new BibleNavigationResult(
+                chapters,
+                [],
+                Loc.F("Status_ChaptersFound", Loc.Count(chapters.Count, "Count_Chapter_One", "Count_Chapter_Many"), Localizer.Instance.BookName(scope.BookNames[0])),
+                AutoPreviewFirstVerse: false,
+                Kind: BibleListKind.Chapters);
+        }
+
+        var translationId = GetEffectiveBibleTranslationId();
+        if (loadedPhraseScope is not { } loaded || loaded.TranslationId != translationId || loaded.Scope != scope)
+        {
+            await using var services = scopeFactory.CreateAsyncScope();
+            var database = services.ServiceProvider.GetRequiredService<MessageFlowDbContext>();
+            var book = scope.BookNames[0];
+            var verses = await database.BibleVerses
+                .AsNoTracking()
+                .Where(verse => verse.TranslationId == translationId && verse.BibleBook!.Name == book &&
+                                (scope.Chapter == null || verse.Chapter == scope.Chapter))
+                .OrderBy(verse => verse.Chapter)
+                .ThenBy(verse => verse.Verse)
+                .Select(verse => new BibleSearchResult(
+                    verse.Id,
+                    verse.TranslationId,
+                    verse.BibleTranslation!.Name,
+                    verse.BibleTranslation.Abbreviation,
+                    verse.BookId,
+                    verse.BibleBook!.Name,
+                    verse.BibleBook.BookOrder,
+                    verse.Chapter,
+                    verse.Verse,
+                    verse.Text))
+                .ToListAsync(cancellationToken);
+            loaded = (translationId, scope, await Task.Run(() => new BibleScopePhraseSearch(verses), cancellationToken));
+            loadedPhraseScope = loaded;
+        }
+
+        var hits = await Task.Run(() => loaded.Search.Search(phrase, cancellationToken), cancellationToken);
+        var results = hits.Select(hit => new BibleVerseResultViewModel(hit.Verse)).ToList();
+        return new BibleNavigationResult(
+            hits.Select((hit, rank) => BibleNavigationItemViewModel.ForPhraseHit(results[rank], hit.Matched)).ToList(),
+            results,
+            Loc.F("BiblePhrase_Status", Loc.Count(hits.Count, "Count_Verse_One", "Count_Verse_Many"), DescribeBibleScope(scope)),
+            AutoPreviewFirstVerse: false,
+            Kind: BibleListKind.SearchResults);
     }
-
-    /// <summary>The book the Book chip means: the one typed in the box, else the open one.</summary>
-    private IReadOnlyList<string> CurrentScopeBooks =>
-        queryBibleBooks.Count > 0
-            ? queryBibleBooks
-            : openBibleBook is null ? [] : [openBibleBook];
-
-    private int? CurrentScopeChapter =>
-        queryBibleBooks.Count == 1 && queryBibleChapter is not null
-            ? queryBibleChapter
-            : queryBibleBooks.Count == 0 ? openBibleChapter : null;
-
-    public bool HasBibleScopeBook => CurrentScopeBooks.Count > 0;
-
-    public bool HasBibleScopeChapter => CurrentScopeBooks.Count == 1 && CurrentScopeChapter is not null;
-
-    public string BibleScopeBookLabel =>
-        Loc.F("BibleScope_Book", string.Join(", ", CurrentScopeBooks.Select(Localizer.Instance.BookName)));
-
-    public string BibleScopeChapterLabel =>
-        HasBibleScopeChapter
-            ? Loc.F("BibleScope_Chapter", Localizer.Instance.BookReference(CurrentScopeBooks[0], CurrentScopeChapter!.Value))
-            : string.Empty;
 
     // ---- Did you mean / back / hints ----
 
@@ -291,86 +365,9 @@ public sealed partial class MainViewModel
         bibleFindIndex = -1;
     }
 
-    // ---- Scope handling ----
-
-    private void ChooseBibleScope(bool isChecked, BibleSearchScopeKind kind)
+    /// <summary>Records what the list now shows.</summary>
+    private void SetBibleListKind(BibleListKind kind)
     {
-        if (!isChecked)
-        {
-            return;
-        }
-
-        chosenBibleScopeKind = kind;
-        RaiseBibleScopeProperties();
-        if (!string.IsNullOrWhiteSpace(BibleSearchText) && !IsBibleReferenceText(BibleSearchText))
-        {
-            _ = SearchBibleAsync();
-        }
-    }
-
-    private BibleSearchScope? BuildChosenBibleScope()
-    {
-        return chosenBibleScopeKind switch
-        {
-            null => null,
-            BibleSearchScopeKind.AllBible => BibleSearchScope.AllBible,
-            BibleSearchScopeKind.OldTestament => BibleSearchScope.OldTestament,
-            BibleSearchScopeKind.NewTestament => BibleSearchScope.NewTestament,
-            BibleSearchScopeKind.Book when CurrentScopeBooks.Count > 0 => BibleSearchScope.ForBooks(CurrentScopeBooks),
-            BibleSearchScopeKind.Chapter when HasBibleScopeChapter => BibleSearchScope.ForChapter(CurrentScopeBooks[0], CurrentScopeChapter!.Value),
-            _ => BibleSearchScope.AllBible
-        };
-    }
-
-    /// <summary>What is open decides the default scope: an open chapter, else an open book, else everything.</summary>
-    private BibleSearchScope BuildOpenBibleScope()
-    {
-        if (openBibleBook is null)
-        {
-            return BibleSearchScope.AllBible;
-        }
-
-        return openBibleChapter is null
-            ? BibleSearchScope.ForBook(openBibleBook)
-            : BibleSearchScope.ForChapter(openBibleBook, openBibleChapter.Value);
-    }
-
-    private void SetEffectiveBibleScope(BibleSearchScope scope)
-    {
-        effectiveBibleScope = scope;
-        RaiseBibleScopeProperties();
-    }
-
-    private void RaiseBibleScopeProperties()
-    {
-        OnPropertyChanged(nameof(IsBibleScopeAll));
-        OnPropertyChanged(nameof(IsBibleScopeOldTestament));
-        OnPropertyChanged(nameof(IsBibleScopeNewTestament));
-        OnPropertyChanged(nameof(IsBibleScopeBook));
-        OnPropertyChanged(nameof(IsBibleScopeChapter));
-        OnPropertyChanged(nameof(HasBibleScopeBook));
-        OnPropertyChanged(nameof(HasBibleScopeChapter));
-        OnPropertyChanged(nameof(BibleScopeBookLabel));
-        OnPropertyChanged(nameof(BibleScopeChapterLabel));
-    }
-
-    /// <summary>Records what the list now shows; a newly opened chapter or book resets a chosen scope.</summary>
-    private void SetBibleListKind(BibleListKind kind, string? book = null, int? chapter = null)
-    {
-        if (kind is BibleListKind.ChapterVerses or BibleListKind.Chapters)
-        {
-            if (!string.Equals(openBibleBook, book, StringComparison.OrdinalIgnoreCase) || openBibleChapter != chapter)
-            {
-                chosenBibleScopeKind = null;
-            }
-
-            openBibleBook = book;
-            openBibleChapter = chapter;
-            queryBibleBooks = [];
-            queryBibleChapter = null;
-            SetEffectiveBibleScope(BuildOpenBibleScope());
-        }
-
         if (kind != BibleListKind.SearchResults)
         {
             BibleDidYouMean = string.Empty;
@@ -405,9 +402,7 @@ public sealed partial class MainViewModel
         var request = new SmartBibleSearchRequest(
             queryText,
             translationId,
-            language,
-            BuildChosenBibleScope(),
-            BuildOpenBibleScope());
+            language);
 
         SmartBibleSearchResponse? response;
         try
@@ -443,9 +438,6 @@ public sealed partial class MainViewModel
             return null;
         }
 
-        queryBibleBooks = response.ScopeFromQuery ? response.Query.Books.Select(book => book.Name).ToList() : [];
-        queryBibleChapter = response.ScopeFromQuery ? response.Query.Chapter : null;
-        SetEffectiveBibleScope(response.Scope);
         BibleDidYouMean = response.DidYouMean ?? string.Empty;
 
         var stems = string.Join(' ', response.HighlightStems);
@@ -469,11 +461,6 @@ public sealed partial class MainViewModel
             Loc.Count(verses.Count, "Count_BibleResult_One", "Count_BibleResult_Many"),
             Loc.Count(groups.Count, "Count_Chapter_One", "Count_Chapter_Many"),
             milliseconds.ToString(CultureInfo.CurrentCulture));
-        if (response.WidenedToAllBible)
-        {
-            status = Loc.F("Status_SmartBibleWidened", DescribeBibleScope(request.OpenScope!)) + " " + status;
-        }
-
         App.LogStartupMessage($"Smart Bible search: {verses.Count} results, scope={response.Scope.Kind}, {milliseconds} ms (rank {response.RankTime.TotalMilliseconds:F0} ms).");
         return new BibleNavigationResult(items, verses, status, AutoPreviewFirstVerse: false);
     }
@@ -535,16 +522,7 @@ public sealed partial class MainViewModel
             return;
         }
 
-        RememberBibleSearch(BibleSearchText);
-        if (bibleListKind == BibleListKind.SearchResults)
-        {
-            lastBibleSearchResult = (new BibleNavigationResult(
-                BibleNavigationItems.ToList(),
-                BibleResults.ToList(),
-                StatusText,
-                AutoPreviewFirstVerse: false), BibleSearchText);
-        }
-
+        KeepBibleSearchResults();
         var reference = new BibleReference(item.Verse.BookName, item.Verse.Chapter, item.Verse.Verse, true, string.Empty);
         var result = await BuildReferenceNavigationAsync(reference, CancellationToken.None);
         suppressBibleSearchQueue = true;
@@ -552,6 +530,24 @@ public sealed partial class MainViewModel
         suppressBibleSearchQueue = false;
         ApplyBibleNavigationResult(result, selectExactOrKeywordVerse: true);
         StatusText = result.StatusText;
+    }
+
+    /// <summary>Before a chapter opens from the results (its heading or a verse): "Back to results" needs them.</summary>
+    private void KeepBibleSearchResults()
+    {
+        if (bibleListKind == BibleListKind.SearchResults)
+        {
+            if (!IsBiblePhraseOpen)
+            {
+                RememberBibleSearch(BibleSearchText);
+            }
+
+            lastBibleSearchResult = (new BibleNavigationResult(
+                BibleNavigationItems.ToList(),
+                BibleResults.ToList(),
+                StatusText,
+                AutoPreviewFirstVerse: false), BibleSearchText, phraseBibleScope, BiblePhraseText);
+        }
     }
 
     /// <summary>Enter on a found verse: project it.</summary>
@@ -562,7 +558,11 @@ public sealed partial class MainViewModel
             return;
         }
 
-        RememberBibleSearch(BibleSearchText);
+        if (!IsBiblePhraseOpen)
+        {
+            RememberBibleSearch(BibleSearchText);
+        }
+
         SelectedBibleNavigationItem = item;
         SelectedBibleVerse = item.Verse;
         await ProjectCurrentBibleSelectionAsync();
@@ -578,6 +578,7 @@ public sealed partial class MainViewModel
         suppressBibleSearchQueue = true;
         BibleSearchText = last.Query;
         suppressBibleSearchQueue = false;
+        SetPhraseScope(last.PhraseScope, last.Phrase);
         BibleResults.ReplaceAll(last.Result.Verses);
         BibleNavigationItems.ReplaceAll(last.Result.Items);
         SetBibleListKind(BibleListKind.SearchResults);

@@ -26,6 +26,8 @@ using Microsoft.Extensions.DependencyInjection;
 // --sample <percent>: checks an even sample (every n-th item) of the song and Brother Frank lists;
 //   the longest sermon paragraphs, the longest verses and the synthetic cases stay complete.
 // --theme <id>: sermons, Bible and songs are shown on that theme (1.0.12), set in memory only.
+// --whole-library: 1.0.13, every sermon paragraph, Bible verse and song section at 1920x1080,
+//   1280x720 and 1366x768 (overflow, cut word, text change, below minimum, base/reduced/pages).
 
 Console.OutputEncoding = System.Text.Encoding.UTF8;
 Console.WriteLine("================================================================================");
@@ -65,6 +67,18 @@ if (!File.Exists(dbPath))
 }
 
 Console.WriteLine($"Database: {dbPath}");
+
+// 1.0.13 phase 2: real projection screens at 1920x1080 as PNG files.
+if (GetOption(args, "--gallery") is { } galleryFolder)
+{
+    return GalleryCheck.Run(new SqliteConnectionStringBuilder { DataSource = dbPath, Mode = SqliteOpenMode.ReadOnly }.ToString(), galleryFolder, GetOption(args, "--hymns"));
+}
+
+// 1.0.13 phase 2: every item of the library at 1920x1080, 1280x720 and 1366x768.
+if (args.Any(arg => string.Equals(arg, "--whole-library", StringComparison.OrdinalIgnoreCase)))
+{
+    return WholeLibraryCheck.Run(new SqliteConnectionStringBuilder { DataSource = dbPath, Mode = SqliteOpenMode.ReadOnly }.ToString(), args);
+}
 
 var connectionString = new SqliteConnectionStringBuilder
 {
@@ -393,8 +407,8 @@ var staThread = new Thread(() =>
         bool allOperatorSizes)
     {
         var snapshot = new ProjectedContentSnapshot(contentType, title, subtitle, text) { IsTitleSlide = isTitleSlide };
-        var fontWeight = contentType is ProjectionContentType.Bible or ProjectionContentType.Song ? FontWeights.Bold : FontWeights.SemiBold;
-        var textAlignment = contentType == ProjectionContentType.Song ? TextAlignment.Center : TextAlignment.Left;
+        var fontWeight = ProjectionAutoFitEngine.BodyWeight;
+        var textAlignment = TextAlignment.Center;
         var windowSubtitle = contentType == ProjectionContentType.Sermon ? subtitle : string.Empty;
 
         foreach (var screen in screenConfigs)
@@ -475,7 +489,8 @@ var staThread = new Thread(() =>
                 var larger = ProjectionAutoFitEngine.CalculateLayout(contentType, title, windowSubtitle, text, screen.Width, screen.Height, screen.Dpi, screen.Dpi, operatorScales[^1], isTitleSlide);
                 var smaller = ProjectionAutoFitEngine.CalculateLayout(contentType, title, windowSubtitle, text, screen.Width, screen.Height, screen.Dpi, screen.Dpi, operatorScales[1], isTitleSlide);
                 var expectedSmaller = Math.Max(autoLayout.MinimumReadableFontSize, autoLayout.FontSize * operatorScales[1]);
-                if (larger.FontSize > autoLayout.FontSize + 0.01 || !autoLayout.IsAtLargestFit)
+                // 1.0.13: A+ may grow a short text while it still fits; it never grows reduced text.
+                if (autoLayout.FitKind != ProjectionFitKind.Base && larger.FontSize > autoLayout.FontSize + 0.01)
                 {
                     Fail(ref operatorFailures, $"FAIL [{label}] A+ grew past the auto-fit size on {screen.Name}: {larger.FontSize:0.#} > {autoLayout.FontSize:0.#}.");
                 }

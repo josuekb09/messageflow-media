@@ -56,6 +56,13 @@ public sealed class ThemeEditorViewModel : ObservableObject
     private string message = string.Empty;
     private bool loading;
 
+    /// <summary>"Automatic" and the text colours, for themes and church songs.</summary>
+    public static IReadOnlyList<NamedChoice> CreateTextColorChoices() =>
+    [
+        new NamedChoice(null, Loc.T("Theme_TextAuto")),
+        .. TextColors.Select(color => new NamedChoice(color.Hex, Loc.T(color.NameKey), ThemeColors.TryParse(color.Hex, out var parsed) ? ThemeColors.Frozen(new SolidColorBrush(parsed)) : null))
+    ];
+
     public ThemeEditorViewModel(ProjectionThemeService service, string? selectedId, Action<string?>? useForFreePage)
     {
         this.service = service;
@@ -63,11 +70,7 @@ public sealed class ThemeEditorViewModel : ObservableObject
         Colors = ThemePalette.Colors.Select(color => new NamedChoice(color.Key, Loc.T(color.NameKey), color.Brush)).ToList();
         Gradients = ThemeGradients.All.Select(gradient => new NamedChoice(gradient.Id, Loc.T(gradient.NameKey), gradient.CreateBrush())).ToList();
         Motifs = [new NamedChoice(null, Loc.T("Motif_None")), .. ThemeMotifs.All.Select(motif => new NamedChoice(motif.Id, Loc.T(motif.NameKey)))];
-        TextColorChoices =
-        [
-            new NamedChoice(null, Loc.T("Theme_TextAuto")),
-            .. TextColors.Select(color => new NamedChoice(color.Hex, Loc.T(color.NameKey), ThemeColors.TryParse(color.Hex, out var parsed) ? ThemeColors.Frozen(new SolidColorBrush(parsed)) : null))
-        ];
+        TextColorChoices = CreateTextColorChoices();
         FontChoices = Fonts;
 
         SaveCommand = new RelayCommand(() => Save(asNew: editIsBuiltIn), () => CanSave);
@@ -75,6 +78,7 @@ public sealed class ThemeEditorViewModel : ObservableObject
         DeleteCommand = new RelayCommand(Delete, () => !editIsBuiltIn && service.Find(editId) is not null);
         ChoosePictureCommand = new RelayCommand(ChoosePicture);
         UseForFreePageCommand = new RelayCommand(() => useForFreePage?.Invoke(SelectedTheme?.Id), () => useForFreePage is not null && SelectedTheme is not null);
+        UseForLibraryCommand = new RelayCommand(() => UseForLibrary(SelectedTheme?.Id), () => SelectedTheme is not null);
 
         ReloadThemes(selectedId);
     }
@@ -101,6 +105,12 @@ public sealed class ThemeEditorViewModel : ObservableObject
 
     public RelayCommand UseForFreePageCommand { get; }
 
+    /// <summary>Only when the window was opened from the free page; elsewhere the button was always grey.</summary>
+    public bool CanUseForFreePage => useForFreePage is not null;
+
+    /// <summary>1.0.13: the selected theme becomes the theme of sermons, Bible and songs, remembered.</summary>
+    public RelayCommand UseForLibraryCommand { get; }
+
     /// <summary>Raised when the theme being edited changes, so the preview redraws.</summary>
     public event Action? PreviewChanged;
 
@@ -115,6 +125,7 @@ public sealed class ThemeEditorViewModel : ObservableObject
             }
 
             UseForFreePageCommand.RaiseCanExecuteChanged();
+            UseForLibraryCommand.RaiseCanExecuteChanged();
         }
     }
 
@@ -304,6 +315,20 @@ public sealed class ThemeEditorViewModel : ObservableObject
         }
     }
 
+    private void UseForLibrary(string? themeId)
+    {
+        if (themeId is null || service.Find(themeId) is not { } theme)
+        {
+            return;
+        }
+
+        service.SaveSettings(new ProjectionThemeSettings { ApplyToLibrary = true, LibraryThemeId = themeId });
+        OnPropertyChanged(nameof(ApplyToLibrary));
+        OnPropertyChanged(nameof(LibraryThemeText));
+        Message = Loc.F("Theme_UsedForLibrary", ProjectionThemeService.DisplayName(theme));
+        App.LogStartupMessage($"Theme for sermons, Bible and songs: {themeId}.");
+    }
+
     public string LibraryThemeText => Loc.F(
         "Theme_LibraryCurrent",
         service.LibraryTheme is { } theme ? ProjectionThemeService.DisplayName(theme) : Loc.T("Theme_Default"));
@@ -457,6 +482,13 @@ public sealed class ThemeEditorViewModel : ObservableObject
             service.SaveCustom(theme);
             Message = Loc.F("Theme_Saved", theme.Name);
             ReloadThemes(theme.Id);
+
+            // 1.0.13: with "also for sermons, Bible and songs" on, the theme just saved is the one
+            // they show (before, they kept the theme that was selected when the box was ticked).
+            if (service.Settings.ApplyToLibrary)
+            {
+                UseForLibrary(theme.Id);
+            }
         }
         catch (Exception ex)
         {

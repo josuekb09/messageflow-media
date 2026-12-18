@@ -1,0 +1,19 @@
+{
+  "source": "The printed book is the real source (Josué, 17 December 2026); each text below was read again on the photos. 18 keeps the PDF's \"thrones\": \"thornes\" in the book is a printer's typo.",
+  "lines": [
+    { "number": 57, "pdf": "They have built Him an altar in the evening dews and damps;", "book": "They have builded Him an altar in the evening dews and damps;" },
+    { "number": 67, "pdf": "My faithful Saviour, how rich His favors!", "book": "My faithful Saviour, how rich His favor!" },
+    { "number": 167, "pdf": "The emblem of suffering and shame,", "book": "The emblem of suff'ring and shame," },
+    { "number": 171, "pdf": "Far away in the depths of my spirit tonight", "book": "Far away in the depth of my spirit tonight" }
+  ],
+  "songs": [
+    {
+      "number": 180,
+      "stanzas": [
+        { "kind": "verse", "lines": ["Thou, my everlasting portion,", "More than friend or life to me,", "All along my pilgrim journey,", "Savior, let me walk with Thee.", "Close to Thee, close to Thee,", "Close to Thee, close to Thee;", "All along my pilgrim journey,", "Savior, let me walk with Thee."] },
+        { "kind": "verse", "lines": ["Not for ease or worldly pleasure,", "Nor for fame my prayer shall be;", "Gladly will I toil and suffer,", "Only let me walk with Thee.", "Close to Thee, close to Thee,", "Close to Thee, close to Thee;", "Gladly will I toil and suffer,", "Only let me walk with Thee."] },
+        { "kind": "verse", "lines": ["Lead me through the vale of shadows,", "Bear me o'er life's fitful sea;", "Then the gate of life eternal", "May I enter, Lord, with Thee.", "Close to Thee, close to Thee,", "Close to Thee, close to Thee;", "Then the gate of life eternal", "May I enter, Lord, with Thee."] }
+      ]
+    }
+  ]
+}

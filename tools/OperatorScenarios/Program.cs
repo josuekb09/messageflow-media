@@ -27,6 +27,8 @@ internal static class Program
 {
     private static int Main(string[] args)
     {
+        // Real pixels everywhere: at 150 % the pictures were taken beside the controls.
+        InputGuard.UseRealPixels();
         var options = Options.Parse(args);
         Directory.CreateDirectory(options.Out);
         var runner = new Runner(options);
@@ -65,6 +67,7 @@ internal sealed class Options
     public int SoakMinutes { get; private set; }
     public int MinAvailableMb { get; private set; } = 500;
     public bool Acceptance { get; private set; }
+    public bool Buttons { get; private set; }
     public string[] Only { get; private set; } = [];
 
     public static Options Parse(string[] args)
@@ -82,6 +85,7 @@ internal sealed class Options
                 case "--seed": options.Seed = int.Parse(value, CultureInfo.InvariantCulture); break;
                 case "--soak-minutes": options.SoakMinutes = int.Parse(value, CultureInfo.InvariantCulture); break;
                 case "--min-ram": options.MinAvailableMb = int.Parse(value, CultureInfo.InvariantCulture); break;
+                case "--buttons": options.Buttons = value == "1"; break;
                 case "--acceptance": options.Acceptance = value == "1"; break;
                 case "--only": options.Only = value.Split(',', StringSplitOptions.RemoveEmptyEntries); break;
             }
@@ -146,6 +150,12 @@ internal sealed partial class Runner : IDisposable
         {
             var language = Cases[code];
             PrepareLanguage(language);
+            if (options.Buttons)
+            {
+                RunButtonAudit(language);
+                continue;
+            }
+
             if (options.Acceptance)
             {
                 RunAcceptance(language);
@@ -193,6 +203,7 @@ internal sealed partial class Runner : IDisposable
             ("free-page", () => FreePage(language, run)),
             ("black-logo", BlackAndLogo),
             ("switch-language", () => SwitchLanguage(language)),
+            ("admin-needs-pin", AdminNeedsPin),
             ("longest-sermon", () => { SearchSermon(language.LongestSermonCode, "code-search"); OpenFirstSermon("longest-sermon-open"); }),
         };
         if (language.FrankQuery is not null)
@@ -259,8 +270,9 @@ internal sealed partial class Runner : IDisposable
         DismissModalDialogs();
         CloseUnexpectedWindows();
 
-        var ui = ComboText("UiLanguageBox");
-        var content = ComboText("ContentLanguageBox");
+        // 1.0.13: one language (menus and content), set only in Settings.
+        var ui = ShownLanguage();
+        var content = ui;
         if (ui != expectedUi || content != expectedContent)
         {
             languageChanges++;
@@ -299,7 +311,10 @@ internal sealed partial class Runner : IDisposable
         Keyboard.TypeSimultaneously(VirtualKeyShort.CONTROL, VirtualKeyShort.KEY_A);
         Keyboard.Type(query);
         var watch = Stopwatch.StartNew();
+        var mark = AppLogLength();
         Keyboard.Type(VirtualKeyShort.RETURN);
+        // The list still shows the previous search until the app says the new results are drawn.
+        WaitForAppLog(mark, "Sermon search:", $"the search for '{query}' gave no answer");
         WaitUntil(() => ItemCount("SermonResultsList") > 0, TimeSpan.FromSeconds(15), $"no sermon found for '{query}'");
         Record(timingName, watch.ElapsedMilliseconds);
     }
@@ -345,20 +360,12 @@ internal sealed partial class Runner : IDisposable
             Project();
         }
 
-        string[] targets = ["UiLanguageBox", "ContentLanguageBox", "TextSizeBox", "ParagraphResultsList", "ThisSermonChip", "LiveBackgroundBlack"];
+        // 1.0.13: language and S/M/L/XL are in Settings, out of the arrows' reach; the language
+        // is still checked after the keys by CheckInvariants.
+        string[] targets = ["ParagraphResultsList", "ThisSermonChip", "LiveBackgroundBlack", "SearchBox"];
         var focusTarget = targets[random.Next(targets.Length)];
         Foreground();
-        foreach (var comboId in new[] { "UiLanguageBox", "ContentLanguageBox", "TextSizeBox" })
-        {
-            if (TryFind(comboId) is { } open && open.Patterns.ExpandCollapse.TryGetPattern(out var expand) &&
-                expand.ExpandCollapseState.Value != FlaUI.Core.Definitions.ExpandCollapseState.Collapsed)
-            {
-                throw new StepFailure($"bench state: {comboId} drop-down was open before the keys");
-            }
-        }
-
         TryFind(focusTarget)?.Focus();
-        var sizeBefore = ComboText("TextSizeBox");
         VirtualKeyShort[] keys = [VirtualKeyShort.RIGHT, VirtualKeyShort.DOWN, VirtualKeyShort.NEXT, VirtualKeyShort.SPACE, VirtualKeyShort.LEFT, VirtualKeyShort.PRIOR, VirtualKeyShort.UP];
         for (var i = 0; i < count; i++)
         {
@@ -368,9 +375,9 @@ internal sealed partial class Runner : IDisposable
             Thread.Sleep(random.Next(15, 180));
         }
 
-        if (ComboText("TextSizeBox") != sizeBefore)
+        if (ShownLanguage() != expectedUi)
         {
-            throw new StepFailure($"text size changed by itself after keys on {focusTarget}: '{sizeBefore}' -> '{ComboText("TextSizeBox")}'");
+            throw new StepFailure($"language changed by itself after keys on {focusTarget}: '{expectedUi}' -> '{ShownLanguage()}'");
         }
     }
 
@@ -470,18 +477,97 @@ internal sealed partial class Runner : IDisposable
     {
         var others = Cases.Values.Where(other => other.Code != language.Code).ToList();
         var other = others[random.Next(others.Count)];
-        SelectComboItem("UiLanguageBox", other.NativeName);
-        expectedUi = other.NativeName;
+        ChooseLanguageInSettings(other);
         Thread.Sleep(random.Next(300, 1200));
         CheckInvariants();
-        if (ComboText("ContentLanguageBox") != expectedContent)
+        ChooseLanguageInSettings(language);
+        Thread.Sleep(300);
+    }
+
+    /// <summary>1.0.13: Settings button, the one language list, Close. Menus and content follow.</summary>
+    private void ChooseLanguageInSettings(LanguageCase language)
+    {
+        Foreground();
+        Find("SettingsButton").AsButton().Invoke();
+        var settings = WaitForDialog("SettingsLanguageBox", "Settings window did not open");
+        var combo = settings.FindFirstDescendant(cf => cf.ByAutomationId("SettingsLanguageBox")).AsComboBox();
+        combo.Expand();
+        Thread.Sleep(200);
+        var item = combo.Items.FirstOrDefault(candidate => candidate.Text == language.NativeName)
+            ?? throw new StepFailure($"{language.NativeName} not in the Settings language list");
+        item.Select();
+        Thread.Sleep(100);
+        combo.Collapse();
+        expectedUi = language.NativeName;
+        expectedContent = language.NativeName;
+        settings.FindFirstDescendant(cf => cf.ByAutomationId("SettingsCloseButton")).AsButton().Invoke();
+        Thread.Sleep(300);
+        if (ShownLanguage() != language.NativeName)
         {
-            throw new StepFailure("changing the menu language changed the content language");
+            throw new StepFailure($"Settings language {language.NativeName} not applied (shown: {ShownLanguage()})");
+        }
+    }
+
+    /// <summary>1.0.13: Ctrl+Shift+A asks for the PIN; Esc leaves without opening the administration.</summary>
+    private void AdminNeedsPin()
+    {
+        Foreground();
+        Keyboard.TypeSimultaneously(VirtualKeyShort.CONTROL, VirtualKeyShort.SHIFT, VirtualKeyShort.KEY_A);
+        var pin = WaitForDialog("AdminPinBox", "Ctrl+Shift+A did not ask for the administration PIN");
+        pin.Focus();
+        Keyboard.Type(VirtualKeyShort.ESCAPE);
+        Thread.Sleep(300);
+        if (app!.GetAllTopLevelWindows(automation).Any(w => w.FindFirstDescendant(cf => cf.ByAutomationId("AdminPinBox")) is not null))
+        {
+            throw new StepFailure("the PIN window did not close on Esc");
         }
 
-        SelectComboItem("UiLanguageBox", language.NativeName);
-        expectedUi = language.NativeName;
-        Thread.Sleep(300);
+        if (app.GetAllTopLevelWindows(automation).Any(w => w.Name == AdminTitles.GetValueOrDefault(CurrentContentCode())))
+        {
+            throw new StepFailure("the administration opened without the PIN");
+        }
+    }
+
+    private static readonly Dictionary<string, string> AdminTitles = new()
+    {
+        ["en"] = "Admin Tools",
+        ["fr"] = "Administration",
+        ["sw"] = "Zana za msimamizi",
+    };
+
+    private static readonly Dictionary<string, string> SettingsWords = new()
+    {
+        ["Settings"] = "en",
+        ["Réglages"] = "fr",
+        ["Mipangilio"] = "sw",
+    };
+
+    /// <summary>The language shown, read from the Settings button's text (menus and content share it).</summary>
+    private string ShownLanguage()
+    {
+        var name = TryFind("SettingsButton")?.Name ?? "";
+        return SettingsWords.TryGetValue(name, out var code) && Cases.TryGetValue(code, out var found)
+            ? found.NativeName
+            : $"(unknown: {name})";
+    }
+
+    private AutomationElement WaitForDialog(string automationId, string failure)
+    {
+        var end = DateTime.UtcNow.AddSeconds(10);
+        while (DateTime.UtcNow < end)
+        {
+            foreach (var candidate in app!.GetAllTopLevelWindows(automation))
+            {
+                if (candidate.FindFirstDescendant(cf => cf.ByAutomationId(automationId)) is not null)
+                {
+                    return candidate;
+                }
+            }
+
+            Thread.Sleep(150);
+        }
+
+        throw new StepFailure(failure);
     }
 
     private void CloseAndReopen(LanguageCase language, int run)
@@ -554,20 +640,21 @@ internal sealed partial class Runner : IDisposable
         var watch = Stopwatch.StartNew();
         // UseShellExecute: the app must not inherit this console's output handles.
         app = Application.Launch(new ProcessStartInfo(options.App) { WorkingDirectory = AppDirectory, UseShellExecute = true });
+        InputGuard.ProcessId = app.ProcessId;
         // The splash window comes first: wait for the top-level window that holds the search box.
         window = null;
         WaitUntil(() =>
         {
             window = app.GetAllTopLevelWindows(automation)
-                .FirstOrDefault(candidate => candidate.FindFirstDescendant(cf => cf.ByAutomationId("SearchBox")) is { IsEnabled: true });
+                .FirstOrDefault(candidate => candidate.FindFirstDescendant(cf => cf.ByAutomationId("SearchBox").Or(cf.ByAutomationId("BibleSearchBox"))) is { IsEnabled: true });
             return window is not null;
         }, TimeSpan.FromSeconds(120), "main window with the search box did not appear");
         Record("startup", watch.ElapsedMilliseconds);
         projectionExpected = false;
         window!.SetForeground();
         Thread.Sleep(300);
-        var ui = ComboText("UiLanguageBox");
-        var content = ComboText("ContentLanguageBox");
+        var ui = ShownLanguage();
+        var content = ui;
         if (ui != expectedUi || content != expectedContent)
         {
             failures.Add($"{language.Code} run {run} launch: languages after start were '{ui}'/'{content}', expected '{expectedUi}'/'{expectedContent}'");
@@ -620,14 +707,7 @@ internal sealed partial class Runner : IDisposable
             // else uses it, and that would turn the next step into a false "projection lost".
             DismissModalDialogs();
             Foreground();
-            foreach (var comboId in new[] { "UiLanguageBox", "ContentLanguageBox", "TextSizeBox" })
-            {
-                if (TryFind(comboId) is { } combo && combo.Patterns.ExpandCollapse.TryGetPattern(out var expand) &&
-                    expand.ExpandCollapseState.Value != FlaUI.Core.Definitions.ExpandCollapseState.Collapsed)
-                {
-                    expand.Collapse();
-                }
-            }
+            // 1.0.13: no drop-down of the operator window can be left open by the keys any more.
         }
         catch (Exception ex)
         {
@@ -691,17 +771,10 @@ internal sealed partial class Runner : IDisposable
 
         // Another program (an editor, a notification) can take the foreground; keys typed then
         // would go to it. Bring the operator window back and check it really has the keyboard.
-        for (var attempt = 0; attempt < 10; attempt++)
+        for (var attempt = 0; attempt < 30; attempt++)
         {
-            if (attempt > 0)
-            {
-                // A lone Alt press lets SetForegroundWindow succeed when Windows refuses it.
-                Keyboard.Press(VirtualKeyShort.ALT);
-                Keyboard.Release(VirtualKeyShort.ALT);
-            }
-
-            window.SetForeground();
-            Thread.Sleep(60 + attempt * 40);
+            InputGuard.BringToFront(window.Properties.NativeWindowHandle.ValueOrDefault);
+            Thread.Sleep(60 + Math.Min(attempt, 10) * 40);
             // Compare the window, not the process: the projection window belongs to the app too,
             // and on one screen it takes the keyboard after each projection (Ctrl+1 is lost there,
             // Esc closes it).
@@ -711,6 +784,7 @@ internal sealed partial class Runner : IDisposable
             }
         }
 
+        InputGuard.NeedKeyboard();
         throw new StepFailure($"focus: another program kept the foreground ({ForegroundTitle()})");
     }
 
@@ -722,7 +796,7 @@ internal sealed partial class Runner : IDisposable
     }
 
     /// <summary>Waits for a line the app writes in its log after this point.</summary>
-    private void WaitForAppLog(long from, string contains, string failure)
+    private void WaitForAppLog(long from, string contains, string failure, int seconds = 8)
     {
         WaitUntil(() =>
         {
@@ -730,7 +804,7 @@ internal sealed partial class Runner : IDisposable
             stream.Seek(from, SeekOrigin.Begin);
             using var reader = new StreamReader(stream);
             return reader.ReadToEnd().Contains(contains, StringComparison.Ordinal);
-        }, TimeSpan.FromSeconds(8), failure);
+        }, TimeSpan.FromSeconds(seconds), failure);
     }
 
     private string AppLogSince(long from)
@@ -739,6 +813,13 @@ internal sealed partial class Runner : IDisposable
         stream.Seek(from, SeekOrigin.Begin);
         using var reader = new StreamReader(stream);
         return reader.ReadToEnd();
+    }
+
+    private string LastAppLog(string contains)
+    {
+        using var stream = new FileStream(AppLog, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        using var reader = new StreamReader(stream);
+        return reader.ReadToEnd().Split('\n').Last(line => line.Contains(contains, StringComparison.Ordinal)).Trim();
     }
 
     private long AppLogLength() => File.Exists(AppLog) ? new FileInfo(AppLog).Length : 0;
@@ -933,7 +1014,7 @@ internal sealed partial class Runner : IDisposable
         }
         else
         {
-            element.Click();
+            Mouse.Click(element.GetClickablePoint());
         }
 
         Thread.Sleep(150);
@@ -1177,7 +1258,7 @@ internal sealed partial class Runner : IDisposable
                 Samples = memory.Count
             }
         };
-        var name = options.Acceptance ? $"summary-acceptance-{string.Join('-', options.Languages)}.json" : options.SoakMinutes > 0 ? $"summary-soak-{string.Join('-', options.Languages)}.json" : $"summary-{string.Join('-', options.Languages)}.json";
+        var name = options.Buttons ? "summary-buttons.json" : options.Acceptance ? $"summary-acceptance-{string.Join('-', options.Languages)}.json" : options.SoakMinutes > 0 ? $"summary-soak-{string.Join('-', options.Languages)}.json" : $"summary-{string.Join('-', options.Languages)}.json";
         File.WriteAllText(Path.Combine(options.Out, name), JsonSerializer.Serialize(summary, new JsonSerializerOptions { WriteIndented = true }));
         File.WriteAllLines(Path.Combine(options.Out, name.Replace(".json", "-memory.csv")), memory.Select(sample => $"{sample.When:HH:mm:ss},{sample.PrivateMb},{sample.WorkingMb}"));
         Log($"=== summary: crashes={crashes} languageChanges={languageChanges} lostProjections={lostProjections} modal={modalDialogs} logErrors={logErrorsSeen} failures={failures.Count}");

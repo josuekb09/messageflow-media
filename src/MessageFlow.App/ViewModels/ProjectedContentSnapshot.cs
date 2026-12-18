@@ -1,3 +1,5 @@
+using MessageFlow.Core.ChurchSongs;
+
 namespace MessageFlow.App.ViewModels;
 
 public enum ProjectionContentType
@@ -32,4 +34,7 @@ public sealed record ProjectedContentSnapshot(
     public string SourceKey { get; init; } = string.Empty;
 
     public bool IsTitleSlide { get; init; }
+
+    /// <summary>1.0.13 F5: look of a church-song slide; null for everything from the library.</summary>
+    public ChurchSlideStyle? Style { get; init; }
 }

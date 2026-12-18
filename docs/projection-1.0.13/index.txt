@@ -1,0 +1,30 @@
+01-EN-sermon-short.png: The Deity Of Jesus Christ VGR | Paragraph 84 | 78 px, page 1/1, 157 characters
+02-EN-sermon-long.png: Experiences VGR | Paragraph 85 | 62 px, page 1/2, 1124 characters
+03-EN-bible-short.png: John 11:35 (KJV) |  | 78 px, page 1/1, 11 characters
+04-EN-bible-long.png: Esther 8:9 (KJV) |  | 63.5 px, page 1/1, 528 characters
+05-EN-song-long.png: 196. A LA CROIX AUX PIEDS DU MAITRE | Slide 2 | 56.5 px, page 1/1, 479 characters
+06-FR-sermon-short.png: Les Maladies et les Afflictions | Paragraphe 111 | 78 px, page 1/1, 106 characters
+07-FR-sermon-long.png: Questions et Réponses | Paragraphe 145 | 62 px, page 1/2, 1141 characters
+08-FR-bible-short.png: Jean 11:35 (LSG) |  | 78 px, page 1/1, 13 characters
+09-FR-bible-long.png: Esther 8:9 (LSG) |  | 70.5 px, page 1/1, 425 characters
+10-FR-song-long.png: A58. LÀ DE L'AUTRE CÔTÉ | Couplet 1 | 72.5 px, page 1/1, 362 characters
+11-SW-sermon-short.png: Ukatili wa Dhambi, na Adhabu Iliyogharimu Kuondoa Dhambi Maishani Mwetu | Ibara 6 | 78 px, page 1/1, 105 characters
+12-SW-sermon-long.png: Kanisa na Hali Yake | Ibara 30 | 56 px, page 1/2, 1229 characters
+13-SW-bible-short.png: Yohana 11:35 (SWHULB) |  | 78 px, page 1/1, 12 characters
+14-SW-bible-long.png: Esta 8:9 (SWHULB) |  | 66.5 px, page 1/1, 463 characters
+15-SW-song-long.png: NI UHERI | Couplet - Slide 1 | 78 px, page 1/1, 236 characters
+16-EN-sermon-very-long-page1.png: Experiences VGR | Paragraph 46 | 56 px, page 1/4, 2649 characters
+17-EN-sermon-very-long-page2.png: Experiences VGR | Paragraph 46 | 56 px, page 2/4, 2649 characters
+18-EN-frank-paragraph.png: Circular Letter - September 1982 | Paragraph 18 | 56.5 px, page 1/1, 659 characters
+19-FR-frank-paragraph.png: Que signifie cette parabole? (1983-12-04, Krefeld) | Paragraph 27 | 61 px, page 1/1, 596 characters
+20-EN-size-S.png: The Resurrection Of Lazarus VGR | Paragraph 50 | 66.5 px, page 1/1, 143 characters
+21-EN-size-M.png: The Resurrection Of Lazarus VGR | Paragraph 50 | 78 px, page 1/1, 143 characters
+22-EN-size-L.png: The Resurrection Of Lazarus VGR | Paragraph 50 | 89.5 px, page 1/1, 143 characters
+23-EN-size-XL.png: The Resurrection Of Lazarus VGR | Paragraph 50 | 101.5 px, page 1/1, 143 characters
+24-theme-solid-white-sermon.png: The Resurrection Of Lazarus VGR | Paragraph 50 | 78 px, page 1/1, 143 characters
+25-theme-solid-white-bible.png: John 3:16 (KJV) |  | 78 px, page 1/1, 141 characters
+26-theme-gradient-parchment-sermon.png: The Resurrection Of Lazarus VGR | Paragraph 50 | 78 px, page 1/1, 143 characters
+27-theme-gradient-parchment-bible.png: John 3:16 (KJV) |  | 78 px, page 1/1, 141 characters
+28-theme-motif-dove-sermon.png: The Resurrection Of Lazarus VGR | Paragraph 50 | 78 px, page 1/1, 143 characters
+29-theme-motif-dove-bible.png: John 3:16 (KJV) |  | 78 px, page 1/1, 141 characters
+30-theme-motif-dove-song.png: A58. LÀ DE L'AUTRE CÔTÉ | Couplet 1 | 72.5 px, page 1/1, 362 characters

@@ -6,6 +6,8 @@ using MessageFlow.Search;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
+using MessageFlow.App.Services;
+
 namespace MessageFlow.App.ViewModels;
 
 public sealed partial class MainViewModel
@@ -72,6 +74,26 @@ public sealed partial class MainViewModel
                 App.LogStartupMessage($"Content language changed to {value.Code} by the operator.");
                 _ = ApplyContentLanguageAsync(previousLanguage);
             }
+        }
+    }
+
+    /// <summary>
+    /// 1.0.13 phase 5: the one language selector, in Settings. It sets the menus and the library
+    /// (sermons, Bible, songs) together.
+    /// </summary>
+    public AppLanguage SelectedLanguage
+    {
+        get => SelectedContentLanguage;
+        set
+        {
+            if (value is null)
+            {
+                return;
+            }
+
+            SelectedUiLanguage = value;
+            SelectedContentLanguage = value;
+            OnPropertyChanged();
         }
     }
 
@@ -152,12 +174,16 @@ public sealed partial class MainViewModel
             : Loc.F("Sermon_NoContentForLanguageDetail", SelectedContentLanguage.NativeName);
 
     public string SongEmptyStateTitle =>
-        HasSongContentForCurrentLanguage
+        IsChurchSongsOnly
+            ? Loc.T(ChurchIndex.Songs.Count == 0 ? "ChurchSong_NoneYet" : "Status_NoSongsFound")
+        : HasSongContentForCurrentLanguage
             ? Loc.T("Song_ReadyToSearch")
             : Loc.F("Song_NoContentForLanguage", SelectedContentLanguage.NativeName);
 
     public string SongEmptyStateDetail =>
-        HasSongContentForCurrentLanguage
+        IsChurchSongsOnly
+            ? Loc.T(ChurchIndex.Songs.Count == 0 ? "ChurchSong_NoneYetDetail" : "Song_SearchHintShort")
+        : HasSongContentForCurrentLanguage
             ? Loc.T("Song_SearchHintShort")
             : Loc.F("Song_NoContentForLanguageDetail", SelectedContentLanguage.NativeName);
 
@@ -379,21 +405,44 @@ public sealed partial class MainViewModel
 
     private void RebuildProjectionFontSizes()
     {
-        var selectedSize = SelectedProjectionFontSize?.FontSize;
-        ProjectionFontSizes.Clear();
-        ProjectionFontSizes.Add(new ProjectionFontSizeOption(Loc.T("Font_Small"), 48, 60));
-        ProjectionFontSizes.Add(new ProjectionFontSizeOption(Loc.T("Font_Medium"), 62, 76));
-        ProjectionFontSizes.Add(new ProjectionFontSizeOption(Loc.T("Font_Large"), 76, 92));
-        ProjectionFontSizes.Add(new ProjectionFontSizeOption(Loc.T("Font_ExtraLarge"), 90, 108));
-        SelectedProjectionFontSize = ProjectionFontSizes.FirstOrDefault(option =>
-                                         selectedSize is not null &&
-                                         Math.Abs(option.FontSize - selectedSize.Value) < 0.1) ??
-                                     ProjectionFontSizes.FirstOrDefault(option => Math.Abs(option.FontSize - 62) < 0.1) ??
-                                     ProjectionFontSizes.FirstOrDefault();
+        // 1.0.13: S / M / L / XL scale the base size of ProjectionSizeRule; the sizes shown are
+        // those of a 1080-line screen. The choice is kept between sessions.
+        var selectedKey = SelectedProjectionFontSize?.Key ?? ProjectionSizePreference.Load();
+        var medium = ProjectionSizeRule.BaseFontSize(1080);
+        var labels = new Dictionary<string, string>
+        {
+            ["S"] = Loc.T("Font_Small"),
+            ["M"] = Loc.T("Font_Medium"),
+            ["L"] = Loc.T("Font_Large"),
+            ["XL"] = Loc.T("Font_ExtraLarge")
+        };
+        loadingProjectionSizes = true;
+        try
+        {
+            ProjectionFontSizes.Clear();
+            foreach (var (key, factor) in ProjectionSizeRule.Presets)
+            {
+                var size = Math.Round(medium * factor);
+                ProjectionFontSizes.Add(new ProjectionFontSizeOption(labels[key], size, Math.Round(size * ProjectionSizeRule.LineHeightFactor))
+                {
+                    Key = key,
+                    Factor = factor
+                });
+            }
+
+            SelectedProjectionFontSize = ProjectionFontSizes.FirstOrDefault(option => option.Key == selectedKey) ??
+                                         ProjectionFontSizes.First(option => option.Key == "M");
+        }
+        finally
+        {
+            loadingProjectionSizes = false;
+        }
     }
 
     private void RefreshLocalizedProperties()
     {
+        RaiseBiblePhraseProperties();
+        OnPropertyChanged(nameof(ProjectedTodayHeaderText));
         OnPropertyChanged(nameof(SermonReadingHeader));
         OnPropertyChanged(nameof(CenterPanelTitle));
         OnPropertyChanged(nameof(RightPanelTitle));

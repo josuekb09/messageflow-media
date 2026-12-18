@@ -22,6 +22,12 @@ public sealed class Song
 
     public string Language { get; set; } = "en";
 
+    /// <summary>
+    /// Musical key printed in the songbook (Bb, Ab, C...). Shown to the operator only, never
+    /// projected. Empty when the book prints none.
+    /// </summary>
+    public string MusicalKey { get; set; } = string.Empty;
+
     public bool IsActive { get; set; } = true;
 
     public ICollection<SongSection> Sections { get; set; } = new List<SongSection>();

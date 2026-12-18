@@ -3,6 +3,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:infra="clr-namespace:MessageFlow.App.Infrastructure"
              xmlns:app="clr-namespace:MessageFlow.App"
+             xmlns:controls="clr-namespace:MessageFlow.App.Controls"
+             xmlns:loc="clr-namespace:MessageFlow.App.Localization"
              xmlns:sys="clr-namespace:System;assembly=System.Runtime"
              ShutdownMode="OnMainWindowClose">
     <Application.Resources>
@@ -10,6 +12,24 @@
         <ResourceDictionary.MergedDictionaries>
             <ResourceDictionary Source="Themes/DarkTheme.xaml" />
         </ResourceDictionary.MergedDictionaries>
+
+        <!-- The one MessageFlow logo, as in assets\logo\messageflow.svg. Same colours in both themes. -->
+        <DrawingImage x:Key="MessageFlowLogo">
+            <DrawingImage.Drawing>
+                <DrawingGroup>
+                    <GeometryDrawing Brush="#2563EB">
+                        <GeometryDrawing.Geometry>
+                            <RectangleGeometry Rect="0,0,120,120" RadiusX="26" RadiusY="26" />
+                        </GeometryDrawing.Geometry>
+                    </GeometryDrawing>
+                    <GeometryDrawing Geometry="M34,86 V42 L60,70 L86,42 V86">
+                        <GeometryDrawing.Pen>
+                            <Pen Brush="#FFFFFF" Thickness="12" StartLineCap="Round" EndLineCap="Round" LineJoin="Round" />
+                        </GeometryDrawing.Pen>
+                    </GeometryDrawing>
+                </DrawingGroup>
+            </DrawingImage.Drawing>
+        </DrawingImage>
 
         <sys:Double x:Key="SpacingSmall">10</sys:Double>
         <sys:Double x:Key="SpacingMedium">14</sys:Double>
@@ -413,6 +433,23 @@
             <Setter Property="ScrollViewer.CanContentScroll" Value="False" />
             <Setter Property="VirtualizingStackPanel.ScrollUnit" Value="Pixel" />
             <Setter Property="infra:GentleScroll.WheelStep" Value="46" />
+            <!-- 1.0.13 F6: Windows' own template paints a disabled list white; the window starts
+                 disabled for a moment, so every list flashed white at startup. -->
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type ListBox}">
+                        <Border Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                Padding="1"
+                                SnapsToDevicePixels="True">
+                            <ScrollViewer Focusable="False" Padding="{TemplateBinding Padding}">
+                                <ItemsPresenter SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" />
+                            </ScrollViewer>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
 
         <Style TargetType="ListBoxItem">
@@ -555,6 +592,101 @@
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
+        </Style>
+
+        <!-- 1.0.13 F2: a box that looks like a search box: magnifier, grey text while empty, × to clear. -->
+        <Style TargetType="controls:SearchTextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+            <!-- WPF applies the padding a second time inside the content host: the room for the two icons is its margin. -->
+            <Setter Property="Padding" Value="0,6" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="controls:SearchTextBox">
+                        <Border x:Name="Chrome"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="{StaticResource BorderRadius}">
+                            <Grid>
+                                <Path Data="M7,1 A6,6 0 1 1 6.99,1 Z M11.4,11.4 L16,16"
+                                      Stroke="{DynamicResource MutedTextBrush}"
+                                      StrokeThickness="1.8"
+                                      StrokeStartLineCap="Round"
+                                      StrokeEndLineCap="Round"
+                                      Width="17"
+                                      Height="17"
+                                      Margin="13,0,0,0"
+                                      HorizontalAlignment="Left"
+                                      VerticalAlignment="Center"
+                                      IsHitTestVisible="False" />
+                                <ScrollViewer x:Name="PART_ContentHost"
+                                              Margin="36,0,34,0"
+                                              Background="Transparent" />
+                                <TextBlock x:Name="Hint"
+                                           Text="{TemplateBinding Placeholder}"
+                                           Foreground="{DynamicResource MutedTextBrush}"
+                                           FontSize="{TemplateBinding FontSize}"
+                                           Margin="38,0,12,0"
+                                           VerticalAlignment="Center"
+                                           TextTrimming="CharacterEllipsis"
+                                           IsHitTestVisible="False"
+                                           Visibility="Collapsed" />
+                                <Button x:Name="PART_Clear"
+                                        Width="30"
+                                        MinHeight="0"
+                                        Padding="0"
+                                        Margin="0,3,3,3"
+                                        HorizontalAlignment="Right"
+                                        Focusable="False"
+                                        Background="Transparent"
+                                        BorderThickness="0"
+                                        Foreground="{DynamicResource MutedTextBrush}"
+                                        Content="&#x2715;"
+                                        ToolTip="{loc:Tr Tip_SearchClear}"
+                                        AutomationProperties.Name="{loc:Tr Tip_SearchClear}" />
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="Text" Value="">
+                                <Setter TargetName="Hint" Property="Visibility" Value="Visible" />
+                                <Setter TargetName="PART_Clear" Property="Visibility" Value="Collapsed" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                                <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource DisabledBackgroundBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource DisabledTextBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- 1.0.13 F3: "✓ 21:32" on a list row projected today; nothing on the others. -->
+        <infra:ProjectedTimeConverter x:Key="ProjectedTimeConverter" />
+        <Style x:Key="ProjectedBadgeStyle" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+            <Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Margin" Value="8,2,0,0" />
+            <Setter Property="HorizontalAlignment" Value="Right" />
+            <Setter Property="VerticalAlignment" Value="Top" />
+            <Setter Property="AutomationProperties.AutomationId" Value="ProjectedBadge" />
+            <Setter Property="ToolTip" Value="{loc:Tr ProjectedToday_BadgeTooltip}" />
+            <Setter Property="Text">
+                <Setter.Value>
+                    <MultiBinding Converter="{StaticResource ProjectedTimeConverter}">
+                        <Binding />
+                        <Binding Path="DataContext.ProjectedTodayLog" RelativeSource="{RelativeSource AncestorType=ListBox}" />
+                        <Binding Path="DataContext.ProjectedTodayVersion" RelativeSource="{RelativeSource AncestorType=ListBox}" />
+                    </MultiBinding>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="Text" Value="">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                </Trigger>
+            </Style.Triggers>
         </Style>
 
         <!-- 1.0.12: small outline button for toolbars (find bar, free page). -->

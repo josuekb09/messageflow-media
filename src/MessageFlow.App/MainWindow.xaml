@@ -10,7 +10,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         mc:Ignorable="d"
         Title="MessageFlow"
-        Icon="pack://application:,,,/Assets/Brand/messageflow-app-icon-1024.png"
+        Icon="pack://application:,,,/Assets/MessageFlow.ico"
         Height="720"
         Width="1180"
         MinHeight="600"
@@ -204,20 +204,10 @@
                             Orientation="Horizontal"
                             Margin="0,0,18,4"
                             VerticalAlignment="Center">
-                    <!-- Inline mark only. This follows AccentBrush, so it reads sky blue in
-                         the dark theme and gold in the light one. The app's fixed identity -
-                         window/taskbar icon, the .exe icon, the shortcut and the installer -
-                         stays permanently gold and is unaffected by this. -->
-                    <Path Data="M5.7,19.7 L5.7,7.7 L14,15.9 L22.3,7.7 L22.3,19.7"
-                          Stroke="{DynamicResource AccentBrush}"
-                          StrokeThickness="3.2"
-                          StrokeStartLineCap="Round"
-                          StrokeEndLineCap="Round"
-                          StrokeLineJoin="Round"
-                          Width="28"
-                          Height="28"
-                          Stretch="None"
-                          Margin="0,0,9,0" />
+                    <Image Source="{StaticResource MessageFlowLogo}"
+                           Width="30"
+                           Height="30"
+                           Margin="0,0,10,0" />
                     <TextBlock Text="MessageFlow"
                                FontSize="20"
                                FontWeight="SemiBold"
@@ -268,18 +258,7 @@
                      binds the same SelectedSourceFilter and SelectedYear state. Two controls for
                      one filter left the operator unsure which one was in effect. -->
 
-                <ComboBox x:Name="TextSizeBox"
-                          Grid.Column="5"
-                          Style="{StaticResource TopToolbarComboBoxStyle}"
-                          Margin="0,0,8,6"
-                          ItemsSource="{Binding ProjectionFontSizes}"
-                          SelectedItem="{Binding SelectedProjectionFontSize}"
-                          DisplayMemberPath="Label"
-                          TextSearch.TextPath="Label"
-                          MinWidth="124"
-                          Width="132"
-                          ToolTip="{loc:Tr Toolbar_FontSizeTooltip}"
-                          VerticalContentAlignment="Center" />
+                <!-- 1.0.13: the S / M / L / XL default size is in Settings; A- / Fit / A+ stay here. -->
 
                 <Button Content="A-"
                         Style="{StaticResource GhostButtonStyle}"
@@ -311,44 +290,8 @@
                         FontSize="14"
                         ToolTip="{loc:Tr Toolbar_IncreaseTextTooltip}" />
 
-                <!-- 1.0.12: menus and library each have their own language, saved apart. -->
-                <TextBlock Text="{loc:Tr Lang_InterfaceLabel}"
-                           VerticalAlignment="Center"
-                           Margin="0,0,6,6"
-                           Foreground="{DynamicResource SecondaryTextBrush}" />
-                <ComboBox x:Name="UiLanguageBox"
-                          Style="{StaticResource TopToolbarComboBoxStyle}"
-                          Margin="0,0,10,6"
-                          ItemsSource="{Binding AvailableUiLanguages}"
-                          SelectedItem="{Binding SelectedUiLanguage}"
-                          DisplayMemberPath="NativeName"
-                          MinWidth="118"
-                          MaxWidth="148"
-                          ToolTip="{loc:Tr Lang_SelectorTooltip}"
-                          AutomationProperties.AutomationId="UiLanguageBox"
-                          VerticalContentAlignment="Center" />
-                <TextBlock Text="{loc:Tr Lang_ContentLabel}"
-                           VerticalAlignment="Center"
-                           Margin="0,0,6,6"
-                           Foreground="{DynamicResource SecondaryTextBrush}" />
-                <ComboBox x:Name="ContentLanguageBox"
-                          Style="{StaticResource TopToolbarComboBoxStyle}"
-                          Margin="0,0,10,6"
-                          ItemsSource="{Binding AvailableUiLanguages}"
-                          SelectedItem="{Binding SelectedContentLanguage}"
-                          DisplayMemberPath="NativeName"
-                          MinWidth="118"
-                          MaxWidth="148"
-                          ToolTip="{loc:Tr Lang_ContentTooltip}"
-                          AutomationProperties.AutomationId="ContentLanguageBox"
-                          VerticalContentAlignment="Center" />
-
-                <CheckBox Content="{loc:Tr Theme_Light}"
-                          IsChecked="{Binding IsLightTheme}"
-                          Margin="0,0,0,6"
-                          MinHeight="40"
-                          VerticalAlignment="Center"
-                          ToolTip="{loc:Tr Theme_LightTooltip}" />
+                <!-- 1.0.13: one language, the theme and the other settings are in Settings (bottom right),
+                     out of reach of the arrow keys used during the service. -->
                 </WrapPanel>
             </Grid>
         </Border>
@@ -668,6 +611,14 @@
                                          ItemsSource="{Binding SermonResults}"
                                          SelectedItem="{Binding SelectedSermon}"
                                          ItemContainerStyle="{StaticResource SermonCardItemStyle}">
+                                    <ListBox.Resources>
+                                        <!-- The app-wide ScrollViewer style sets CanContentScroll="False" on the ScrollViewer
+                                             inside this list, which beats the attached property above: every card was built
+                                             (798 for the longest sermon, 3 to 7 seconds). -->
+                                        <Style TargetType="ScrollViewer" BasedOn="{StaticResource {x:Type ScrollViewer}}">
+                                            <Setter Property="CanContentScroll" Value="True" />
+                                        </Style>
+                                    </ListBox.Resources>
                                     <ListBox.Style>
                                         <Style TargetType="ListBox" BasedOn="{StaticResource {x:Type ListBox}}">
                                             <Setter Property="Visibility" Value="Visible" />
@@ -694,6 +645,7 @@
                                                          <RowDefinition Height="Auto" />
                                                          <RowDefinition Height="Auto" />
                                                      </Grid.RowDefinitions>
+                                                     <TextBlock Style="{StaticResource ProjectedBadgeStyle}" />
                                                      <!-- Document-type chip, above the title. -->
                                                      <Border HorizontalAlignment="Left"
                                                              Margin="0,0,0,8"
@@ -752,7 +704,7 @@
 
                                 <StackPanel>
                                     <DockPanel Margin="4,0,4,8"
-                                               LastChildFill="True">
+                                               LastChildFill="False">
                                         <ComboBox DockPanel.Dock="Right"
                                                   ItemsSource="{Binding BibleTranslations}"
                                                   ToolTip="{loc:Tr Tip_BibleTranslation}"
@@ -801,70 +753,61 @@
                                                        FontWeight="SemiBold" />
                                         </Border>
 
-                                        <TextBlock Text="{loc:Tr Bible_SearchHint}"
-                                                   Foreground="{DynamicResource MutedTextBrush}"
-                                                   FontSize="13"
-                                                   VerticalAlignment="Center"
-                                                   TextWrapping="Wrap" />
                                     </DockPanel>
-                                    <TextBox x:Name="BibleSearchBox"
+                                    <controls:SearchTextBox x:Name="BibleSearchBox"
                                              Text="{Binding BibleSearchText, UpdateSourceTrigger=PropertyChanged}"
+                                             Placeholder="{loc:Tr Bible_SearchPlaceholder}"
                                              ToolTip="{loc:Tr Bible_SearchTooltip}"
                                              VerticalContentAlignment="Center" />
 
-                                    <!-- 1.0.12: where to look for the words. Follows what is open; one click changes it. -->
-                                    <WrapPanel x:Name="BibleScopeChips" Margin="0,10,0,0">
-                                        <RadioButton GroupName="BibleScope"
-                                                     Style="{StaticResource ScopeChipStyle}"
-                                                     ToolTip="{loc:Tr Tip_BibleScope}"
-                                                     Content="{loc:Tr BibleScope_All}"
-                                                     AutomationProperties.AutomationId="BibleScopeAll"
-                                                     IsChecked="{Binding IsBibleScopeAll, Mode=TwoWay}" />
-                                        <RadioButton GroupName="BibleScope"
-                                                     Style="{StaticResource ScopeChipStyle}"
-                                                     ToolTip="{loc:Tr Tip_BibleScope}"
-                                                     Content="{loc:Tr BibleScope_OT}"
-                                                     AutomationProperties.AutomationId="BibleScopeOT"
-                                                     IsChecked="{Binding IsBibleScopeOldTestament, Mode=TwoWay}" />
-                                        <RadioButton GroupName="BibleScope"
-                                                     Style="{StaticResource ScopeChipStyle}"
-                                                     ToolTip="{loc:Tr Tip_BibleScope}"
-                                                     Content="{loc:Tr BibleScope_NT}"
-                                                     AutomationProperties.AutomationId="BibleScopeNT"
-                                                     IsChecked="{Binding IsBibleScopeNewTestament, Mode=TwoWay}" />
-                                        <RadioButton GroupName="BibleScope"
-                                                     ToolTip="{loc:Tr Tip_BibleScope}"
-                                                     Content="{Binding BibleScopeBookLabel}"
-                                                     AutomationProperties.AutomationId="BibleScopeBook"
-                                                     IsChecked="{Binding IsBibleScopeBook, Mode=TwoWay}">
-                                            <RadioButton.Style>
-                                                <Style TargetType="RadioButton" BasedOn="{StaticResource ScopeChipStyle}">
-                                                    <Setter Property="Visibility" Value="Collapsed" />
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding HasBibleScopeBook}" Value="True">
-                                                            <Setter Property="Visibility" Value="Visible" />
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </RadioButton.Style>
-                                        </RadioButton>
-                                        <RadioButton GroupName="BibleScope"
-                                                     ToolTip="{loc:Tr Tip_BibleScope}"
-                                                     Content="{Binding BibleScopeChapterLabel}"
-                                                     AutomationProperties.AutomationId="BibleScopeChapter"
-                                                     IsChecked="{Binding IsBibleScopeChapter, Mode=TwoWay}">
-                                            <RadioButton.Style>
-                                                <Style TargetType="RadioButton" BasedOn="{StaticResource ScopeChipStyle}">
-                                                    <Setter Property="Visibility" Value="Collapsed" />
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding HasBibleScopeChapter}" Value="True">
-                                                            <Setter Property="Visibility" Value="Visible" />
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </RadioButton.Style>
-                                        </RadioButton>
-                                    </WrapPanel>
+                                    <!-- 1.0.13 F2: a reference in the box offers to search inside that book or chapter. -->
+                                    <Button x:Name="OpenBiblePhraseButton"
+                                            Margin="0,8,0,0"
+                                            HorizontalAlignment="Stretch"
+                                            Style="{StaticResource CompactGhostButtonStyle}"
+                                            BorderBrush="{DynamicResource AccentBrush}"
+                                            AutomationProperties.AutomationId="OpenBiblePhraseButton"
+                                            AutomationProperties.Name="{Binding OpenBiblePhraseText}"
+                                            ToolTip="{loc:Tr Tip_BiblePhraseOpen}"
+                                            Command="{Binding OpenBiblePhraseCommand}"
+                                            Visibility="{Binding CanOpenBiblePhrase, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                        <TextBlock Text="{Binding OpenBiblePhraseText}" TextWrapping="Wrap" TextAlignment="Center" />
+                                    </Button>
+
+                                    <Border Margin="0,8,0,0"
+                                            Padding="8,4,8,8"
+                                            Background="{DynamicResource CardBackgroundBrush}"
+                                            BorderBrush="{DynamicResource AccentBrush}"
+                                            BorderThickness="1"
+                                            CornerRadius="8"
+                                            Visibility="{Binding IsBiblePhraseOpen, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                        <StackPanel>
+                                            <DockPanel LastChildFill="True">
+                                                <Button DockPanel.Dock="Right"
+                                                        Style="{StaticResource CompactGhostButtonStyle}"
+                                                        Content="&#x2715;"
+                                                        AutomationProperties.AutomationId="CloseBiblePhraseButton"
+                                                        ToolTip="{loc:Tr Tip_BiblePhraseClose}"
+                                                        AutomationProperties.Name="{loc:Tr Tip_BiblePhraseClose}"
+                                                        Command="{Binding CloseBiblePhraseCommand}" />
+                                                <TextBlock Text="{Binding BiblePhraseScopeText}"
+                                                           AutomationProperties.AutomationId="BiblePhraseScope"
+                                                           Margin="2,0,6,0"
+                                                           VerticalAlignment="Center"
+                                                           FontWeight="SemiBold"
+                                                           FontSize="14"
+                                                           Foreground="{DynamicResource AccentBrush}"
+                                                           TextTrimming="CharacterEllipsis" />
+                                            </DockPanel>
+                                            <controls:SearchTextBox x:Name="BiblePhraseBox"
+                                                                    Margin="0,4,0,0"
+                                                                    MinHeight="38"
+                                                                    Text="{Binding BiblePhraseText, UpdateSourceTrigger=PropertyChanged}"
+                                                                    Placeholder="{loc:Tr BiblePhrase_Placeholder}"
+                                                                    AutomationProperties.Name="{Binding BiblePhraseScopeText}"
+                                                                    VerticalContentAlignment="Center" />
+                                        </StackPanel>
+                                    </Border>
 
                                     <Button Margin="2,2,0,0"
                                             Style="{StaticResource LinkButtonStyle}"
@@ -989,6 +932,7 @@
                                                             <RowDefinition Height="Auto" />
                                                             <RowDefinition Height="Auto" />
                                                         </Grid.RowDefinitions>
+                                                        <TextBlock Style="{StaticResource ProjectedBadgeStyle}" />
                                                         <TextBlock Text="{Binding PrimaryText}"
                                                                    TextWrapping="Wrap"
                                                                    LineHeight="22">
@@ -1032,6 +976,7 @@
                                                         <controls:HighlightedTextBlock Grid.Row="2"
                                                                    SourceText="{Binding PreviewText}"
                                                                    MatchStems="{Binding HighlightStems}"
+                                                                   MatchRanges="{Binding HighlightRanges}"
                                                                    Foreground="{DynamicResource SecondaryTextBrush}"
                                                                    FontSize="14"
                                                                    LineHeight="21"
@@ -1062,8 +1007,8 @@
                                         </ListBox.ItemTemplate>
                                     </ListBox>
 
-                                    <Border Margin="12,22,12,0"
-                                            Padding="16"
+                                    <Border Margin="4,8,4,0"
+                                            Padding="12,10"
                                             Background="{DynamicResource CardBackgroundBrush}"
                                             BorderBrush="{DynamicResource BorderBrush}"
                                             BorderThickness="1"
@@ -1083,19 +1028,32 @@
                                                 </Style.Triggers>
                                             </Style>
                                         </Border.Style>
+                                        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                                         <StackPanel>
-                                            <TextBlock Text="{loc:Tr Bible_ReadyToSearch}"
-                                                       Foreground="{DynamicResource PrimaryTextBrush}"
-                                                       FontSize="15"
-                                                       FontWeight="SemiBold"
-                                                       TextWrapping="Wrap" />
-                                            <TextBlock Text="{loc:Tr Bible_SearchHint}"
-                                                       Margin="0,6,0,0"
-                                                       Foreground="{DynamicResource MutedTextBrush}"
-                                                       FontSize="13"
-                                                       TextWrapping="Wrap" />
+                                            <!-- The hint gives its place to the earlier searches: on a small screen they were cut off. -->
+                                            <StackPanel>
+                                                <StackPanel.Style>
+                                                    <Style TargetType="StackPanel">
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding HasRecentBibleSearches}" Value="True">
+                                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </StackPanel.Style>
+                                                <TextBlock Text="{loc:Tr Bible_ReadyToSearch}"
+                                                           Foreground="{DynamicResource PrimaryTextBrush}"
+                                                           FontSize="15"
+                                                           FontWeight="SemiBold"
+                                                           TextWrapping="Wrap" />
+                                                <TextBlock Text="{loc:Tr Bible_SearchHint}"
+                                                           Margin="0,6,0,0"
+                                                           Foreground="{DynamicResource MutedTextBrush}"
+                                                           FontSize="13"
+                                                           TextWrapping="Wrap" />
+                                            </StackPanel>
                                             <!-- 1.0.12: this session's word searches. -->
-                                            <StackPanel Margin="0,14,0,0"
+                                            <StackPanel
                                                         Visibility="{Binding HasRecentBibleSearches, Converter={StaticResource BooleanToVisibilityConverter}}">
                                                 <TextBlock Text="{loc:Tr Bible_RecentSearches}"
                                                            Foreground="{DynamicResource SecondaryTextBrush}"
@@ -1113,6 +1071,7 @@
                                                 </ItemsControl>
                                             </StackPanel>
                                         </StackPanel>
+                                        </ScrollViewer>
                                     </Border>
                                 </Grid>
 
@@ -1130,15 +1089,55 @@
                                 </Grid.RowDefinitions>
 
                                 <StackPanel>
-                                    <TextBlock Text="{loc:Tr Song_SearchHint}"
-                                               Margin="4,0,4,8"
-                                               Foreground="{DynamicResource MutedTextBrush}"
-                                               FontSize="13"
-                                               TextWrapping="Wrap" />
-                                    <TextBox x:Name="SongSearchBox"
+                                    <controls:SearchTextBox x:Name="SongSearchBox"
                                              Text="{Binding SongSearchText, UpdateSourceTrigger=PropertyChanged}"
+                                             Placeholder="{loc:Tr Song_SearchHint}"
                                              ToolTip="{loc:Tr Song_SearchTooltip}"
                                              VerticalContentAlignment="Center" />
+                                    <!-- 1.0.13 F5: the songs the church wrote itself. -->
+                                    <WrapPanel Margin="0,10,0,0">
+                                        <RadioButton x:Name="AllSongsChip"
+                                                     Style="{StaticResource ScopeChipStyle}"
+                                                     GroupName="SongList"
+                                                     Content="{loc:Tr ChurchSong_All}"
+                                                     IsChecked="{Binding IsAllSongs}" />
+                                        <RadioButton x:Name="ChurchSongsChip"
+                                                     Style="{StaticResource ScopeChipStyle}"
+                                                     GroupName="SongList"
+                                                     Content="{loc:Tr ChurchSong_List}"
+                                                     ToolTip="{loc:Tr ChurchSong_ListTooltip}"
+                                                     IsChecked="{Binding IsChurchSongsOnly}" />
+                                    </WrapPanel>
+                                    <WrapPanel>
+                                        <Button x:Name="NewChurchSongButton"
+                                                Style="{StaticResource CompactGhostButtonStyle}"
+                                                Content="{loc:Tr ChurchSong_New}"
+                                                ToolTip="{loc:Tr ChurchSong_NewTooltip}"
+                                                Command="{Binding NewChurchSongCommand}"
+                                                Margin="0,0,6,6" />
+                                        <Button x:Name="EditChurchSongButton"
+                                                Style="{StaticResource CompactGhostButtonStyle}"
+                                                Content="{loc:Tr ChurchSong_Edit}"
+                                                ToolTip="{loc:Tr ChurchSong_EditTooltip}"
+                                                ToolTipService.ShowOnDisabled="True"
+                                                Command="{Binding EditChurchSongCommand}"
+                                                Margin="0,0,6,6" />
+                                        <StackPanel Orientation="Horizontal"
+                                                    Visibility="{Binding IsChurchSongsOnly, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                            <Button x:Name="ImportChurchSongsButton"
+                                                    Style="{StaticResource CompactGhostButtonStyle}"
+                                                    Content="{loc:Tr ChurchSong_Import}"
+                                                    ToolTip="{loc:Tr ChurchSong_ImportTooltip}"
+                                                    Click="ImportChurchSongs_Click"
+                                                    Margin="0,0,6,6" />
+                                            <Button x:Name="ExportChurchSongsButton"
+                                                    Style="{StaticResource CompactGhostButtonStyle}"
+                                                    Content="{loc:Tr ChurchSong_ExportAll}"
+                                                    ToolTip="{loc:Tr ChurchSong_ExportAllTooltip}"
+                                                    Click="ExportChurchSongs_Click"
+                                                    Margin="0,0,0,6" />
+                                        </StackPanel>
+                                    </WrapPanel>
                                 </StackPanel>
 
                                 <Grid Grid.Row="1">
@@ -1164,11 +1163,14 @@
                                                             <RowDefinition Height="Auto" />
                                                             <RowDefinition Height="Auto" />
                                                         </Grid.RowDefinitions>
-                                                        <TextBlock Text="{Binding Title}"
-                                                                   FontSize="16"
-                                                                   FontWeight="SemiBold"
-                                                                   TextWrapping="Wrap"
-                                                                   LineHeight="21" />
+                                                        <DockPanel>
+                                                            <TextBlock Style="{StaticResource ProjectedBadgeStyle}" DockPanel.Dock="Right" />
+                                                            <TextBlock Text="{Binding Title}"
+                                                                       FontSize="16"
+                                                                       FontWeight="SemiBold"
+                                                                       TextWrapping="Wrap"
+                                                                       LineHeight="21" />
+                                                        </DockPanel>
                                                         <TextBlock Grid.Row="1"
                                                                    Margin="0,8,0,0"
                                                                    Text="{Binding MetaLine}"
@@ -1314,10 +1316,13 @@
                                                                 <RowDefinition Height="Auto" />
                                                                 <RowDefinition Height="Auto" />
                                                             </Grid.RowDefinitions>
-                                                            <TextBlock Text="{Binding SermonTitle}"
-                                                                       FontSize="14"
-                                                                       FontWeight="SemiBold"
-                                                                       TextWrapping="Wrap" />
+                                                            <DockPanel>
+                                                                <TextBlock Style="{StaticResource ProjectedBadgeStyle}" DockPanel.Dock="Right" />
+                                                                <TextBlock Text="{Binding SermonTitle}"
+                                                                           FontSize="14"
+                                                                           FontWeight="SemiBold"
+                                                                           TextWrapping="Wrap" />
+                                                            </DockPanel>
                                                             <TextBlock Grid.Row="1"
                                                                        Margin="0,8,0,0"
                                                                        Text="{Binding Meta}"
@@ -1413,10 +1418,13 @@
                                                                 <RowDefinition Height="Auto" />
                                                                 <RowDefinition Height="Auto" />
                                                             </Grid.RowDefinitions>
-                                                            <TextBlock Text="{Binding DisplayLine}"
-                                                                       FontSize="14"
-                                                                       FontWeight="SemiBold"
-                                                                       TextWrapping="Wrap" />
+                                                            <DockPanel>
+                                                                <TextBlock Style="{StaticResource ProjectedBadgeStyle}" DockPanel.Dock="Right" />
+                                                                <TextBlock Text="{Binding DisplayLine}"
+                                                                           FontSize="14"
+                                                                           FontWeight="SemiBold"
+                                                                           TextWrapping="Wrap" />
+                                                            </DockPanel>
                                                             <TextBlock Grid.Row="1"
                                                                        Margin="0,8,0,0"
                                                                        Text="{Binding MetaLine}"
@@ -1618,6 +1626,7 @@
                                          Grid.Row="2"
                                          ItemsSource="{Binding SavedFreePages}"
                                          SelectedItem="{Binding SelectedSavedFreePage}"
+                                         PreviewMouseLeftButtonDown="SavedFreePagesList_PreviewMouseLeftButtonDown"
                                          BorderThickness="0"
                                          Background="Transparent"
                                          ScrollViewer.HorizontalScrollBarVisibility="Disabled">
@@ -1746,6 +1755,14 @@
                              ItemsSource="{Binding ParagraphResults}"
                              SelectedItem="{Binding SelectedParagraph}"
                              SelectionChanged="ParagraphResultsList_SelectionChanged">
+                        <ListBox.Resources>
+                            <!-- The app-wide ScrollViewer style sets CanContentScroll="False" on the ScrollViewer
+                                 inside this list, which beats the attached property above: every card was built
+                                 (798 for the longest sermon, 3 to 7 seconds). -->
+                            <Style TargetType="ScrollViewer" BasedOn="{StaticResource {x:Type ScrollViewer}}">
+                                <Setter Property="CanContentScroll" Value="True" />
+                            </Style>
+                        </ListBox.Resources>
                         <ListBox.Style>
                             <Style TargetType="ListBox" BasedOn="{StaticResource {x:Type ListBox}}">
                                 <Setter Property="Visibility" Value="Visible" />
@@ -1791,6 +1808,7 @@
                                                            FontWeight="SemiBold"
                                                            FontSize="15"
                                                            DockPanel.Dock="Left" />
+                                                <TextBlock Style="{StaticResource ProjectedBadgeStyle}" DockPanel.Dock="Right" />
                                                 <TextBlock Text="{Binding PageLabel}"
                                                            Foreground="{DynamicResource MutedTextBrush}"
                                                            FontSize="13"
@@ -1870,7 +1888,6 @@
                                             <Grid.RowDefinitions>
                                                 <RowDefinition Height="Auto" />
                                                 <RowDefinition Height="Auto" />
-                                                <RowDefinition Height="Auto" />
                                             </Grid.RowDefinitions>
                                             <DockPanel>
                                                 <TextBlock Text="{Binding SectionLabel}"
@@ -1884,12 +1901,6 @@
                                                            HorizontalAlignment="Right" />
                                             </DockPanel>
                                             <TextBlock Grid.Row="1"
-                                                       Margin="0,8,0,0"
-                                                       Text="{Binding SectionType}"
-                                                       Foreground="{DynamicResource MutedTextBrush}"
-                                                       FontSize="13"
-                                                       TextWrapping="Wrap" />
-                                            <TextBlock Grid.Row="2"
                                                        Margin="0,9,0,0"
                                                        Text="{Binding PreviewText}"
                                                        FontSize="17"
@@ -1997,9 +2008,12 @@
                     BorderThickness="1"
                     CornerRadius="{StaticResource BorderRadius}"
                     ClipToBounds="True">
-                <Grid Margin="12"
+                <!-- Heights shared out by RightPanelLayout: the buttons stay reachable on a small screen. -->
+                <Grid x:Name="RightPanelGrid"
+                      Margin="12"
                       MinHeight="0"
-                      ClipToBounds="True">
+                      ClipToBounds="True"
+                      SizeChanged="RightPanel_SizeChanged">
                     <Grid.Resources>
                         <Style x:Key="RightPanelButtonStyle" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
                             <Setter Property="MinHeight" Value="34" />
@@ -2013,9 +2027,10 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
                         <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
 
-                    <StackPanel Grid.Row="0">
+                    <StackPanel x:Name="RightPanelTop" Grid.Row="0" SizeChanged="RightPanel_SizeChanged">
                         <TextBlock Text="{Binding PreviewHeader}"
                                    FontSize="16"
                                    FontWeight="SemiBold"
@@ -2042,7 +2057,8 @@
                                 <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
                             <!-- Author, library and document type of the open document. -->
-                            <TextBlock Margin="0,0,0,6"
+                            <TextBlock x:Name="RightPanelReadingMeta"
+                                       Margin="0,0,0,6"
                                        Text="{Binding SermonReadingMeta}"
                                        Foreground="{DynamicResource MutedTextBrush}"
                                        FontSize="12"
@@ -2093,16 +2109,144 @@
                                   MinHeight="0"
                                   VerticalScrollBarVisibility="Auto"
                                   HorizontalScrollBarVisibility="Disabled">
-                        <controls:HighlightedTextBlock SourceText="{Binding PreviewText}"
-                                                       HighlightQuery="{Binding PreviewHighlightQuery}"
-                                                       FontSize="19"
-                                                       LineHeight="26"
-                                                       TextWrapping="Wrap"
-                                                       Foreground="{DynamicResource PrimaryTextBrush}" />
+                        <StackPanel>
+                            <controls:HighlightedTextBlock SourceText="{Binding PreviewText}"
+                                                           HighlightQuery="{Binding PreviewHighlightQuery}"
+                                                           FontSize="19"
+                                                           LineHeight="26"
+                                                           TextWrapping="Wrap"
+                                                           Foreground="{DynamicResource PrimaryTextBrush}" />
+                            <!-- 1.0.13: the operator sees the next paragraph in advance. -->
+                            <TextBlock Text="{Binding NextParagraphPreview}"
+                                       Margin="0,12,0,0"
+                                       FontSize="14"
+                                       TextWrapping="Wrap"
+                                       Foreground="{DynamicResource SecondaryTextBrush}">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Style.Triggers>
+                                            <Trigger Property="Text" Value="">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                            </Trigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </StackPanel>
                     </ScrollViewer>
 
-                    <StackPanel Grid.Row="2">
-                        <TextBlock Text="{Binding RightPanelTitle}"
+                    <!-- 1.0.13 phase 6: what reached the church screen today, newest first; star pins.
+                         Click: in the preview only. Enter: project again. -->
+                    <Border x:Name="ProjectedTodayPanel"
+                            Grid.Row="2"
+                            Margin="0,2,0,6"
+                            BorderBrush="{DynamicResource BorderBrush}"
+                            BorderThickness="0,1,0,0">
+                        <StackPanel>
+                            <!-- F3: drag to give the list more or less room. -->
+                            <Thumb x:Name="ProjectedTodaySplitter"
+                                   AutomationProperties.AutomationId="ProjectedTodaySplitter"
+                                   Height="8"
+                                   Cursor="SizeNS"
+                                   ToolTip="{loc:Tr ProjectedToday_DragTooltip}"
+                                   DragDelta="ProjectedTodaySplitter_DragDelta"
+                                   DragCompleted="ProjectedTodaySplitter_DragCompleted">
+                                <Thumb.Template>
+                                    <ControlTemplate TargetType="Thumb">
+                                        <Border Background="Transparent">
+                                            <Border Width="36" Height="3" CornerRadius="1.5" Background="{DynamicResource MutedTextBrush}" />
+                                        </Border>
+                                    </ControlTemplate>
+                                </Thumb.Template>
+                            </Thumb>
+                            <Button x:Name="ProjectedTodayHeader"
+                                    Margin="0,2,0,2"
+                                    MinHeight="26"
+                                    Padding="2,2"
+                                    HorizontalContentAlignment="Left"
+                                    Style="{StaticResource LinkButtonStyle}"
+                                    Foreground="{DynamicResource SecondaryTextBrush}"
+                                    FontSize="12.5"
+                                    ToolTip="{loc:Tr ProjectedToday_HeaderTooltip}"
+                                    Content="{Binding ProjectedTodayHeaderText}"
+                                    Click="ProjectedTodayHeader_Click" />
+                            <StackPanel x:Name="ProjectedTodayBody">
+                            <TextBlock Text="{loc:Tr ProjectedToday_Empty}"
+                                       Margin="2,0,2,2"
+                                       FontSize="12"
+                                       Foreground="{DynamicResource MutedTextBrush}"
+                                       TextWrapping="Wrap"
+                                       Visibility="{Binding IsProjectedTodayEmpty, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                            <ListBox x:Name="ProjectedTodayList"
+                                     AutomationProperties.AutomationId="ProjectedTodayList"
+                                     ItemsSource="{Binding ProjectedToday}"
+                                     MaxHeight="150"
+                                     BorderThickness="0"
+                                     Background="Transparent"
+                                     ToolTip="{loc:Tr ProjectedToday_Tooltip}"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                     PreviewMouseLeftButtonUp="ProjectedTodayList_MouseLeftButtonUp">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <Button AutomationProperties.AutomationId="ProjectedTodayPin"
+                                                          Command="{Binding DataContext.ToggleProjectedTodayPinCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
+                                                          CommandParameter="{Binding}"
+                                                          Focusable="False"
+                                                          Width="22"
+                                                          Height="22"
+                                                          Padding="0"
+                                                          Margin="0,0,4,0"
+                                                          FontSize="13"
+                                                          Background="Transparent"
+                                                          BorderThickness="0"
+                                                          ToolTip="{loc:Tr ProjectedToday_PinTooltip}">
+                                                <Button.Style>
+                                                    <Style TargetType="Button">
+                                                        <Setter Property="Content" Value="☆" />
+                                                        <Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsPinned}" Value="True">
+                                                                <Setter Property="Content" Value="★" />
+                                                                <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Button.Style>
+                                            </Button>
+                                            <TextBlock Grid.Column="1"
+                                                       VerticalAlignment="Center"
+                                                       FontSize="12"
+                                                       TextTrimming="CharacterEllipsis">
+                                                <Run Text="{Binding Label, Mode=OneWay}" />
+                                                <Run Text="{Binding Detail, Mode=OneWay}" Foreground="{DynamicResource MutedTextBrush}" />
+                                            </TextBlock>
+                                            <TextBlock Grid.Column="2"
+                                                       Margin="6,0,0,0"
+                                                       VerticalAlignment="Center"
+                                                       FontSize="11"
+                                                       Foreground="{DynamicResource MutedTextBrush}"
+                                                       Text="{Binding TimeText}" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <ScrollViewer x:Name="RightPanelActionsScroll"
+                                  Grid.Row="3"
+                                  VerticalScrollBarVisibility="Auto"
+                                  HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel x:Name="RightPanelActions" SizeChanged="RightPanel_SizeChanged">
+                        <TextBlock x:Name="RightPanelHeading"
+                                   Text="{Binding RightPanelTitle}"
                                    Margin="2,0,2,4"
                                    Foreground="{DynamicResource MutedTextBrush}"
                                    FontSize="13"
@@ -2213,12 +2357,13 @@
                         </Button>
 
                         <!-- 1.0.12: projection background in one click, remembered between sessions. -->
-                        <TextBlock Text="{loc:Tr Live_Background}"
-                                   Margin="2,10,2,4"
-                                   Foreground="{DynamicResource MutedTextBrush}"
-                                   FontSize="13"
-                                   FontWeight="SemiBold" />
-                        <WrapPanel x:Name="LiveBackgroundChips">
+                        <WrapPanel x:Name="LiveBackgroundChips" Margin="0,8,0,0">
+                            <TextBlock x:Name="LiveBackgroundLabel" Text="{loc:Tr Live_Background}"
+                                       Margin="2,0,8,0"
+                                       VerticalAlignment="Center"
+                                       Foreground="{DynamicResource MutedTextBrush}"
+                                       FontSize="13"
+                                       FontWeight="SemiBold" />
                             <RadioButton x:Name="LiveBackgroundBlack"
                                          Style="{StaticResource ScopeChipStyle}"
                                          GroupName="LiveBackground"
@@ -2241,12 +2386,14 @@
                                          IsChecked="{Binding IsLiveBackgroundTheme, Mode=OneWay}"
                                          Click="LiveBackgroundTheme_Click" />
                         </WrapPanel>
-                        <TextBlock Text="{Binding LiveBackgroundText}"
+                        <TextBlock x:Name="LiveBackgroundNote"
+                                   Text="{Binding LiveBackgroundText}"
                                    Margin="2,4,2,0"
                                    Foreground="{DynamicResource MutedTextBrush}"
                                    FontSize="12"
                                    TextWrapping="Wrap" />
                     </StackPanel>
+                    </ScrollViewer>
                 </Grid>
             </Border>
 
@@ -2467,6 +2614,7 @@
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto" />
                                     <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
                                 </Grid.RowDefinitions>
                                 <Button AutomationProperties.AutomationId="FreePagePlayPauseButton" Style="{StaticResource GhostButtonStyle}" Command="{Binding FreePagePlayPauseCommand}" Content="{Binding FreePagePlayPauseText}" MinWidth="90" />
                                 <Slider x:Name="FreePageVideoSlider"
@@ -2482,6 +2630,40 @@
                                     <CheckBox AutomationProperties.AutomationId="FreePageVideoLoopBox" Content="{loc:Tr Video_Loop}" IsChecked="{Binding FreePageVideoLoop}" VerticalAlignment="Center" Margin="0,0,18,0" />
                                     <TextBlock Text="{loc:Tr Video_Volume}" VerticalAlignment="Center" Margin="0,0,8,0" />
                                     <Slider AutomationProperties.AutomationId="FreePageVideoVolumeSlider" Width="140" Minimum="0" Maximum="1" Value="{Binding FreePageVideoVolume, Mode=TwoWay}" VerticalAlignment="Center" />
+                                    <!-- 1.0.13: the first picture is buffered before projecting (no black start). -->
+                                    <Ellipse Width="10" Height="10" Margin="18,0,6,0" VerticalAlignment="Center">
+                                        <Ellipse.Style>
+                                            <Style TargetType="Ellipse">
+                                                <Setter Property="Fill" Value="{DynamicResource WarningBrush}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsFreePageVideoReady}" Value="True">
+                                                        <Setter Property="Fill" Value="#22C55E" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding FreePageVideoReadinessText}" Value="">
+                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Ellipse.Style>
+                                    </Ellipse>
+                                    <TextBlock AutomationProperties.AutomationId="FreePageVideoReadiness" Text="{Binding FreePageVideoReadinessText}" VerticalAlignment="Center" FontWeight="SemiBold" />
+                                </StackPanel>
+                                <!-- 1.0.13: a difficult file (iPhone HEVC, 4K, 60 fps, high bitrate) can be converted. -->
+                                <StackPanel Grid.Row="2" Grid.ColumnSpan="3" Margin="0,8,0,0">
+                                    <DockPanel Visibility="{Binding HasVideoAdvice, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                        <Button DockPanel.Dock="Right"
+                                                AutomationProperties.AutomationId="OptimizeVideoButton"
+                                                Content="{loc:Tr Video_Optimize}"
+                                                ToolTip="{loc:Tr Video_OptimizeTooltip}"
+                                                Command="{Binding OptimizeVideoCommand}"
+                                                Margin="10,0,0,0" />
+                                        <TextBlock Text="{Binding VideoAdviceText}" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{DynamicResource WarningBrush}" />
+                                    </DockPanel>
+                                    <DockPanel Visibility="{Binding IsOptimizingVideo, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                        <Button DockPanel.Dock="Right" Content="{loc:Tr Common_Cancel}" Command="{Binding CancelOptimizeVideoCommand}" Margin="10,0,0,0" />
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding VideoOptimizeProgressText}" VerticalAlignment="Center" Margin="10,0,0,0" />
+                                        <ProgressBar AutomationProperties.AutomationId="OptimizeVideoProgress" Minimum="0" Maximum="1" Value="{Binding VideoOptimizeProgress, Mode=OneWay}" Height="10" VerticalAlignment="Center" />
+                                    </DockPanel>
                                 </StackPanel>
                             </Grid>
                         </Border>
@@ -2525,13 +2707,15 @@
 
                 <Button Grid.Column="2"
                         Style="{StaticResource GhostButtonStyle}"
-                        Content="{loc:Tr Common_Admin}"
+                        Content="{loc:Tr Settings_Button}"
+                        AutomationProperties.AutomationId="SettingsButton"
                         Margin="16,0,0,0"
                         MinHeight="32"
                         Padding="14,5"
                         FontSize="12"
-                        Click="Admin_Click"
-                        ToolTip="{loc:Tr Admin_Title}" />
+                        Focusable="False"
+                        Click="Settings_Click"
+                        ToolTip="{loc:Tr Settings_ButtonTooltip}" />
             </Grid>
         </Border>
     </Grid>

@@ -9,4 +9,5 @@ public sealed record SongSearchResult(
     string SourceFilePath,
     string WarningSummary,
     string SectionLabel,
-    string LyricSnippet);
+    string LyricSnippet,
+    string MusicalKey = "");

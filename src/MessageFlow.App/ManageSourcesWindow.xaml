@@ -21,16 +21,16 @@
         <DockPanel Grid.Row="0"
                    Margin="0,0,0,20">
             <StackPanel DockPanel.Dock="Left">
-                <TextBlock Text="Manage Sources"
+                <TextBlock Text="{loc:Tr ManageSources_Title}"
                            FontSize="26"
                            FontWeight="SemiBold" />
-                <TextBlock Text="Review local folders and run source imports from here."
+                <TextBlock Text="{loc:Tr ManageSources_Subtitle}"
                            Margin="0,6,0,0"
                            Foreground="{DynamicResource SecondaryTextBrush}"
                            FontSize="14"
                            TextWrapping="Wrap" />
             </StackPanel>
-            <CheckBox Content="Show test sources"
+            <CheckBox Content="{loc:Tr ManageSources_ShowTestSources}"
                       IsChecked="{Binding ShowTestSourcesInManageSources}"
                       Foreground="{DynamicResource SecondaryTextBrush}"
                       FontSize="13"
@@ -57,7 +57,7 @@
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
 
-                    <TextBlock Text="Sources"
+                    <TextBlock Text="{loc:Tr ManageSources_Sources}"
                                FontSize="17"
                                FontWeight="SemiBold"
                                Margin="2,0,2,12" />
@@ -130,7 +130,7 @@
                                     BorderThickness="1"
                                     CornerRadius="{StaticResource BorderRadius}">
                                 <StackPanel>
-                                    <TextBlock Text="Status"
+                                    <TextBlock Text="{loc:Tr Common_Status}"
                                                Foreground="{DynamicResource MutedTextBrush}"
                                                FontSize="12" />
                                     <TextBlock Text="{Binding SelectedSourceDetails.SourceStatus}"
@@ -149,7 +149,7 @@
                                     BorderThickness="1"
                                     CornerRadius="{StaticResource BorderRadius}">
                                 <StackPanel>
-                                    <TextBlock Text="Documents"
+                                    <TextBlock Text="{loc:Tr ManageSources_Documents}"
                                                Foreground="{DynamicResource MutedTextBrush}"
                                                FontSize="12" />
                                     <TextBlock Text="{Binding SelectedSourceDetails.ImportedDocumentCountDisplay}"
@@ -166,7 +166,7 @@
                                     BorderThickness="1"
                                     CornerRadius="{StaticResource BorderRadius}">
                                 <StackPanel>
-                                    <TextBlock Text="Paragraphs"
+                                    <TextBlock Text="{loc:Tr ManageSources_Paragraphs}"
                                                Foreground="{DynamicResource MutedTextBrush}"
                                                FontSize="12" />
                                     <TextBlock Text="{Binding SelectedSourceDetails.ImportedParagraphCountDisplay}"
@@ -177,7 +177,7 @@
                             </Border>
                         </Grid>
 
-                        <TextBlock Text="Folder"
+                        <TextBlock Text="{loc:Tr Common_Folder}"
                                    Margin="2,22,2,6"
                                    Foreground="{DynamicResource MutedTextBrush}"
                                    FontSize="12" />
@@ -200,14 +200,14 @@
                             </Grid.ColumnDefinitions>
 
                             <Button Grid.Column="0"
-                                    Content="Import"
+                                    Content="{loc:Tr Common_Import}"
                                     Command="{Binding ImportSourceCommand}" />
                             <Button Grid.Column="2"
-                                    Content="Repair Metadata"
+                                    Content="{loc:Tr ManageSources_RepairMetadata}"
                                     Command="{Binding RepairSourceMetadataCommand}" />
                         </Grid>
 
-                        <TextBlock Text="Advanced Details"
+                        <TextBlock Text="{loc:Tr ManageSources_AdvancedDetails}"
                                    Margin="2,24,2,10"
                                    FontSize="16"
                                    FontWeight="SemiBold" />
@@ -224,7 +224,7 @@
                                 <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
 
-                            <TextBlock Text="Local PDFs"
+                            <TextBlock Text="{loc:Tr ManageSources_LocalPdfs}"
                                        Foreground="{DynamicResource MutedTextBrush}"
                                        FontSize="12" />
                             <TextBlock Grid.Column="1"
@@ -232,7 +232,7 @@
                                        FontSize="13" />
 
                             <TextBlock Grid.Row="1"
-                                       Text="Author"
+                                       Text="{loc:Tr Common_Author}"
                                        Margin="0,9,0,0"
                                        Foreground="{DynamicResource MutedTextBrush}"
                                        FontSize="12" />
@@ -244,7 +244,7 @@
                                        TextWrapping="Wrap" />
 
                             <TextBlock Grid.Row="2"
-                                       Text="Test source"
+                                       Text="{loc:Tr ManageSources_TestSource}"
                                        Margin="0,9,0,0"
                                        Foreground="{DynamicResource MutedTextBrush}"
                                        FontSize="12" />
@@ -255,7 +255,7 @@
                                        FontSize="13" />
 
                             <TextBlock Grid.Row="3"
-                                       Text="Suspicious"
+                                       Text="{loc:Tr ManageSources_Suspicious}"
                                        Margin="0,9,0,0"
                                        Foreground="{DynamicResource MutedTextBrush}"
                                        FontSize="12" />
@@ -294,7 +294,7 @@
                 </Grid.ColumnDefinitions>
 
                 <Button Grid.Column="1"
-                        Content="Add Source"
+                        Content="{loc:Tr ManageSources_AddSource}"
                         Command="{Binding AddNewSourceCommand}" />
                 <Button Grid.Column="3"
                         Content="{loc:Tr Common_Close}"

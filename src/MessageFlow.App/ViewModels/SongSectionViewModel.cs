@@ -1,3 +1,5 @@
+using MessageFlow.Core.ChurchSongs;
+
 namespace MessageFlow.App.ViewModels;
 
 public sealed class SongSectionViewModel
@@ -14,7 +16,7 @@ public sealed class SongSectionViewModel
         SongId = songId;
         SectionOrder = sectionOrder;
         SectionType = sectionType;
-        SectionLabel = sectionLabel;
+        SectionLabel = CardLabels.SongSection(sectionLabel);
         Text = text;
     }
 
@@ -34,4 +36,7 @@ public sealed class SongSectionViewModel
     public string Text { get; }
 
     public string PreviewText => Text;
+
+    /// <summary>Look of a church-song slide; null for a library song.</summary>
+    public ChurchSlideStyle? Style { get; init; }
 }

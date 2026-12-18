@@ -1,3 +1,4 @@
+using MessageFlow.App.Localization;
 namespace MessageFlow.App.ViewModels;
 
 public sealed class ImportPreviewSummary
@@ -61,7 +62,7 @@ public sealed class ImportPreviewSummary
 
     public bool CanStartImport => ReadyToImportFiles > 0;
 
-    public string CancelButtonText => CanStartImport ? "Cancel" : "Close";
+    public string CancelButtonText => Loc.T(CanStartImport ? "Common_Cancel" : "Common_Close");
 
     public string WarningText =>
         PdfFilesFound == 0

@@ -1,3 +1,4 @@
+using MessageFlow.App.Localization;
 using System.IO;
 using System.Windows;
 using MessageFlow.App.ViewModels;
@@ -39,7 +40,7 @@ public partial class AddContentSourceWindow : Window
     {
         var dialog = new OpenFolderDialog
         {
-            Title = "Select Local Source Folder",
+            Title = Loc.T("AddSource_SelectFolder"),
             Multiselect = false
         };
 
@@ -74,14 +75,14 @@ public partial class AddContentSourceWindow : Window
 
         if (string.IsNullOrWhiteSpace(DisplayNameValue))
         {
-            ValidationMessage.Text = "Display Name is required.";
+            ValidationMessage.Text = Loc.T("AddSource_NameRequired");
             DisplayNameBox.Focus();
             return;
         }
 
         if (SourceTypeBox.SelectedItem is not ContentSourceTypeOption)
         {
-            ValidationMessage.Text = "Source Type is required.";
+            ValidationMessage.Text = Loc.T("AddSource_TypeRequired");
             SourceTypeBox.Focus();
             return;
         }
@@ -89,14 +90,14 @@ public partial class AddContentSourceWindow : Window
         if (RequiresLocalFolder(SourceTypeValue) &&
             string.IsNullOrWhiteSpace(LocalFolderPathBox.Text))
         {
-            ValidationMessage.Text = "Local Folder Path is required for PDF source types.";
+            ValidationMessage.Text = Loc.T("AddSource_FolderRequired");
             LocalFolderPathBox.Focus();
             return;
         }
 
         if (!string.IsNullOrWhiteSpace(LocalFolderPathBox.Text) && !Directory.Exists(LocalFolderPathBox.Text.Trim()))
         {
-            ValidationMessage.Text = "The selected local folder does not exist.";
+            ValidationMessage.Text = Loc.T("AddSource_FolderMissing");
             LocalFolderPathBox.Focus();
             return;
         }
@@ -114,11 +115,11 @@ public partial class AddContentSourceWindow : Window
         FolderSuggestionText.Text = SourceTypeValue switch
         {
             "CircularLetter" =>
-                "Suggested folder example:\nDocuments\\Sermons\\Circular Letters",
+                Loc.T("AddSource_ExampleLetters"),
             "SermonPdfCollection" =>
-                "Suggested folder example:\nDocuments\\Sermons",
+                Loc.T("AddSource_ExampleSermons"),
             _ =>
-                "Choose a local folder when this source type needs files imported later."
+                Loc.T("AddSource_ExampleOther")
         };
     }
 

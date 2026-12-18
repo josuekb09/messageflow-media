@@ -1,15 +1,19 @@
 using System.ComponentModel;
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
+using MessageFlow.App.ChurchSongs;
 using MessageFlow.App.FreePages;
 using MessageFlow.App.Infrastructure;
 using MessageFlow.App.ProjectionThemes;
 using MessageFlow.App.Services;
+using MessageFlow.App.Video;
 using MessageFlow.App.ViewModels;
+using MessageFlow.Core.ChurchSongs;
 using MessageFlow.Core.Localization;
 using Forms = System.Windows.Forms;
 using WpfKeyEventArgs = System.Windows.Input.KeyEventArgs;
@@ -25,17 +29,11 @@ public partial class ProjectWindow : Window
     private readonly bool isTestProjection;
     private readonly DispatcherTimer liveVideoWatchdog = new() { Interval = TimeSpan.FromSeconds(10) };
     private readonly List<string> projectionPages = [];
-    private bool isFullscreen;
     private bool updateQueued;
     private int pendingFirstWord = -1;
     private bool startOnLastPage;
     private int currentPageIndex;
-    private double restoreLeft;
-    private double restoreTop;
-    private double restoreWidth;
-    private double restoreHeight;
-    private WindowState restoreWindowState;
-    private ResizeMode restoreResizeMode;
+    private ChurchSlideStyle? slideStyle;
 
     public ProjectWindow(MainViewModel viewModel)
         : this(viewModel, isTestProjection: false)
@@ -71,7 +69,7 @@ public partial class ProjectWindow : Window
             // Some damaged files never raise a failure: after 10 s without a picture the
             // projector goes back to what it showed before, as for a failure.
             liveVideoWatchdog.Stop();
-            if (viewModel.LiveFreePage is { Kind: FreePageKind.Video })
+            if (waitingVideo is not null || (viewModel.LiveFreePage is { Kind: FreePageKind.Video } && !LiveFreeStage.IsVideoReady))
             {
                 viewModel.ReportFreePageVideoFailed("the video did not open within 10 s", live: !isTestProjection);
             }
@@ -99,12 +97,22 @@ public partial class ProjectWindow : Window
     /// </summary>
     private void ApplyLibraryTheme()
     {
-        var theme = ProjectionThemeService.Instance.LibraryTheme;
+        // A church-song slide may bring its own background and text colour (1.0.13 F5).
+        var theme = SongSlideLook.ThemeOf(slideStyle);
+        var slideBrush = SongSlideLook.TextBrush(slideStyle);
         if (theme is null)
         {
             LibraryBackdrop.Visibility = Visibility.Collapsed;
             ProjectionRoot.SetResourceReference(Panel.BackgroundProperty, "ProjectionBackgroundBrush");
-            Resources.Remove("ProjectionTextBrush");
+            if (slideBrush is null)
+            {
+                Resources.Remove("ProjectionTextBrush");
+            }
+            else
+            {
+                Resources["ProjectionTextBrush"] = slideBrush;
+            }
+
             Resources.Remove("ProjectionTitleBrush");
             Resources.Remove("ProjectionIndicatorBrush");
             return;
@@ -114,7 +122,7 @@ public partial class ProjectWindow : Window
         LibraryBackdrop.Apply(look);
         LibraryBackdrop.Visibility = Visibility.Visible;
         ProjectionRoot.Background = Brushes.Transparent;
-        Resources["ProjectionTextBrush"] = look.TextBrush;
+        Resources["ProjectionTextBrush"] = slideBrush ?? look.TextBrush;
         Resources["ProjectionTitleBrush"] = look.TextBrush;
         Resources["ProjectionIndicatorBrush"] = ThemeColors.Frozen(new SolidColorBrush(look.TextColor) { Opacity = 0.75 });
         UpdateLibraryBackdropArea();
@@ -223,32 +231,127 @@ public partial class ProjectWindow : Window
 
     private string? shownLogoPath;
 
+    /// <summary>A video waiting for its first picture before it replaces what the screen shows.</summary>
+    private VideoSlot? waitingVideo;
+
+    /// <summary>
+    /// 1.0.13: a new video replaces the screen only once its first picture is decoded (no black
+    /// start); until then the congregation keeps seeing what was there. True while waiting.
+    /// </summary>
+    private bool WaitForFirstPicture(FreePage? page)
+    {
+        if (page is not { Kind: FreePageKind.Video } || page.SameContent(LiveFreeStage.Page) ||
+            VideoHub.PathFor(LiveFreeStage.Store, page) is not { } path || !File.Exists(path))
+        {
+            StopWaitingForVideo();
+            return false;
+        }
+
+        var slot = VideoHub.Find(path) ?? VideoHub.Prepare(path);
+        if (slot.Playback.IsReady || slot.Playback.HasFailed)
+        {
+            StopWaitingForVideo();
+            return false;
+        }
+
+        if (!ReferenceEquals(waitingVideo, slot))
+        {
+            StopWaitingForVideo();
+            waitingVideo = slot;
+            slot.Playback.Ready += WaitingVideo_Changed;
+            slot.Playback.Failed += WaitingVideo_Failed;
+            liveVideoWatchdog.Stop();
+            liveVideoWatchdog.Start();
+        }
+
+        return true;
+    }
+
+    private void WaitingVideo_Changed() => Dispatcher.BeginInvoke(UpdateFreePageLayers);
+
+    private void WaitingVideo_Failed(string detail) => Dispatcher.BeginInvoke(UpdateFreePageLayers);
+
+    private void StopWaitingForVideo()
+    {
+        if (waitingVideo is not null)
+        {
+            waitingVideo.Playback.Ready -= WaitingVideo_Changed;
+            waitingVideo.Playback.Failed -= WaitingVideo_Failed;
+            waitingVideo = null;
+        }
+    }
+
+    private static readonly Duration VideoFade = new(TimeSpan.FromMilliseconds(300));
+
+    /// <summary>F4: what the screen shows now fades away over the first picture of the video.</summary>
+    private void FadeFromCurrentPicture()
+    {
+        if (ProjectionOuter.ActualWidth < 20 || ProjectionOuter.ActualHeight < 20 || OverlayLayer.Visibility == Visibility.Visible)
+        {
+            return;
+        }
+
+        try
+        {
+            var dpi = VisualTreeHelper.GetDpi(this);
+            var picture = new System.Windows.Media.Imaging.RenderTargetBitmap(
+                (int)Math.Ceiling(ProjectionOuter.ActualWidth * dpi.DpiScaleX), (int)Math.Ceiling(ProjectionOuter.ActualHeight * dpi.DpiScaleY),
+                dpi.PixelsPerInchX, dpi.PixelsPerInchY, PixelFormats.Pbgra32);
+            picture.Render(ProjectionOuter);
+            picture.Freeze();
+            var fade = new System.Windows.Media.Animation.DoubleAnimation(1, 0, VideoFade);
+            fade.Completed += (_, _) =>
+            {
+                if (ReferenceEquals(FadeLayer.Source, picture))
+                {
+                    FadeLayer.Source = null;
+                }
+            };
+            FadeLayer.Source = picture;
+            FadeLayer.BeginAnimation(OpacityProperty, fade);
+        }
+        catch (Exception ex) when (ex is OutOfMemoryException or System.Runtime.InteropServices.COMException or ArgumentException)
+        {
+            // No fade: the video simply starts.
+            FadeLayer.Source = null;
+            App.LogStartupError("The fade before a video was skipped.", ex);
+        }
+    }
+
     private void UpdateFreePageLayers()
     {
         var page = viewModel.LiveFreePage;
-        if (page is null ? LiveFreeStage.Page is not null : !page.SameContent(LiveFreeStage.Page))
+        var waiting = WaitForFirstPicture(page);
+        if (!waiting && (page is null ? LiveFreeStage.Page is not null : !page.SameContent(LiveFreeStage.Page)))
         {
             if (page?.ThemeId != LiveFreeStage.Page?.ThemeId || page is null)
             {
                 LiveFreeStage.Look = ThemeLook.Resolve(ProjectionThemeService.Instance.Find(page?.ThemeId));
             }
 
+            if (page is { Kind: FreePageKind.Video })
+            {
+                FadeFromCurrentPicture();
+            }
+
             LiveFreeStage.Show(page);
             liveVideoWatchdog.Stop();
-            // A video that has opened knows its length; a new one does not until it opens.
-            if (page is { Kind: FreePageKind.Video } && LiveFreeStage.VideoState.Duration <= TimeSpan.Zero)
+            if (page is { Kind: FreePageKind.Video } && !LiveFreeStage.IsVideoReady)
             {
                 liveVideoWatchdog.Start();
             }
         }
 
-        if (page is { Kind: FreePageKind.Video } && viewModel.TakeLiveVideoAutoPlay())
+        if (!waiting)
         {
-            LiveFreeStage.Play();
-        }
+            if (page is { Kind: FreePageKind.Video } && viewModel.TakeLiveVideoAutoPlay())
+            {
+                LiveFreeStage.Play();
+            }
 
-        LiveFreeStage.Visibility = page is null ? Visibility.Collapsed : Visibility.Visible;
-        ProjectionRoot.Visibility = page is null ? Visibility.Visible : Visibility.Hidden;
+            LiveFreeStage.Visibility = page is null ? Visibility.Collapsed : Visibility.Visible;
+            ProjectionRoot.Visibility = page is null ? Visibility.Visible : Visibility.Hidden;
+        }
 
         var overlay = viewModel.ProjectorOverlayState;
         if (overlay == ProjectorOverlay.Logo)
@@ -295,13 +398,6 @@ public partial class ProjectWindow : Window
             return;
         }
 
-        if (e.Key == Key.F11)
-        {
-            ToggleFullscreen();
-            e.Handled = true;
-            return;
-        }
-
         if ((Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control &&
             TryHandleProjectionTextSizeShortcut(e.Key))
         {
@@ -309,7 +405,7 @@ public partial class ProjectWindow : Window
             return;
         }
 
-        if (e.Key is Key.Right or Key.Down or Key.Space)
+        if (e.Key is Key.Right or Key.Down or Key.Space or Key.PageDown)
         {
             if (projectionPages.Count > 1 && currentPageIndex < projectionPages.Count - 1)
             {
@@ -324,7 +420,7 @@ public partial class ProjectWindow : Window
             return;
         }
 
-        if (e.Key is Key.Left or Key.Up or Key.Back)
+        if (e.Key is Key.Left or Key.Up or Key.Back or Key.PageUp)
         {
             if (projectionPages.Count > 1 && currentPageIndex > 0)
             {
@@ -396,12 +492,22 @@ public partial class ProjectWindow : Window
         }
 
         if (e.PropertyName == nameof(MainViewModel.ProjectionFontSize) ||
+            e.PropertyName == nameof(MainViewModel.ProjectionSizePresetFactor) ||
             e.PropertyName == nameof(MainViewModel.ProjectionLineHeight) ||
             e.PropertyName == nameof(MainViewModel.ProjectionFontSizeOffset) ||
             e.PropertyName == nameof(MainViewModel.ProjectionFontScaleMultiplier) ||
             e.PropertyName == nameof(MainViewModel.IsProjectionFontSizeUsingSafeFit))
         {
             QueueProjectionUpdate();
+        }
+    }
+
+    private void UseSlideStyle(ChurchSlideStyle? style)
+    {
+        if (style != slideStyle)
+        {
+            slideStyle = style;
+            ApplyLibraryTheme();
         }
     }
 
@@ -455,6 +561,7 @@ public partial class ProjectWindow : Window
         else
         {
             var content = viewModel.ActiveProjectionContent;
+            UseSlideStyle(content?.Style);
             if (content is null)
             {
                 projectionPages.Clear();
@@ -484,35 +591,25 @@ public partial class ProjectWindow : Window
             dpiScaleX,
             dpiScaleY,
             viewModel.ProjectionFontScaleMultiplier,
-            isTitleSlide);
+            isTitleSlide,
+            viewModel.ProjectionSizePresetFactor * (slideStyle?.Size ?? 1),
+            SongSlideLook.Weight(slideStyle),
+            slideStyle?.Italic == true);
 
-        // Apply margins and header layout
+        // The same frame for every kind of text: margins, a header band with the reference or
+        // title line, the text block centred, and a footer band of the same height (page number).
         ProjectionRoot.Margin = layout.RootMargin;
-
-        // A header the layout does not show comes back with size 0, which WPF rejects as a font
-        // size; it is collapsed below, so its previous size is simply kept.
-        if (layout.TitleFontSize > 0)
-        {
-            TitleTextBlock.FontSize = layout.TitleFontSize;
-            TitleTextBlock.LineHeight = layout.TitleLineHeight;
-        }
-
-        TitleTextBlock.Text = contentType != ProjectionContentType.Song ? title : string.Empty;
-        TitleTextBlock.Visibility = string.IsNullOrWhiteSpace(TitleTextBlock.Text) ? Visibility.Collapsed : Visibility.Visible;
-        TitleTextBlock.FontWeight = contentType == ProjectionContentType.Sermon ? FontWeights.SemiBold : FontWeights.Bold;
-
-        if (layout.NumberFontSize > 0)
-        {
-            ParagraphNumberTextBlock.FontSize = layout.NumberFontSize;
-        }
-
-        ParagraphNumberTextBlock.Text = subtitle;
-        ParagraphNumberTextBlock.Visibility = string.IsNullOrWhiteSpace(subtitle) ? Visibility.Collapsed : Visibility.Visible;
-
-        if (layout.IndicatorFontSize > 0)
-        {
-            PageIndicatorTextBlock.FontSize = layout.IndicatorFontSize;
-        }
+        ProjectionRoot.RowDefinitions[0].Height = new GridLength(layout.HeaderBandHeight);
+        ProjectionRoot.RowDefinitions[1].Height = new GridLength(0);
+        ProjectionRoot.RowDefinitions[3].Height = new GridLength(layout.HeaderBandHeight);
+        TitleTextBlock.FontSize = layout.TitleFontSize;
+        TitleTextBlock.LineHeight = layout.TitleLineHeight;
+        TitleTextBlock.Text = layout.HeaderText;
+        TitleTextBlock.Visibility = Visibility.Visible;
+        TitleTextBlock.FontWeight = FontWeights.SemiBold;
+        ParagraphNumberTextBlock.Text = string.Empty;
+        ParagraphNumberTextBlock.Visibility = Visibility.Collapsed;
+        PageIndicatorTextBlock.FontSize = layout.IndicatorFontSize;
 
         // Apply pages
         projectionPages.Clear();
@@ -534,8 +631,9 @@ public partial class ProjectWindow : Window
         ParagraphTextBlock.FontSize = layout.FontSize;
         ParagraphTextBlock.LineHeight = layout.LineHeight;
         ParagraphTextBlock.Text = projectionPages[currentPageIndex];
-        ParagraphTextBlock.TextAlignment = TextAlignment.Center;
-        ParagraphTextBlock.FontWeight = contentType == ProjectionContentType.Sermon ? FontWeights.SemiBold : FontWeights.Bold;
+        ParagraphTextBlock.TextAlignment = SongSlideLook.Alignment(slideStyle);
+        ParagraphTextBlock.FontWeight = SongSlideLook.Weight(slideStyle);
+        ParagraphTextBlock.FontStyle = slideStyle?.Italic == true ? FontStyles.Italic : FontStyles.Normal;
 
         if (layout.IsPaginated && projectionPages.Count > 1)
         {
@@ -551,7 +649,8 @@ public partial class ProjectWindow : Window
         viewModel.ReportProjectionPageState(currentPageIndex, projectionPages.Count);
         if (!isTestProjection)
         {
-            viewModel.ReportProjectionFitState(layout.IsPaginated, layout.IsAtLargestFit, layout.IsAtSmallestReadable);
+            viewModel.ReportProjectionFitState(layout.IsPaginated, layout.IsAtLargestFit, layout.IsAtSmallestReadable,
+                layout.BaseFontSize > 0 ? layout.FontSize / layout.BaseFontSize : 1);
         }
     }
 
@@ -638,57 +737,7 @@ public partial class ProjectWindow : Window
         return true;
     }
 
-    private void ToggleFullscreen()
-    {
-        if (!IsFullscreen)
-        {
-            restoreLeft = Left;
-            restoreTop = Top;
-            restoreWidth = Width;
-            restoreHeight = Height;
-            restoreWindowState = WindowState;
-            restoreResizeMode = ResizeMode;
-
-            ResizeMode = ResizeMode.NoResize;
-            WindowState = WindowState.Maximized;
-            isFullscreen = true;
-            QueueProjectionUpdate();
-            return;
-        }
-
-        EnsureRestoreBounds();
-        WindowState = WindowState.Normal;
-        Left = restoreLeft;
-        Top = restoreTop;
-        Width = restoreWidth;
-        Height = restoreHeight;
-        ResizeMode = restoreResizeMode;
-        WindowState = restoreWindowState == WindowState.Maximized ? WindowState.Normal : restoreWindowState;
-        isFullscreen = false;
-        QueueProjectionUpdate();
-    }
-
-    private bool IsFullscreen => isFullscreen || WindowState == WindowState.Maximized;
-
-    private void EnsureRestoreBounds()
-    {
-        if (restoreWidth > 0 && restoreHeight > 0)
-        {
-            return;
-        }
-
-        var screen = Forms.Screen.FromHandle(new WindowInteropHelper(this).Handle);
-        var workArea = screen.WorkingArea;
-        var availableWidth = Math.Max(360, workArea.Width - 96);
-        var availableHeight = Math.Max(320, workArea.Height - 96);
-
-        restoreWidth = Math.Min(1100, availableWidth);
-        restoreHeight = Math.Min(720, availableHeight);
-        restoreLeft = workArea.Left + ((workArea.Width - restoreWidth) / 2);
-        restoreTop = workArea.Top + ((workArea.Height - restoreHeight) / 2);
-        restoreWindowState = WindowState.Normal;
-        restoreResizeMode = ResizeMode.NoResize;
-    }
+    private bool IsFullscreen => WindowState == WindowState.Maximized;
 
     protected override void OnClosed(EventArgs e)
     {

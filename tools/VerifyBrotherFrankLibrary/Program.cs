@@ -61,7 +61,7 @@ await using (var scope = services.CreateAsyncScope())
     checks.Add(new("Bible books", bibleBooks == 66, $"{bibleBooks} (expected 66)"));
 
     var englishSongs = await dbContext.Songs.CountAsync(s => s.IsActive && s.Language == "en");
-    checks.Add(new("English songs", englishSongs == 357, $"{englishSongs:N0} (expected 357)"));
+    checks.Add(new("English songs", englishSongs == 560, $"{englishSongs:N0} (expected 560)"));
 
     // --- Brother Frank library is one whole library -------------------------------------
     var strayFrankSources = await dbContext.ContentSources

@@ -70,6 +70,7 @@ public static class SermonCatalog
                        COALESCE(a.DisplayName, ''), s.ContentSourceId
                 FROM Sermons s
                 LEFT JOIN Authors a ON a.Id = s.AuthorId
+                WHERE COALESCE(s.ContentType, '') <> 'NeedsReview'
                 """;
             var entries = new List<SermonCatalogEntry>(4096);
             await using var reader = await command.ExecuteReaderAsync(cancellationToken);

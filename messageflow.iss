@@ -7,8 +7,18 @@
 ; or:
 ;   ISCC.exe messageflow.iss
 
-#define MyAppName "MessageFlow Media"
-#define MyAppVersion "1.0.12"
+; /DBeta builds the TEST installer: it installs beside the normal MessageFlow (own name, folder,
+; shortcut and uninstaller), so the version used in church stays untouched and can be reopened.
+#define MyAppVersion "1.0.13"
+#ifdef Beta
+  #define MyAppName "MessageFlow TEST"
+  #define MyAppId "{{5F0C2B7E-6C1D-4E0E-9A53-1013BE7A0001}"
+  #define MyAppFolder "MessageFlowTest"
+#else
+  #define MyAppName "MessageFlow Media"
+  #define MyAppId "{{9B80F0B7-51E2-4B42-9E0F-4E0D5C4F6B91}"
+  #define MyAppFolder "MessageFlowMedia"
+#endif
 #define MyAppPublisher "MessageFlow Media"
 #define MyAppExeName "MessageFlow.App.exe"
 
@@ -28,11 +38,11 @@
   #define NoticeFile RepoRoot + "tools\Installer\CHURCH_NOTICE.txt"
 #endif
 #ifndef SetupIconFile
-  #define SetupIconFile RepoRoot + "src\MessageFlow.App\Assets\Brand\MessageFlow.ico"
+  #define SetupIconFile RepoRoot + "assets\logo\MessageFlow.ico"
 #endif
 
 [Setup]
-AppId={{9B80F0B7-51E2-4B42-9E0F-4E0D5C4F6B91}
+AppId={#MyAppId}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 AppVerName={#MyAppName} {#MyAppVersion}
@@ -68,6 +78,8 @@ InfoBeforeFile={#NoticeFile}
 Compression=lzma2/fast
 SolidCompression=no
 WizardStyle=modern
+WizardSmallImageFile={#RepoRoot}assets\logo\wizard-small-100.bmp,{#RepoRoot}assets\logo\wizard-small-150.bmp,{#RepoRoot}assets\logo\wizard-small-200.bmp
+WizardImageFile={#RepoRoot}assets\logo\wizard-large-100.bmp,{#RepoRoot}assets\logo\wizard-large-150.bmp,{#RepoRoot}assets\logo\wizard-large-200.bmp
 CloseApplications=yes
 RestartApplications=no
 ChangesAssociations=no
@@ -81,6 +93,10 @@ Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription:
 [Files]
 Source: "{#PublishDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "*.pdb,\database\*"
 Source: "{#DatabaseFile}"; DestDir: "{app}\database"; DestName: "messageflow.db"; Flags: ignoreversion
+
+[UninstallDelete]
+; 1.0.13 F6: the library of the version before, if MessageFlow was not opened since the update.
+Type: files; Name: "{app}\database\messageflow-previous.db"
 
 [Icons]
 Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; WorkingDir: "{app}"
@@ -96,6 +112,9 @@ const
   DRIVE_FIXED = 3;
   MinimumFreeMB = 5120;
 
+var
+  LibraryPath, PreviousLibraryPath: String;
+
 function GetDriveType(lpRootPathName: String): UINT;
   external 'GetDriveTypeW@kernel32.dll stdcall';
 
@@ -108,7 +127,7 @@ var
   Root, SystemDrive: String;
   FreeMB, TotalMB, BestFreeMB: Cardinal;
 begin
-  Result := ExpandConstant('{localappdata}\Programs\MessageFlowMedia');
+  Result := ExpandConstant('{localappdata}\Programs\{#MyAppFolder}');
   SystemDrive := Uppercase(ExtractFileDrive(ExpandConstant('{win}')));
   BestFreeMB := 0;
   for Index := Ord('C') to Ord('Z') do
@@ -121,7 +140,7 @@ begin
        (FreeMB >= MinimumFreeMB) and (FreeMB > BestFreeMB) then
     begin
       BestFreeMB := FreeMB;
-      Result := Root + 'MessageFlowMedia';
+      Result := Root + '{#MyAppFolder}';
     end;
   end;
 end;
@@ -138,6 +157,29 @@ begin
     Result := Pos(Lowercase(AddBackslash(GetEnv('OneDriveCommercial'))), Lower) = 1;
   if not Result and (GetEnv('OneDriveConsumer') <> '') then
     Result := Pos(Lowercase(AddBackslash(GetEnv('OneDriveConsumer'))), Lower) = 1;
+end;
+
+{ 1.0.13 F6: the favourites and the history live in the library, which this setup replaces. The
+  old library is put aside; MessageFlow takes them from it at its next start, then deletes it. A
+  library already waiting (setup run twice before MessageFlow was opened) is the one that holds
+  them, so it is kept. }
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if CurStep = ssInstall then
+  begin
+    LibraryPath := ExpandConstant('{app}\database\messageflow.db');
+    PreviousLibraryPath := ExpandConstant('{app}\database\messageflow-previous.db');
+    if FileExists(LibraryPath) and not FileExists(PreviousLibraryPath) then
+      if not RenameFile(LibraryPath, PreviousLibraryPath) then
+        Log('The previous library could not be put aside; favourites come from the last copy.');
+  end;
+end;
+
+{ A setup stopped before the new library was copied gives the old one back. }
+procedure DeinitializeSetup();
+begin
+  if (PreviousLibraryPath <> '') and FileExists(PreviousLibraryPath) and not FileExists(LibraryPath) then
+    RenameFile(PreviousLibraryPath, LibraryPath);
 end;
 
 function NextButtonClick(CurPageID: Integer): Boolean;

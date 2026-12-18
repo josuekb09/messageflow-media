@@ -5,7 +5,7 @@
 ; and InstallerOutputDir to ISCC.
 
 #define MyAppName "MessageFlow Media"
-#define MyAppVersion "1.0.12"
+#define MyAppVersion "1.0.13"
 #define MyAppPublisher "MessageFlow Media"
 #define MyAppExeName "MessageFlow.App.exe"
 
@@ -33,7 +33,7 @@ SolidCompression=yes
 WizardStyle=modern
 PrivilegesRequired=lowest
 UninstallDisplayIcon={app}\{#MyAppExeName}
-SetupIconFile={#SourcePath}\..\..\src\MessageFlow.App\Assets\Brand\MessageFlow.ico
+SetupIconFile={#SourcePath}\..\..\assets\logo\MessageFlow.ico
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"

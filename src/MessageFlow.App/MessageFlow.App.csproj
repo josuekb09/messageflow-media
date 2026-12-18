@@ -9,6 +9,9 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.9" />
+    <!-- 1.0.13 phase 7: video through LibVLC, 64-bit libraries only. -->
+    <PackageReference Include="LibVLCSharp" Version="3.10.2" />
+    <PackageReference Include="VideoLAN.LibVLC.Windows" Version="3.0.24" />
   </ItemGroup>
 
   <ItemGroup>
@@ -23,13 +26,16 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
     <UseWindowsForms>true</UseWindowsForms>
-    <ApplicationIcon>Assets\Brand\MessageFlow.ico</ApplicationIcon>
-    <Version>1.0.12</Version>
-    <AssemblyVersion>1.0.12.0</AssemblyVersion>
-    <FileVersion>1.0.12.0</FileVersion>
+    <ApplicationIcon>..\..\assets\logo\MessageFlow.ico</ApplicationIcon>
+    <Version>1.0.13</Version>
+    <AssemblyVersion>1.0.13.0</AssemblyVersion>
+    <FileVersion>1.0.13.0</FileVersion>
     <PublishReadyToRun>true</PublishReadyToRun>
     <TieredCompilation>true</TieredCompilation>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <VlcWindowsX86Enabled>false</VlcWindowsX86Enabled>
+    <VlcWindowsArm64Enabled>false</VlcWindowsArm64Enabled>
   </PropertyGroup>
 
   <ItemGroup>
@@ -38,8 +44,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Resource Include="Assets\Brand\messageflow-app-icon-1024.png" />
-    <Resource Include="Assets\Brand\messageflow-mark-256.png" />
+    <Resource Include="..\..\assets\logo\MessageFlow.ico" Link="Assets\MessageFlow.ico" />
   </ItemGroup>
 
 </Project>

@@ -11,3 +11,8 @@ MessageFlow Media is a projection and search tool for church services. Bundled s
 MessageFlow Media is not affiliated with or endorsed by Voice of God Recordings unless explicitly stated in writing.
 
 If a church has concerns about bundled content, it should use its own authorized local content instead.
+
+## Third-party components (video, since 1.0.13)
+
+- **LibVLC 3.0** (VideoLAN, LGPL 2.1 or later) and **LibVLCSharp** (LGPL 2.1 or later) play videos on the projector. The unmodified libraries are in the `libvlc` folder; source code: https://www.videolan.org/vlc/download-sources.html and https://code.videolan.org/videolan/LibVLCSharp.
+- **FFmpeg** (`ffmpeg\ffmpeg.exe`, GPL) is a separate program that MessageFlow starts only for "Optimise the video". Its licence is in `ffmpeg\LICENSE.txt`; source code: https://ffmpeg.org/download.html.

@@ -14,7 +14,12 @@ param(
     # Optional: read the library from this file instead of database\messageflow.db (for example a
     # copy, so the reference library is never opened), and put all build output under WorkRoot.
     [string]$DatabaseFile,
-    [string]$WorkRoot
+    [string]$WorkRoot,
+    # 1.0.13: ffmpeg.exe for "Optimise the video" (shipped in {app}\ffmpeg with its licence).
+    # Default: the ffmpeg.exe found on the PATH.
+    [string]$FfmpegExe,
+    # TEST installer: installs beside the normal MessageFlow instead of replacing it.
+    [switch]$Beta
 )
 
 $ErrorActionPreference = "Stop"
@@ -105,6 +110,30 @@ if ($LASTEXITCODE -ne 0) {
     throw "dotnet publish failed."
 }
 
+# 1.0.13 phase 7: LibVLC (x64) comes with the publish; ffmpeg converts difficult videos.
+if (-not (Test-Path -LiteralPath (Join-Path $publishDir "libvlc\win-x64\libvlc.dll"))) {
+    throw "LibVLC (libvlc\win-x64) is missing from the publish folder."
+}
+if ([string]::IsNullOrWhiteSpace($FfmpegExe)) {
+    $found = Get-Command ffmpeg.exe -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($found) { $FfmpegExe = $found.Source }
+}
+if ([string]::IsNullOrWhiteSpace($FfmpegExe) -or -not (Test-Path -LiteralPath $FfmpegExe)) {
+    throw "ffmpeg.exe was not found: pass -FfmpegExe <path to ffmpeg.exe>."
+}
+$ffmpegDir = Join-Path $publishDir "ffmpeg"
+New-Item -ItemType Directory -Force -Path $ffmpegDir | Out-Null
+Copy-Item -LiteralPath $FfmpegExe -Destination (Join-Path $ffmpegDir "ffmpeg.exe") -Force
+$ffmpegLicense = Join-Path (Split-Path -Parent (Split-Path -Parent $FfmpegExe)) "LICENSE"
+if (Test-Path -LiteralPath $ffmpegLicense) {
+    Copy-Item -LiteralPath $ffmpegLicense -Destination (Join-Path $ffmpegDir "LICENSE.txt") -Force
+}
+Set-Content -LiteralPath (Join-Path $ffmpegDir "README.txt") -Encoding UTF8 -Value @(
+    "ffmpeg.exe is a separate program (FFmpeg, https://ffmpeg.org, GPL; build from $FfmpegExe).",
+    "MessageFlow runs it only for 'Optimise the video', to make an H.264 1080p 30 fps copy.",
+    "Source code: https://ffmpeg.org/download.html"
+)
+
 $publishDatabaseDir = Join-Path $publishDir "database"
 New-Item -ItemType Directory -Force -Path $publishDatabaseDir | Out-Null
 Copy-Item -LiteralPath $snapshotDb -Destination (Join-Path $publishDatabaseDir "messageflow.db") -Force
@@ -120,7 +149,9 @@ if (-not $iscc) {
 }
 
 Write-Host "Compiling installer with $iscc..."
-& $iscc "/DDatabaseFile=$snapshotDb" "/DPublishDir=$publishDir" "/DOutputDir=$outputDir" $issFile
+$isccArguments = @("/DDatabaseFile=$snapshotDb", "/DPublishDir=$publishDir", "/DOutputDir=$outputDir")
+if ($Beta) { $isccArguments += "/DBeta" }
+& $iscc @isccArguments $issFile
 if ($LASTEXITCODE -ne 0) {
     throw "ISCC failed."
 }

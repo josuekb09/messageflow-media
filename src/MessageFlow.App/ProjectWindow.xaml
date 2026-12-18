@@ -34,13 +34,17 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
+        <!-- 1.0.13: one layout for sermons, Bible and songs (ProjectionSizeRule): the reference or
+             title line on top, the text block centred, a footer band of the header's height. -->
         <TextBlock x:Name="TitleTextBlock"
                    Grid.Row="0"
                    Foreground="{DynamicResource ProjectionTitleBrush}"
+                   FontFamily="Segoe UI"
                    FontSize="30"
                    FontWeight="SemiBold"
                    TextAlignment="Center"
                    TextWrapping="Wrap"
+                   VerticalAlignment="Top"
                    HorizontalAlignment="Stretch" />
 
         <TextBlock x:Name="ParagraphNumberTextBlock"
@@ -56,6 +60,7 @@
               Grid.Row="2"
               ClipToBounds="True">
             <TextBlock x:Name="ParagraphTextBlock"
+                       FontFamily="Segoe UI"
                        Foreground="{DynamicResource ProjectionTextBrush}"
                        FontWeight="SemiBold"
                        TextAlignment="Center"
@@ -66,8 +71,9 @@
 
         <TextBlock x:Name="PageIndicatorTextBlock"
                    Grid.Row="3"
-                   Margin="0,12,0,0"
                    Foreground="{DynamicResource ProjectionIndicatorBrush}"
+                   FontFamily="Segoe UI"
+                   VerticalAlignment="Bottom"
                    FontSize="16"
                    FontWeight="SemiBold"
                    HorizontalAlignment="Right"
@@ -77,6 +83,11 @@
         <!-- 1.0.12: free page (own text, picture or video), drawn edge to edge. -->
         <free:FreePageStage x:Name="LiveFreeStage"
                             Visibility="Collapsed" />
+
+        <!-- 1.0.13 F4: the previous picture fading away over a video that starts. -->
+        <Image x:Name="FadeLayer"
+               Stretch="Fill"
+               IsHitTestVisible="False" />
 
         <!-- 1.0.12: black screen (B) and church logo (L), above everything. -->
         <Grid x:Name="OverlayLayer"

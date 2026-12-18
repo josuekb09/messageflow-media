@@ -76,6 +76,9 @@ public sealed partial class MainViewModel
         Localizer.Instance.LanguageChanged += (_, _) => RaiseLiveBackground();
     }
 
+    /// <summary>The theme editor closed without a choice: the chip of the background really in use lights up again.</summary>
+    public void RefreshLiveBackgroundChips() => RaiseLiveBackground();
+
     private void RaiseLiveBackground()
     {
         OnPropertyChanged(nameof(IsLiveBackgroundBlack));

@@ -436,7 +436,8 @@ public sealed partial class SermonSearchService(MessageFlowDbContext dbContext) 
             {
                 new("$limit", ClampBrowseLimit(maxResults))
             };
-            var sermonClauses = new List<string>();
+            // A document waiting for review (unreadable source) is never listed.
+            var sermonClauses = new List<string> { $"COALESCE(s.ContentType, '') <> '{MessageFlow.Core.Sermons.Sermon.NeedsReviewContentType}'" };
 
             if (!string.IsNullOrWhiteSpace(effectiveLanguage))
             {
@@ -835,8 +836,14 @@ public sealed partial class SermonSearchService(MessageFlowDbContext dbContext) 
             diagnostics?.RecordExecution(diagnosticPhase, executionTimer.Elapsed);
 
             var materializationTimer = Stopwatch.StartNew();
+            var contentTypeOrdinal = reader.GetOrdinal("ContentType");
             while (await reader.ReadAsync(cancellationToken))
             {
+                if (reader.GetString(contentTypeOrdinal) == MessageFlow.Core.Sermons.Sermon.NeedsReviewContentType)
+                {
+                    continue; // waiting for review: never searched or projected
+                }
+
                 results.Add(new SearchResult(
                     reader.GetInt32(reader.GetOrdinal("SermonId")),
                     reader.GetInt32(reader.GetOrdinal("ParagraphId")),

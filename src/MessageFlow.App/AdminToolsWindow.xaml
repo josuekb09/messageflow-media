@@ -83,20 +83,19 @@
                         <TextBlock Text="{Binding ProjectionStatusText}" Margin="0,7,0,4" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="13" TextWrapping="Wrap" />
                         <TextBlock Text="{Binding CurrentBibleTranslationDisplay}" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="13" TextWrapping="Wrap" />
                         <TextBlock Text="{Binding CurrentBibleVerseCountDisplay}" Margin="0,4,0,0" Foreground="{DynamicResource MutedTextBrush}" FontSize="12" TextWrapping="Wrap" />
+                        <Button Content="{loc:Tr Pin_ChangeButton}" Margin="0,14,0,0" Click="ChangePin_Click" ToolTip="{loc:Tr Pin_ChangeTooltip}" AutomationProperties.AutomationId="AdminChangePinButton" />
                     </StackPanel>
                 </Border>
 
                 <Border Margin="14,14,0,0" Padding="{StaticResource CardPadding}" Background="{DynamicResource CardBackgroundBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="{StaticResource BorderRadius}">
                     <StackPanel>
-                        <Expander Header="{loc:Tr Admin_AdvancedCleanup}" Foreground="{DynamicResource SecondaryTextBrush}">
-                            <StackPanel Margin="0,12,0,0">
-                                <TextBlock Text="{loc:Tr Admin_AdvancedCleanupDetail}" Foreground="{DynamicResource MutedTextBrush}" FontSize="12" TextWrapping="Wrap" />
-                                <Button Content="{loc:Tr Admin_CleanupTestData}" Margin="0,10,0,0" Command="{Binding CleanupTestDataCommand}" ToolTip="{loc:Tr Admin_CleanupTestDataTooltip}" />
-                                <Button Content="{loc:Tr Admin_CleanupBrotherFrank}" Margin="0,10,0,0" Command="{Binding CleanupBrotherFrankCircularLettersCommand}" ToolTip="{loc:Tr Admin_CleanupBrotherFrankTooltip}" />
-                            </StackPanel>
-                        </Expander>
+                        <TextBlock Text="{loc:Tr Backup_Section}" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" />
+                        <TextBlock Text="{loc:Tr Backup_Detail}" Margin="0,7,0,16" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="13" TextWrapping="Wrap" />
+                        <Button Content="{loc:Tr Backup_Restore}" Command="{Binding RestoreChurchBackupCommand}" ToolTip="{loc:Tr Backup_RestoreTooltip}" AutomationProperties.AutomationId="AdminRestoreCopyButton" />
+                        <Button Content="{loc:Tr Backup_OpenFolder}" Margin="0,10,0,0" Command="{Binding OpenChurchBackupFolderCommand}" AutomationProperties.AutomationId="AdminCopiesFolderButton" />
                     </StackPanel>
                 </Border>
+
             </UniformGrid>
         </ScrollViewer>
 

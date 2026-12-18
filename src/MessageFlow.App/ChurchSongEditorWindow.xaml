@@ -1,0 +1,266 @@
+<Window x:Class="MessageFlow.App.ChurchSongEditorWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="clr-namespace:MessageFlow.App.Localization"
+        xmlns:songs="clr-namespace:MessageFlow.App.ChurchSongs"
+        xmlns:themes="clr-namespace:MessageFlow.App.ProjectionThemes"
+        Title="{Binding WindowTitle, Mode=OneWay}"
+        Height="800"
+        Width="1280"
+        MinHeight="560"
+        MinWidth="980"
+        ResizeMode="CanResize"
+        ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource WindowBackgroundBrush}"
+        PreviewKeyDown="Window_PreviewKeyDown"
+        Closing="Window_Closing">
+    <Window.Resources>
+        <Style x:Key="FieldLabelStyle" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+            <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
+            <Setter Property="FontSize" Value="12.5" />
+            <Setter Property="Margin" Value="0,0,0,3" />
+        </Style>
+        <Style x:Key="LetterToggleStyle" TargetType="ToggleButton">
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+            <Setter Property="FontSize" Value="16" />
+            <Setter Property="Width" Value="38" />
+            <Setter Property="Height" Value="34" />
+            <Setter Property="Margin" Value="0,0,6,0" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border x:Name="Frame"
+                                CornerRadius="6"
+                                BorderThickness="1"
+                                BorderBrush="{DynamicResource BorderBrush}"
+                                Background="Transparent">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Frame" Property="Background" Value="{DynamicResource HoverFillBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Frame" Property="Background" Value="{DynamicResource HighlightBackgroundBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource HighlightForegroundBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+    <Grid Margin="18,14">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="250" />
+            <ColumnDefinition Width="16" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="16" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- The song -->
+        <Grid Grid.ColumnSpan="5" Margin="0,0,0,12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="3*" />
+                <ColumnDefinition Width="150" />
+                <ColumnDefinition Width="120" />
+                <ColumnDefinition Width="2*" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Margin="0,0,12,0">
+                <TextBlock Style="{StaticResource FieldLabelStyle}" Text="{loc:Tr Common_Title}" />
+                <TextBox x:Name="SongTitleBox" Text="{Binding Title, UpdateSourceTrigger=PropertyChanged}" FontSize="16" FontWeight="SemiBold" Padding="8,4" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Margin="0,0,12,0">
+                <TextBlock Style="{StaticResource FieldLabelStyle}" Text="{loc:Tr Common_Language}" />
+                <ComboBox x:Name="SongLanguageBox" ItemsSource="{Binding Languages}" SelectedItem="{Binding Language}" DisplayMemberPath="Name" />
+            </StackPanel>
+            <StackPanel Grid.Column="2" Margin="0,0,12,0">
+                <TextBlock Style="{StaticResource FieldLabelStyle}" Text="{loc:Tr ChurchSong_Key}" />
+                <TextBox x:Name="SongKeyBox" Text="{Binding MusicalKey, UpdateSourceTrigger=PropertyChanged}" Padding="8,4" />
+            </StackPanel>
+            <StackPanel Grid.Column="3">
+                <TextBlock Style="{StaticResource FieldLabelStyle}" Text="{loc:Tr Common_Author}" />
+                <TextBox x:Name="SongAuthorBox" Text="{Binding Author, UpdateSourceTrigger=PropertyChanged}" Padding="8,4" />
+            </StackPanel>
+        </Grid>
+
+        <!-- The slides -->
+        <DockPanel x:Name="SlidePanel" Grid.Row="1"
+                   PreviewMouseMove="SlidePanel_PreviewMouseMove"
+                   PreviewMouseLeftButtonUp="SlidePanel_PreviewMouseLeftButtonUp"
+                   LostMouseCapture="SlidePanel_LostMouseCapture">
+            <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                <CheckBox x:Name="RepeatChorusBox" IsChecked="{Binding RepeatChorus}" Margin="0,0,0,8">
+                    <TextBlock Text="{loc:Tr ChurchSong_RepeatChorus}" TextWrapping="Wrap" />
+                </CheckBox>
+                <UniformGrid Columns="2">
+                    <Button x:Name="AddSlideButton" Style="{StaticResource CompactGhostButtonStyle}" Command="{Binding AddCommand}"
+                            Content="{loc:Tr ChurchSong_AddSlide}" Margin="0,0,3,6" />
+                    <Button x:Name="DuplicateSlideButton" Style="{StaticResource CompactGhostButtonStyle}" Command="{Binding DuplicateCommand}"
+                            Content="{loc:Tr ChurchSong_Duplicate}" Margin="3,0,0,6" />
+                    <Button x:Name="DeleteSlideButton" Style="{StaticResource CompactGhostButtonStyle}" Command="{Binding DeleteSlideCommand}"
+                            Content="{loc:Tr ChurchSong_DeleteSlide}" ToolTip="{loc:Tr ChurchSong_DeleteSlideTooltip}" Margin="0,0,3,0" />
+                    <UniformGrid Columns="2" Margin="3,0,0,0">
+                        <Button x:Name="MoveSlideUpButton" Style="{StaticResource CompactGhostButtonStyle}" Command="{Binding MoveUpCommand}"
+                                Content="▲" ToolTip="{loc:Tr ChurchSong_MoveUp}" AutomationProperties.Name="{loc:Tr ChurchSong_MoveUp}" Margin="0,0,3,0" />
+                        <Button x:Name="MoveSlideDownButton" Style="{StaticResource CompactGhostButtonStyle}" Command="{Binding MoveDownCommand}"
+                                Content="▼" ToolTip="{loc:Tr ChurchSong_MoveDown}" AutomationProperties.Name="{loc:Tr ChurchSong_MoveDown}" Margin="3,0,0,0" />
+                    </UniformGrid>
+                </UniformGrid>
+            </StackPanel>
+            <Button x:Name="PasteLyricsButton" DockPanel.Dock="Top" Style="{StaticResource GhostButtonStyle}"
+                    Content="{loc:Tr ChurchSong_PasteLyrics}" ToolTip="{loc:Tr ChurchSong_PasteLyricsTooltip}" Click="PasteLyrics_Click" Margin="0,0,0,8" />
+            <ListBox x:Name="SlideList"
+                     ItemsSource="{Binding Slides}"
+                     SelectedItem="{Binding Selected}"
+                     VirtualizingPanel.IsVirtualizing="False"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                     PreviewMouseLeftButtonDown="SlideList_PreviewMouseLeftButtonDown">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <Border Padding="10,8"
+                                Background="{Binding Background, RelativeSource={RelativeSource AncestorType=ListBoxItem}}"
+                                BorderBrush="{Binding BorderBrush, RelativeSource={RelativeSource AncestorType=ListBoxItem}}"
+                                BorderThickness="1"
+                                CornerRadius="{StaticResource BorderRadius}"
+                                ToolTip="{loc:Tr ChurchSong_DragTooltip}">
+                            <StackPanel>
+                                <TextBlock Text="{Binding Label}" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}" FontSize="13" />
+                                <TextBlock Text="{Binding Text}" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="12.5"
+                                           LineHeight="17" MaxHeight="34" TextTrimming="CharacterEllipsis" Margin="0,3,0,0" />
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </DockPanel>
+
+        <!-- The slide on screen -->
+        <DockPanel Grid.Row="1" Grid.Column="2">
+            <StackPanel DockPanel.Dock="Top" IsEnabled="{Binding HasSlide}">
+                <WrapPanel Margin="0,0,0,2">
+                    <ComboBox x:Name="SlideKindBox" ItemsSource="{Binding Kinds}" SelectedItem="{Binding Kind}" DisplayMemberPath="Name"
+                              MinWidth="112" Margin="0,0,8,6" ToolTip="{loc:Tr ChurchSong_KindTooltip}" />
+                    <ComboBox x:Name="SlideSizeBox" ItemsSource="{Binding Sizes}" SelectedItem="{Binding Size}" DisplayMemberPath="Name"
+                              MinWidth="112" Margin="0,0,8,6" ToolTip="{loc:Tr ChurchSong_SizeTooltip}" />
+                    <StackPanel Orientation="Horizontal" Margin="0,0,8,6">
+                        <ToggleButton x:Name="BoldButton" Style="{StaticResource LetterToggleStyle}" IsChecked="{Binding IsBold}"
+                                      ToolTip="{loc:Tr FreePage_Bold}" AutomationProperties.Name="{loc:Tr FreePage_Bold}">
+                            <TextBlock Text="{loc:Tr ChurchSong_BoldLetter}" FontWeight="Bold"
+                                       Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}" />
+                        </ToggleButton>
+                        <ToggleButton x:Name="ItalicButton" Style="{StaticResource LetterToggleStyle}" IsChecked="{Binding IsItalic}"
+                                      ToolTip="{loc:Tr ChurchSong_Italic}" AutomationProperties.Name="{loc:Tr ChurchSong_Italic}">
+                            <TextBlock Text="{loc:Tr ChurchSong_ItalicLetter}" FontStyle="Italic"
+                                       Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}" />
+                        </ToggleButton>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,6">
+                        <RadioButton x:Name="AlignLeftButton" Style="{StaticResource ScopeChipStyle}" GroupName="SlideAlign"
+                                     Content="{loc:Tr FreePage_AlignLeft}" IsChecked="{Binding IsLeft}" Margin="0,0,6,0" />
+                        <RadioButton x:Name="AlignCentreButton" Style="{StaticResource ScopeChipStyle}" GroupName="SlideAlign"
+                                     Content="{loc:Tr FreePage_AlignCenter}" IsChecked="{Binding IsCentre}" Margin="0,0,6,0" />
+                        <RadioButton x:Name="AlignRightButton" Style="{StaticResource ScopeChipStyle}" GroupName="SlideAlign"
+                                     Content="{loc:Tr FreePage_AlignRight}" IsChecked="{Binding IsRight}" Margin="0" />
+                    </StackPanel>
+                </WrapPanel>
+                <Grid Margin="0,0,0,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Margin="0,0,8,0">
+                        <TextBlock Style="{StaticResource FieldLabelStyle}" Text="{loc:Tr ChurchSong_TextColour}" />
+                        <ComboBox x:Name="SlideColourBox" ItemsSource="{Binding TextColors}" SelectedItem="{Binding TextColor}">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal">
+                                        <Border Width="16" Height="16" CornerRadius="3" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                                                Background="{Binding Swatch}" Margin="0,0,8,0" />
+                                        <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1">
+                        <TextBlock Style="{StaticResource FieldLabelStyle}" Text="{loc:Tr ChurchSong_Background}" />
+                        <ComboBox x:Name="SlideBackgroundBox" ItemsSource="{Binding Backgrounds}" SelectedItem="{Binding Background}" MaxDropDownHeight="420">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal">
+                                        <themes:ThemeThumbnail Theme="{Binding Theme}" Width="28" Height="16" Margin="0,0,8,0" />
+                                        <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </StackPanel>
+                </Grid>
+                <WrapPanel Margin="0,0,0,2">
+                    <Button x:Name="ApplyToAllButton" Style="{StaticResource CompactGhostButtonStyle}" Command="{Binding ApplyToAllCommand}"
+                            Content="{loc:Tr ChurchSong_ApplyToAll}" ToolTip="{loc:Tr ChurchSong_ApplyToAllTooltip}" Margin="0,0,8,6" />
+                    <Button x:Name="SlideThemesButton" Style="{StaticResource CompactGhostButtonStyle}"
+                            Content="{loc:Tr Theme_Manage}" ToolTip="{loc:Tr ChurchSong_ThemesTooltip}" Click="Themes_Click" Margin="0,0,0,6" />
+                </WrapPanel>
+            </StackPanel>
+            <TextBox x:Name="SlideTextBox"
+                     Text="{Binding SlideText, UpdateSourceTrigger=PropertyChanged}"
+                     IsEnabled="{Binding HasSlide}"
+                     AcceptsReturn="True"
+                     TextWrapping="Wrap"
+                     VerticalScrollBarVisibility="Auto"
+                     VerticalContentAlignment="Top"
+                     Padding="8,6"
+                     FontSize="17" />
+        </DockPanel>
+
+        <!-- What the projector will show -->
+        <DockPanel Grid.Row="1" Grid.Column="4">
+            <TextBlock DockPanel.Dock="Top" Text="{loc:Tr FreePage_Preview}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,6" />
+            <Button x:Name="ProjectSlideButton" DockPanel.Dock="Bottom" Style="{StaticResource PrimaryButtonStyle}"
+                    Content="{loc:Tr ChurchSong_Project}" ToolTip="{loc:Tr ChurchSong_ProjectTooltip}" Click="Project_Click" Margin="0,10,0,0" />
+            <TextBlock x:Name="PagesNote" DockPanel.Dock="Bottom" Foreground="{DynamicResource WarningBrush}" TextWrapping="Wrap" Margin="0,8,0,0" />
+            <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" VerticalAlignment="Top">
+                <Viewbox Stretch="Uniform">
+                    <songs:SongSlideStage x:Name="PreviewStage" Width="1280" Height="720" />
+                </Viewbox>
+            </Border>
+        </DockPanel>
+
+        <!-- Bottom -->
+        <DockPanel Grid.Row="2" Grid.ColumnSpan="5" Margin="0,12,0,0">
+            <Button x:Name="DeleteSongButton" DockPanel.Dock="Left" Style="{StaticResource GhostButtonStyle}" IsEnabled="{Binding IsSaved}"
+                    Content="{loc:Tr ChurchSong_Delete}" ToolTip="{loc:Tr ChurchSong_DeleteTooltip}" Click="Delete_Click" Margin="0,0,8,0" />
+            <Button x:Name="ExportSongButton" DockPanel.Dock="Left" Style="{StaticResource GhostButtonStyle}" IsEnabled="{Binding IsSaved}"
+                    Content="{loc:Tr ChurchSong_Export}" ToolTip="{loc:Tr ChurchSong_ExportTooltip}" Click="Export_Click" Margin="0,0,12,0" />
+            <Button x:Name="CloseSongButton" DockPanel.Dock="Right" Style="{StaticResource GhostButtonStyle}" Content="{loc:Tr Common_Close}" Click="Close_Click" />
+            <Button x:Name="SaveSongButton" DockPanel.Dock="Right" Style="{StaticResource PrimaryButtonStyle}" Command="{Binding SaveCommand}"
+                    Content="{loc:Tr Common_Save}" MinWidth="130" Margin="12,0,8,0" />
+            <TextBlock x:Name="SongMessage" Text="{Binding Message}" VerticalAlignment="Center" TextWrapping="Wrap" Foreground="{DynamicResource AccentBrush}" />
+        </DockPanel>
+
+        <!-- Paste the whole lyrics -->
+        <Border x:Name="LyricsPanel" Grid.RowSpan="3" Grid.ColumnSpan="5" Visibility="Collapsed" Background="{DynamicResource WindowBackgroundBrush}">
+            <DockPanel MaxWidth="820">
+                <TextBlock DockPanel.Dock="Top" Text="{loc:Tr ChurchSong_PasteTitle}" FontSize="20" FontWeight="SemiBold" />
+                <TextBlock DockPanel.Dock="Top" Text="{loc:Tr ChurchSong_PasteHint}" Foreground="{DynamicResource SecondaryTextBrush}" TextWrapping="Wrap" Margin="0,6,0,10" />
+                <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+                    <Button x:Name="CancelLyricsButton" Style="{StaticResource GhostButtonStyle}" Content="{loc:Tr Common_Cancel}" Click="CancelLyrics_Click" Margin="0,0,10,0" />
+                    <Button x:Name="SplitLyricsButton" Style="{StaticResource PrimaryButtonStyle}" Content="{loc:Tr ChurchSong_SplitLyrics}" Click="SplitLyrics_Click" />
+                </StackPanel>
+                <TextBox x:Name="LyricsBox" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top" FontSize="16" />
+            </DockPanel>
+        </Border>
+    </Grid>
+</Window>

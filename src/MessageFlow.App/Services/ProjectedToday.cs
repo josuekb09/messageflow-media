@@ -1,0 +1,263 @@
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.IO;
+using System.Runtime.CompilerServices;
+using System.Text.Json;
+using MessageFlow.App.ViewModels;
+using MessageFlow.Data;
+using MessageFlow.Search;
+
+namespace MessageFlow.App.Services;
+
+/// <summary>One line of the "Already projected" column.</summary>
+public sealed class ProjectedTodayEntry : INotifyPropertyChanged
+{
+    private bool isPinned;
+    private int? itemId;
+    private string detail = string.Empty;
+    private DateTime projectedAt;
+
+    public ProjectionContentType Kind { get; init; }
+
+    /// <summary>Sermon, translation or song.</summary>
+    public int? SourceId { get; init; }
+
+    /// <summary>Paragraph, verse or song section (for a song: the last section projected).</summary>
+    public int? ItemId
+    {
+        get => itemId;
+        set => Set(ref itemId, value);
+    }
+
+    /// <summary>"Jean 3:16", "Frère Branham — La Semence §45", "Amazing Grace".</summary>
+    public string Label { get; init; } = string.Empty;
+
+    /// <summary>Translation, or the song section.</summary>
+    public string Detail
+    {
+        get => detail;
+        set => Set(ref detail, value);
+    }
+
+    public DateTime ProjectedAt
+    {
+        get => projectedAt;
+        set
+        {
+            if (Set(ref projectedAt, value))
+            {
+                OnPropertyChanged(nameof(TimeText));
+            }
+        }
+    }
+
+    public string TimeText => ProjectedAt.ToString("HH:mm");
+
+    public bool IsPinned
+    {
+        get => isPinned;
+        set => Set(ref isPinned, value);
+    }
+
+    /// <summary>What is needed to show a verse again without a search.</summary>
+    public BibleSearchResult? Verse { get; init; }
+
+    /// <summary>What is needed to show a song again without a search.</summary>
+    public SongSearchResult? Song { get; init; }
+
+    /// <summary>Same sermon paragraph, same verse, or same song (any section).</summary>
+    public bool SameItemAs(ProjectedTodayEntry other) =>
+        Kind == other.Kind &&
+        SourceId == other.SourceId &&
+        (Kind == ProjectionContentType.Song || ItemId == other.ItemId);
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    private bool Set<T>(ref T field, T value, [CallerMemberName] string? name = null)
+    {
+        if (EqualityComparer<T>.Default.Equals(field, value))
+        {
+            return false;
+        }
+
+        field = value;
+        OnPropertyChanged(name);
+        return true;
+    }
+
+    private void OnPropertyChanged(string? name) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+}
+
+/// <summary>
+/// 1.0.13 phase 6: what reached the church screen during today's service, newest first, pinned
+/// lines (star) above the others. It is kept on disk so a restart during the service loses
+/// nothing, and starts empty the next day.
+/// </summary>
+public sealed class ProjectedTodayLog
+{
+    public const int MaximumUnpinned = 150;
+
+    private static readonly JsonSerializerOptions Json = new() { WriteIndented = false };
+
+    private DateOnly day;
+
+    public ProjectedTodayLog(Func<DateTime>? clock = null)
+    {
+        Clock = clock ?? (() => DateTime.Now);
+        day = DateOnly.FromDateTime(Clock());
+    }
+
+    /// <summary>Settings file; tests point it elsewhere. Null: nothing is written.</summary>
+    public string? SettingsPath { get; set; } =
+        Path.Combine(MessageFlowDatabase.UserSettingsDirectory, "projected-today.json");
+
+    public Func<DateTime> Clock { get; }
+
+    public ObservableCollection<ProjectedTodayEntry> Entries { get; } = [];
+
+    /// <summary>Adds a projection at the top (or moves it there when it was already projected today).</summary>
+    public ProjectedTodayEntry Record(ProjectedTodayEntry entry)
+    {
+        StartNewDayIfNeeded();
+        var now = Clock();
+        var existing = Entries.FirstOrDefault(candidate => candidate.SameItemAs(entry));
+        if (existing is not null)
+        {
+            existing.ItemId = entry.ItemId;
+            existing.Detail = entry.Detail;
+            existing.ProjectedAt = now;
+            Entries.Remove(existing);
+            Entries.Insert(existing.IsPinned ? 0 : PinnedCount(), existing);
+            Save();
+            return existing;
+        }
+
+        entry.ProjectedAt = now;
+        Entries.Insert(PinnedCount(), entry);
+        while (Entries.Count(candidate => !candidate.IsPinned) > MaximumUnpinned)
+        {
+            Entries.Remove(Entries.Last(candidate => !candidate.IsPinned));
+        }
+
+        Save();
+        return entry;
+    }
+
+    /// <summary>Star: a pinned line goes to the top and stays above the newer ones.</summary>
+    public void TogglePin(ProjectedTodayEntry entry)
+    {
+        if (!Entries.Contains(entry))
+        {
+            return;
+        }
+
+        entry.IsPinned = !entry.IsPinned;
+        Entries.Remove(entry);
+        if (entry.IsPinned)
+        {
+            Entries.Insert(0, entry);
+        }
+        else
+        {
+            // Back among the others, by time.
+            var index = PinnedCount();
+            while (index < Entries.Count && Entries[index].ProjectedAt >= entry.ProjectedAt)
+            {
+                index++;
+            }
+
+            Entries.Insert(index, entry);
+        }
+
+        Save();
+    }
+
+    /// <summary>Empties the column when the date changed since the last projection.</summary>
+    public void StartNewDayIfNeeded()
+    {
+        var today = DateOnly.FromDateTime(Clock());
+        if (today == day)
+        {
+            return;
+        }
+
+        day = today;
+        Entries.Clear();
+        Save();
+    }
+
+    public void Load()
+    {
+        Entries.Clear();
+        day = DateOnly.FromDateTime(Clock());
+        if (SettingsPath is null || !File.Exists(SettingsPath))
+        {
+            return;
+        }
+
+        try
+        {
+            var stored = JsonSerializer.Deserialize<StoredLog>(File.ReadAllText(SettingsPath), Json);
+            if (stored is null || stored.Day != day)
+            {
+                return;
+            }
+
+            foreach (var line in stored.Entries)
+            {
+                Entries.Add(new ProjectedTodayEntry
+                {
+                    Kind = line.Kind,
+                    SourceId = line.SourceId,
+                    ItemId = line.ItemId,
+                    Label = line.Label,
+                    Detail = line.Detail,
+                    ProjectedAt = line.ProjectedAt,
+                    IsPinned = line.IsPinned,
+                    Verse = line.Verse,
+                    Song = line.Song
+                });
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or NotSupportedException)
+        {
+            Entries.Clear();
+        }
+    }
+
+    private int PinnedCount() => Entries.Count(candidate => candidate.IsPinned);
+
+    private void Save()
+    {
+        if (SettingsPath is null)
+        {
+            return;
+        }
+
+        try
+        {
+            var stored = new StoredLog(day, Entries.Select(entry => new StoredEntry(
+                entry.Kind, entry.SourceId, entry.ItemId, entry.Label, entry.Detail, entry.ProjectedAt,
+                entry.IsPinned, entry.Verse, entry.Song)).ToList());
+            Directory.CreateDirectory(Path.GetDirectoryName(SettingsPath)!);
+            File.WriteAllText(SettingsPath, JsonSerializer.Serialize(stored, Json));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // The column still works for this session; only a restart would lose it.
+        }
+    }
+
+    private sealed record StoredLog(DateOnly Day, List<StoredEntry> Entries);
+
+    private sealed record StoredEntry(
+        ProjectionContentType Kind,
+        int? SourceId,
+        int? ItemId,
+        string Label,
+        string Detail,
+        DateTime ProjectedAt,
+        bool IsPinned,
+        BibleSearchResult? Verse,
+        SongSearchResult? Song);
+}

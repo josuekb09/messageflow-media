@@ -19,10 +19,10 @@
         </Grid.RowDefinitions>
 
         <StackPanel Grid.Row="0" Margin="0,0,0,18">
-            <TextBlock Text="Add New Source"
+            <TextBlock Text="{loc:Tr AddSource_Title}"
                        FontSize="24"
                        FontWeight="SemiBold" />
-            <TextBlock Text="Register a local content folder for future imports."
+            <TextBlock Text="{loc:Tr AddSource_Subtitle}"
                        Margin="0,7,0,0"
                        Foreground="{DynamicResource SecondaryTextBrush}"
                        FontSize="14"
@@ -33,7 +33,7 @@
                       VerticalScrollBarVisibility="Auto"
                       HorizontalScrollBarVisibility="Disabled">
             <StackPanel>
-                <TextBlock Text="Display Name"
+                <TextBlock Text="{loc:Tr AddSource_DisplayName}"
                            FontSize="13"
                            FontWeight="SemiBold"
                            Foreground="{DynamicResource SecondaryTextBrush}" />
@@ -41,7 +41,7 @@
                          Margin="0,7,0,16"
                          VerticalContentAlignment="Center" />
 
-                <TextBlock Text="Source Type"
+                <TextBlock Text="{loc:Tr AddSource_SourceType}"
                            FontSize="13"
                            FontWeight="SemiBold"
                            Foreground="{DynamicResource SecondaryTextBrush}" />
@@ -52,7 +52,7 @@
                           SelectionChanged="SourceTypeBox_SelectionChanged"
                           VerticalContentAlignment="Center" />
 
-                <TextBlock Text="Description"
+                <TextBlock Text="{loc:Tr Common_Description}"
                            FontSize="13"
                            FontWeight="SemiBold"
                            Foreground="{DynamicResource SecondaryTextBrush}" />
@@ -63,7 +63,7 @@
                          TextWrapping="Wrap"
                          VerticalScrollBarVisibility="Auto" />
 
-                <TextBlock Text="Local Folder Path"
+                <TextBlock Text="{loc:Tr AddSource_LocalFolderPath}"
                            FontSize="13"
                            FontWeight="SemiBold"
                            Foreground="{DynamicResource SecondaryTextBrush}" />
@@ -78,7 +78,7 @@
                              Grid.Column="0"
                              VerticalContentAlignment="Center" />
                     <Button Grid.Column="2"
-                            Content="Browse"
+                            Content="{loc:Tr Common_Browse}"
                             Click="Browse_Click" />
                 </Grid>
                 <TextBlock x:Name="FolderSuggestionText"
@@ -106,12 +106,12 @@
                        VerticalAlignment="Center"
                        TextWrapping="Wrap" />
             <Button Grid.Column="2"
-                    Content="Cancel"
+                    Content="{loc:Tr Common_Cancel}"
                     Background="{DynamicResource DisabledBackgroundBrush}"
                     BorderBrush="{DynamicResource DisabledBackgroundBrush}"
                     Click="Cancel_Click" />
             <Button Grid.Column="4"
-                    Content="Save Source"
+                    Content="{loc:Tr AddSource_Save}"
                     Click="Save_Click" />
         </Grid>
     </Grid>
