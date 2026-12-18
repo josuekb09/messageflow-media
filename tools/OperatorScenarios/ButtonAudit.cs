@@ -51,7 +51,12 @@ internal sealed partial class Runner
         Group("video", () => AuditVideo());
         Group("themes", () => AuditThemes());
         Group("settings", () => AuditSettings(language));
-        Group("admin", () => AuditAdministration(language));
+        Group("admin", () =>
+        {
+            // The editor group's "Delete song" already chose a PIN: the administration starts from the first PIN.
+            File.Delete(Path.Combine(AppDirectory, "settings", "admin-pin.txt"));
+            AuditAdministration(language);
+        });
         Group("stability", () => AuditStability(language));
         Group("keys", () => AuditKeys(data));
         Group("projector", () => AuditProjectorKeys(data));
