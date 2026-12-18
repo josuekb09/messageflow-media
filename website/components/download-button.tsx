@@ -26,8 +26,8 @@ export function DownloadButton({ size = "md", className = "" }: DownloadButtonPr
         onClick={() => {
           if (!wasNotifyAsked()) setNotifyOpen(true);
         }}
-        className={`btn-download group inline-flex items-center justify-center gap-2 rounded-xl bg-accent font-semibold text-accent-ink hover:bg-accent-strong ${
-          large ? "h-12 px-6 text-[15px]" : "h-9 px-3.5 text-sm"
+        className={`btn-download group inline-flex items-center justify-center gap-2 rounded-[10px] bg-accent font-semibold text-accent-ink hover:bg-accent-strong ${
+          large ? "h-12 px-6 text-[15px]" : "h-10 px-4 text-[14px]"
         } ${className}`}
       >
         <Download aria-hidden="true" className={`shrink-0 ${large ? "h-[18px] w-[18px]" : "h-4 w-4"}`} strokeWidth={2.25} />

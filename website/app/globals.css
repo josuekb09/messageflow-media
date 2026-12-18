@@ -1,32 +1,38 @@
 @import "tailwindcss";
 
 /*
- * Colour tokens. The site is always light, whatever the visitor's system setting:
- * a warm off-white page, deep navy text, and one restrained blue accent.
+ * MessageFlow Media, 1.0.13 site.
+ * Always light. White paper, deep navy ink, and one accent: the blue of the app logo.
+ * The only dark surfaces are the ones that stand for a projection screen or a dim
+ * sanctuary (the hero screen and the video band).
  *
- * Contrast (WCAG AA), measured on page, surface and card:
- *   ink                    #14213d  > 13:1
- *   ink-secondary          #38445c  > 8:1
- *   ink-muted              #57627a  > 5:1   (small supporting text)
- *   accent-text            #1d4f91  > 7:1   (links, small accent text)
- *   accent-ink on accent   #ffffff on #1d4f91 > 8:1 (download button)
+ * Contrast (WCAG AA) on white:
+ *   ink            #0f1b2d  > 16:1
+ *   ink-secondary  #3c4a60  > 9:1
+ *   ink-muted      #5b6880  > 5.5:1
+ *   accent-text    #1d4ed8  > 6:1
+ *   white on accent #2563eb > 5:1
  */
 :root {
-  --page: #faf8f4;
-  --surface: #f2eee6;
+  --page: #ffffff;
+  --surface: #f4f6fa;
   --card: #ffffff;
-  --ink: #14213d;
-  --ink-secondary: #38445c;
-  --ink-muted: #57627a;
-  --line: #e3ddd0;
-  --accent: #1d4f91;
-  --accent-strong: #163e73;
-  --accent-text: #1d4f91;
+  --ink: #0f1b2d;
+  --ink-secondary: #3c4a60;
+  --ink-muted: #5b6880;
+  --line: #e2e7ef;
+  --line-strong: #cfd6e2;
+  --accent: #2563eb;
+  --accent-strong: #1d4ed8;
+  --accent-text: #1d4ed8;
   --accent-ink: #ffffff;
-  --accent-soft: rgba(29, 79, 145, 0.07);
-  --shadow: 0 1px 2px rgba(20, 33, 61, 0.05), 0 6px 18px rgba(20, 33, 61, 0.06);
-  --shadow-lift: 0 1px 2px rgba(20, 33, 61, 0.06), 0 10px 26px rgba(20, 33, 61, 0.09);
-  --frame: #ffffff;
+  --accent-soft: rgba(37, 99, 235, 0.07);
+  --night: #0e1a2e;
+  --night-line: #22314b;
+  --night-ink: #e8eef8;
+  --night-muted: #a3b2c9;
+  --shadow: 0 1px 2px rgba(15, 27, 45, 0.06), 0 8px 24px rgba(15, 27, 45, 0.06);
+  --shadow-lift: 0 2px 4px rgba(15, 27, 45, 0.06), 0 18px 48px rgba(15, 27, 45, 0.12);
   color-scheme: light;
 }
 
@@ -40,20 +46,24 @@
   --color-ink-secondary: var(--ink-secondary);
   --color-ink-muted: var(--ink-muted);
   --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
   --color-accent: var(--accent);
   --color-accent-strong: var(--accent-strong);
   --color-accent-text: var(--accent-text);
   --color-accent-ink: var(--accent-ink);
   --color-accent-soft: var(--accent-soft);
-  /* Old names, mapped onto the new accent so every page (feedback, unsubscribe,
-     notify dialog) follows the same colours. */
+  --color-night: var(--night);
+  --color-night-line: var(--night-line);
+  --color-night-ink: var(--night-ink);
+  --color-night-muted: var(--night-muted);
+  /* Old names used by the feedback, download and email pages. */
   --color-brand: var(--accent);
   --color-brand-hover: var(--accent-strong);
   --color-brand-ink: var(--accent-ink);
   --shadow-card: var(--shadow);
   --shadow-lift: var(--shadow-lift);
-  --font-sans: var(--font-geist);
-  --font-serif: Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif;
+  --font-sans: var(--font-ui);
+  --font-screen: var(--font-projection);
 }
 
 html {
@@ -64,17 +74,17 @@ html {
 body {
   background: var(--page);
   color: var(--ink);
-  font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
-  letter-spacing: -0.006em;
+  font-family: var(--font-ui), ui-sans-serif, system-ui, sans-serif;
+  font-feature-settings: "ss01";
   overflow-x: clip;
 }
 
 h1,
 h2,
 h3 {
-  font-family: var(--font-serif);
+  font-family: var(--font-ui), ui-sans-serif, system-ui, sans-serif;
   font-weight: 600;
-  letter-spacing: -0.012em;
+  letter-spacing: -0.022em;
 }
 
 img,
@@ -86,111 +96,66 @@ video {
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
-  border-radius: 8px;
+  border-radius: 6px;
 }
 
 ::selection {
-  background: color-mix(in srgb, var(--accent) 32%, transparent);
+  background: color-mix(in srgb, var(--accent) 28%, transparent);
   color: var(--ink);
 }
 
-/* ---------- Frame around the real app screenshots (pixels untouched) ---------- */
+/* ---------- Real app screenshots: a thin window edge, pixels untouched ---------- */
 
 .device {
-  border-radius: 10px;
-  padding: 5px;
-  background: var(--frame);
-  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 0;
+  background: #0d1420;
+  border: 1px solid #1c2738;
   box-shadow: var(--shadow-lift);
+  overflow: hidden;
 }
 
 .device > .device-screen {
   overflow: hidden;
-  border-radius: 6px;
-  background: #0b1220;
+  background: #0d1420;
 }
 
-/* ---------- Motion: simple, subtle fades only ---------- */
+/* ---------- The projection screen in the hero ---------- */
 
-@keyframes rise-in {
-  from {
+.screen-text {
+  font-family: var(--font-projection), "Segoe UI", ui-sans-serif, sans-serif;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+@keyframes caret {
+  50% {
     opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
   }
 }
 
-@keyframes tour-progress {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
-  }
+.caret {
+  display: inline-block;
+  width: 2px;
+  height: 1.1em;
+  margin-left: 1px;
+  vertical-align: -0.18em;
+  background: var(--accent);
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* Hero: each block fades in, one after another (order set inline with --i). */
-  .hero-in {
-    animation: rise-in 0.6s ease-out both;
-    animation-delay: calc(var(--i, 0) * 90ms + 60ms);
+  .caret {
+    animation: caret 1s steps(1) infinite;
   }
 
-  .frame-in {
-    animation: rise-in 0.8s ease-out 0.25s both;
-  }
-
-  /* Scroll reveal: hidden only once JavaScript is known to run (html.js), then
-     shown by RevealObserver with data-shown. Without JavaScript, or with reduced
-     motion, the content is simply visible. */
-  html.js .reveal {
-    opacity: 0;
-    transform: translateY(10px);
-    transition:
-      opacity 0.6s ease-out,
-      transform 0.6s ease-out;
-    transition-delay: var(--reveal-delay, 0ms);
-  }
-
-  html.js .reveal[data-shown] {
-    opacity: 1;
-    transform: none;
-  }
-
-  .tour-progress[data-running] {
-    animation: tour-progress var(--tour-ms, 6000ms) linear forwards;
-  }
-
-  .tour-slide {
-    transition: opacity 0.6s ease;
+  .screen-slide {
+    transition: opacity 0.5s ease;
   }
 }
 
-/* Cards: a quiet change of border and shadow on hover or keyboard focus. */
-.card-lift {
-  transition:
-    box-shadow 0.25s ease,
-    border-color 0.25s ease;
-}
-
-.card-lift:hover,
-.card-lift:focus-within {
-  border-color: color-mix(in srgb, var(--accent) 35%, var(--line));
-  box-shadow: var(--shadow-lift);
-}
-
-.card-lift .card-icon {
-  transition:
-    background-color 0.25s ease,
-    color 0.25s ease;
-}
-
-.card-lift:hover .card-icon {
-  background-color: var(--accent);
-  color: var(--accent-ink);
+/* Kept so older markup stays visible; there is no scroll animation any more. */
+.reveal {
+  opacity: 1;
 }
 
 /* Download button: a plain solid button with a clear pressed state. */
@@ -202,4 +167,12 @@ video {
 
 .btn-download:active {
   transform: scale(0.98);
+}
+
+.card-lift {
+  transition: border-color 0.2s ease;
+}
+
+.card-lift:hover {
+  border-color: var(--line-strong);
 }

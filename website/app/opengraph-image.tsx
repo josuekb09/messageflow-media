@@ -8,7 +8,7 @@ export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
 export default async function OpenGraphImage() {
-  // The cyan "M" from the app header (public/brand/mark-cyan.svg rendered at 512 px).
+  // The blue "M" logo (public/brand/logo.svg rendered at 512 px).
   const icon = await readFile(join(process.cwd(), "public/brand/icons/icon-512.png"));
   const iconSrc = `data:image/png;base64,${icon.toString("base64")}`;
 
@@ -23,14 +23,13 @@ export default async function OpenGraphImage() {
           justifyContent: "center",
           padding: 80,
           background: "#ffffff",
-          color: "#0A0A0A",
+          color: "#0F1B2D",
         }}
       >
         <div style={{ display: "flex", alignItems: "center" }}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={iconSrc} width={96} height={96} alt="" />
-          <div style={{ display: "flex", marginLeft: 28, fontSize: 30, fontWeight: 600, color: "#0A0A0A" }}>
-            MessageFlow Media · v{site.version}
+          <div style={{ display: "flex", marginLeft: 28, fontSize: 30, fontWeight: 600, color: "#0F1B2D" }}>
+            MessageFlow Media {site.version}
           </div>
         </div>
         <div
@@ -45,8 +44,8 @@ export default async function OpenGraphImage() {
         >
           {site.tagline}
         </div>
-        <div style={{ display: "flex", marginTop: 28, fontSize: 22, color: "#737373" }}>
-          {site.releaseDate} · Windows 10 / 11
+        <div style={{ display: "flex", marginTop: 28, fontSize: 22, color: "#5B6880" }}>
+          {`${site.releaseDate}, Windows 10 and 11`}
         </div>
       </div>
     ),

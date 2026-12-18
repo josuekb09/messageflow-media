@@ -36,6 +36,31 @@ export type Dictionary = {
     whatsNew: string;
     secondaryCta: string;
   };
+  nav: {
+    video: string;
+    tour: string;
+    library: string;
+    install: string;
+  };
+  screen: {
+    label: string;
+    caption: string;
+    pause: string;
+    play: string;
+    bibleQuery: string;
+    songQuery: string;
+  };
+  video: {
+    title: string;
+    lead: string;
+    narration: string;
+    unsupported: string;
+  };
+  walkthrough: {
+    title: string;
+    lead: string;
+    items: Record<"bible" | "hymnal" | "editor" | "projected" | "settings", { title: string; body: string; alt: string }>;
+  };
   about: {
     title: string;
     body: string;
@@ -80,6 +105,8 @@ export type Dictionary = {
       bible: string;
       songs: string;
       notAvailable: string;
+      hymnal: string;
+      hymnalNote: string;
     };
   };
   install: {
@@ -180,9 +207,9 @@ export const dictionaries: Record<Locale, Dictionary> = {
       title: "Find the sermon, verse, or song. Put it on the screen.",
       subtitle:
         "MessageFlow Media is free projection software for church media teams. Search Brother Branham's sermons, Brother Frank's publications, the Bible, and the songbook — then project the exact paragraph or verse on the second screen, online or off.",
-      downloadMeta: "Latest version {version} · about {size}",
-      whatsNew: "New in {version}: easier sermon search (spelling mistakes, dates, codes), smarter Bible search, a free page for your own text, pictures and videos, Black and White backgrounds and themes, and arrow keys that never change the language.",
-      secondaryCta: "See the app",
+      downloadMeta: "Version {version}, about {size}",
+      whatsNew: "New in {version}: search a phrase inside one Bible book or chapter, The Christian Hymnal, your church's own songs, a check mark on everything already projected, and smoother videos.",
+      secondaryCta: "Watch the video",
     },
     download: {
       button: "Download for Windows",
@@ -225,6 +252,57 @@ export const dictionaries: Record<Locale, Dictionary> = {
             caption: "A light theme for bright rooms, with the same layout.",
             alt: "MessageFlow Media in the light theme, Bible tab with John 3:16 selected.",
           },
+        },
+      },
+    },
+    nav: {
+      video: "Video",
+      tour: "Walkthrough",
+      library: "Library",
+      install: "Install",
+    },
+    screen: {
+      label: "Example of the projection screen",
+      caption: "What the congregation sees, word for word as printed.",
+      pause: "Pause the example",
+      play: "Play the example",
+      bibleQuery: "1 Thessalonians 4, then “Lord descend shout”",
+      songQuery: "I surrender all",
+    },
+    video: {
+      title: "See it at work",
+      lead: "A 90-second walkthrough: a sermon, a Bible chapter, a hymn, and a song of your own.",
+      narration: "Narration",
+      unsupported: "Your browser cannot play this video.",
+    },
+    walkthrough: {
+      title: "A service, step by step",
+      lead: "Real screens from MessageFlow 1.0.13.",
+      items: {
+        bible: {
+          title: "Search inside one book or chapter",
+          body: "Type a book and chapter, such as 1 Thessalonians 4, then click “Search a phrase in…”. A second box searches only there, so the words you heard lead straight to the verse.",
+          alt: "Bible tab: 1 Thessalonians 4 typed, a second box searching “Lord descend shout” inside that chapter, and verse 16 found.",
+        },
+        hymnal: {
+          title: "The Christian Hymnal, verse by verse",
+          body: "Every hymn opens with its verses and chorus in order, and the key for the musicians. The arrow keys move through the hymn on the projector.",
+          alt: "Songs tab: hymn 25, I Surrender All, from The Christian Hymnal in the key of E flat, with its verses and chorus.",
+        },
+        editor: {
+          title: "Your church's own songs",
+          body: "Type or paste the words, mark each slide as verse, chorus or bridge, and see exactly what the screen will show. The songs stay on your computer and are kept when MessageFlow updates.",
+          alt: "New song window: title, key and author filled in, the words of the first verse, and a live preview of the projection.",
+        },
+        projected: {
+          title: "Know what has already been shown",
+          body: "Everything projected today gets a check mark with the time. The list folds away when you don't need it, and one click shows an item again.",
+          alt: "A hymn marked as projected at 05:35, and the Already projected list with the items shown today.",
+        },
+        settings: {
+          title: "In your language",
+          body: "The whole app works in English, French and Kiswahili. In Settings, choose the projector screen and add your church logo.",
+          alt: "Settings window with the language list open: English, Français, Kiswahili.",
         },
       },
     },
@@ -276,6 +354,8 @@ export const dictionaries: Record<Locale, Dictionary> = {
         bible: "Bible translation",
         songs: "Songs",
         notAvailable: "Not available",
+        hymnal: "The Christian Hymnal",
+        hymnalNote: "Hymns with their key, used with permission.",
       },
     },
     install: {
@@ -406,9 +486,9 @@ export const dictionaries: Record<Locale, Dictionary> = {
       title: "Trouvez la prédication, le verset ou le cantique. Projetez-le.",
       subtitle:
         "MessageFlow Media est un logiciel de projection gratuit pour les équipes média des églises. Recherchez les prédications de frère Branham, les publications de frère Frank, la Bible et le recueil de cantiques, puis projetez le paragraphe ou le verset exact sur le second écran, avec ou sans Internet.",
-      downloadMeta: "Dernière version {version} · environ {size}",
-      whatsNew: "Nouveau dans la version {version} : recherche de prédications plus facile (fautes, dates, codes), recherche biblique plus intelligente, une page libre pour vos textes, images et vidéos, fonds Noir et Blanc et thèmes, et des flèches qui ne changent plus jamais la langue.",
-      secondaryCta: "Voir l'application",
+      downloadMeta: "Version {version}, environ {size}",
+      whatsNew: "Nouveau dans la {version} : chercher une phrase dans un livre ou un chapitre de la Bible, The Christian Hymnal, les chants de votre église, une coche sur tout ce qui a déjà été projeté, et des vidéos plus fluides.",
+      secondaryCta: "Voir la vidéo",
     },
     download: {
       button: "Télécharger pour Windows",
@@ -451,6 +531,57 @@ export const dictionaries: Record<Locale, Dictionary> = {
             caption: "Un thème clair pour les salles lumineuses, avec la même disposition.",
             alt: "MessageFlow Media en thème clair, onglet Bible avec Jean 3:16 sélectionné.",
           },
+        },
+      },
+    },
+    nav: {
+      video: "Vidéo",
+      tour: "Visite",
+      library: "Bibliothèque",
+      install: "Installation",
+    },
+    screen: {
+      label: "Exemple de l'écran de projection",
+      caption: "Ce que voit l'assemblée, mot pour mot comme dans le livre.",
+      pause: "Mettre l'exemple en pause",
+      play: "Relancer l'exemple",
+      bibleQuery: "1 Thessalonians 4, puis « Lord descend shout »",
+      songQuery: "I surrender all",
+    },
+    video: {
+      title: "Voir l'application en action",
+      lead: "Une visite de 90 secondes : un sermon, un chapitre de la Bible, un cantique et un chant de votre église.",
+      narration: "Commentaire",
+      unsupported: "Votre navigateur ne peut pas lire cette vidéo.",
+    },
+    walkthrough: {
+      title: "Un culte, étape par étape",
+      lead: "Les vrais écrans de MessageFlow 1.0.13.",
+      items: {
+        bible: {
+          title: "Chercher dans un livre ou un chapitre",
+          body: "Tapez un livre et un chapitre, par exemple 1 Thessaloniciens 4, puis cliquez sur « Chercher une phrase dans… ». Une deuxième case cherche seulement là : les mots que vous avez entendus mènent droit au verset.",
+          alt: "Onglet Bible : 1 Thessalonians 4 tapé, une deuxième case qui cherche « Lord descend shout » dans ce chapitre, et le verset 16 trouvé.",
+        },
+        hymnal: {
+          title: "The Christian Hymnal, couplet par couplet",
+          body: "Chaque cantique s'ouvre avec ses couplets et son refrain dans l'ordre, et la tonalité pour les musiciens. Les flèches font avancer le cantique sur le projecteur.",
+          alt: "Onglet Chants : le cantique 25, I Surrender All, de The Christian Hymnal en mi bémol, avec ses couplets et son refrain.",
+        },
+        editor: {
+          title: "Les chants de votre église",
+          body: "Tapez ou collez les paroles, indiquez couplet, refrain ou pont pour chaque diapositive, et voyez exactement ce que l'écran affichera. Les chants restent sur votre ordinateur et sont gardés lors des mises à jour.",
+          alt: "Fenêtre Nouveau chant : titre, tonalité et auteur remplis, les paroles du premier couplet et l'aperçu de la projection.",
+        },
+        projected: {
+          title: "Savoir ce qui a déjà été projeté",
+          body: "Tout ce qui est projeté aujourd'hui reçoit une coche avec l'heure. La liste se replie quand vous n'en avez pas besoin, et un clic réaffiche un élément.",
+          alt: "Un cantique marqué comme projeté à 05:35, et la liste Déjà projeté avec les éléments affichés aujourd'hui.",
+        },
+        settings: {
+          title: "Dans votre langue",
+          body: "Toute l'application fonctionne en français, en anglais et en kiswahili. Dans Réglages, choisissez l'écran du projecteur et ajoutez le logo de votre église.",
+          alt: "Fenêtre Réglages avec la liste des langues ouverte : English, Français, Kiswahili.",
         },
       },
     },
@@ -502,6 +633,8 @@ export const dictionaries: Record<Locale, Dictionary> = {
         bible: "Traduction de la Bible",
         songs: "Cantiques",
         notAvailable: "Non disponible",
+        hymnal: "The Christian Hymnal",
+        hymnalNote: "Cantiques avec leur tonalité, utilisés avec permission.",
       },
     },
     install: {
@@ -632,9 +765,9 @@ export const dictionaries: Record<Locale, Dictionary> = {
       title: "Pata hubiri, mstari au wimbo. Uonyeshe kwenye skrini.",
       subtitle:
         "MessageFlow Media ni programu ya bure ya kuonyesha maandiko kwa timu za media za kanisa. Tafuta mahubiri ya Ndugu Branham, machapisho ya Ndugu Frank, Biblia na kitabu cha nyimbo, kisha onyesha aya au mstari halisi kwenye skrini ya pili, ukiwa na intaneti au bila.",
-      downloadMeta: "Toleo jipya {version} · takriban {size}",
-      whatsNew: "Mpya katika toleo {version}: utafutaji rahisi wa mahubiri (makosa ya tahajia, tarehe, misimbo), utafutaji bora wa Biblia, ukurasa huru kwa maandishi, picha na video zako, mandharinyuma Nyeusi na Nyeupe na mandhari, na vitufe vya mishale visivyobadilisha lugha tena.",
-      secondaryCta: "Tazama programu",
+      downloadMeta: "Toleo {version}, takriban {size}",
+      whatsNew: "Mpya katika toleo {version}: tafuta maneno ndani ya kitabu au sura moja ya Biblia, The Christian Hymnal, nyimbo za kanisa lako, alama ya tiki kwa kila kilichokwisha onyeshwa, na video zinazocheza vizuri zaidi.",
+      secondaryCta: "Tazama video",
     },
     download: {
       button: "Pakua kwa Windows",
@@ -677,6 +810,57 @@ export const dictionaries: Record<Locale, Dictionary> = {
             caption: "Mandhari meupe kwa vyumba vyenye mwanga, kwa mpangilio uleule.",
             alt: "MessageFlow Media katika mandhari meupe, kichupo cha Biblia na Yohana 3:16 kimechaguliwa.",
           },
+        },
+      },
+    },
+    nav: {
+      video: "Video",
+      tour: "Ziara",
+      library: "Maktaba",
+      install: "Kusakinisha",
+    },
+    screen: {
+      label: "Mfano wa skrini ya onyesho",
+      caption: "Kile ambacho kusanyiko linaona, neno kwa neno kama kitabuni.",
+      pause: "Simamisha mfano",
+      play: "Endesha mfano",
+      bibleQuery: "1 Thessalonians 4, kisha “Lord descend shout”",
+      songQuery: "I surrender all",
+    },
+    video: {
+      title: "Tazama ikifanya kazi",
+      lead: "Ziara ya sekunde 90: hubiri, sura ya Biblia, wimbo wa kitabu, na wimbo wa kanisa lako.",
+      narration: "Sauti ya maelezo",
+      unsupported: "Kivinjari chako hakiwezi kucheza video hii.",
+    },
+    walkthrough: {
+      title: "Ibada, hatua kwa hatua",
+      lead: "Skrini halisi za MessageFlow 1.0.13.",
+      items: {
+        bible: {
+          title: "Tafuta ndani ya kitabu au sura moja",
+          body: "Andika kitabu na sura, kama 1 Wathesalonike 4, kisha bofya kitufe cha kutafuta maneno ndani yake. Kisanduku cha pili kinatafuta hapo tu, na maneno uliyosikia yanakupeleka moja kwa moja kwenye mstari.",
+          alt: "Kichupo cha Biblia: 1 Thessalonians 4 imeandikwa, kisanduku cha pili kinatafuta “Lord descend shout” ndani ya sura hiyo, na mstari wa 16 umepatikana.",
+        },
+        hymnal: {
+          title: "The Christian Hymnal, ubeti kwa ubeti",
+          body: "Kila wimbo unafunguka na beti zake na kiitikio kwa mpangilio, pamoja na ufunguo kwa wanamuziki. Vitufe vya mishale vinasogeza wimbo kwenye projekta.",
+          alt: "Kichupo cha Nyimbo: wimbo wa 25, I Surrender All, kutoka The Christian Hymnal, pamoja na beti zake na kiitikio.",
+        },
+        editor: {
+          title: "Nyimbo za kanisa lako",
+          body: "Andika au bandika maneno, weka kila slaidi kama ubeti, kiitikio au daraja, na uone sawasawa kile skrini itaonyesha. Nyimbo zinabaki kwenye kompyuta yako na hazipotei MessageFlow inaposasishwa.",
+          alt: "Dirisha la wimbo mpya: kichwa, ufunguo na mtunzi vimejazwa, maneno ya ubeti wa kwanza, na hakikisho la onyesho.",
+        },
+        projected: {
+          title: "Jua kilichokwisha onyeshwa",
+          body: "Kila kilichoonyeshwa leo kinapata alama ya tiki na saa. Orodha inajikunja usipoihitaji, na bofya moja inakionyesha tena.",
+          alt: "Wimbo umewekwa alama kuwa ulionyeshwa saa 05:35, na orodha ya vilivyokwisha onyeshwa leo.",
+        },
+        settings: {
+          title: "Kwa lugha yako",
+          body: "Programu nzima inafanya kazi kwa Kiingereza, Kifaransa na Kiswahili. Katika Mipangilio, chagua skrini ya projekta na uongeze nembo ya kanisa lako.",
+          alt: "Dirisha la Mipangilio likiwa na orodha ya lugha wazi: English, Français, Kiswahili.",
         },
       },
     },
@@ -728,6 +912,8 @@ export const dictionaries: Record<Locale, Dictionary> = {
         bible: "Tafsiri ya Biblia",
         songs: "Nyimbo",
         notAvailable: "Haipatikani",
+        hymnal: "The Christian Hymnal",
+        hymnalNote: "Nyimbo pamoja na ufunguo wake, zinatumiwa kwa ruhusa.",
       },
     },
     install: {
