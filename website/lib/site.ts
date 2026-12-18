@@ -19,7 +19,8 @@ export const site = {
   // this exact release tag; update the tag, the version and the size below
   // with each release. The exact byte count lives only in the GitHub release
   // notes and the README.
-  downloadHref: `https://github.com/josuekb09/messageflow-media/releases/download/${githubReleaseTag}/MessageFlowMediaSetup.exe`,
+  // Always the latest PUBLISHED release, so the button never points at a draft.
+  downloadHref: "https://github.com/josuekb09/messageflow-media/releases/latest/download/MessageFlowMediaSetup.exe",
   installerSize: "697 MB",
   // SHA-256 of MessageFlowMediaSetup.exe for this release (also in the GitHub release notes),
   // shown on the download page so a church can check its download.
