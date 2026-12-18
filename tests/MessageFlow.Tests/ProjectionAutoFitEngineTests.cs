@@ -82,7 +82,8 @@ public class ProjectionAutoFitEngineTests
         Sta.Run(() =>
         {
             var expected = Math.Floor(ProjectionSizeRule.BaseFontSize(height) / 0.5) * 0.5;
-            foreach (var type in new[] { ProjectionContentType.Sermon, ProjectionContentType.Bible, ProjectionContentType.Song })
+            // Songs fill the screen instead (see ProjectionSongFillTests).
+            foreach (var type in new[] { ProjectionContentType.Sermon, ProjectionContentType.Bible })
             {
                 var layout = ProjectionAutoFitEngine.CalculateLayout(type, "John 11:35", string.Empty, "Jesus wept.", width, height);
                 Assert.Equal(ProjectionFitKind.Base, layout.FitKind);
@@ -110,7 +111,7 @@ public class ProjectionAutoFitEngineTests
     }
 
     [Fact]
-    public void Sermons_Bible_and_songs_share_one_frame()
+    public void Sermons_and_Bible_share_one_frame_and_songs_keep_the_same_header()
     {
         Sta.Run(() =>
         {
@@ -118,13 +119,11 @@ public class ProjectionAutoFitEngineTests
             var verse = ProjectionAutoFitEngine.CalculateLayout(ProjectionContentType.Bible, "John 3:16 (KJV)", string.Empty, "For God so loved the world.", 1920, 1080);
             var song = ProjectionAutoFitEngine.CalculateLayout(ProjectionContentType.Song, "AMAZING GRACE", "Verse 1", "Amazing grace\nhow sweet the sound", 1920, 1080);
 
-            foreach (var layout in new[] { verse, song })
-            {
-                Assert.Equal(sermon.RootMargin, layout.RootMargin);
-                Assert.Equal(sermon.TitleFontSize, layout.TitleFontSize);
-                Assert.Equal(sermon.HeaderBandHeight, layout.HeaderBandHeight);
-                Assert.Equal(sermon.StageHeight, layout.StageHeight);
-            }
+            Assert.Equal(sermon.RootMargin, verse.RootMargin);
+            Assert.Equal(sermon.HeaderBandHeight, verse.HeaderBandHeight);
+            Assert.Equal(sermon.StageHeight, verse.StageHeight);
+            Assert.Equal(sermon.TitleFontSize, song.TitleFontSize);
+            Assert.Equal(sermon.TitleFontSize, verse.TitleFontSize);
 
             Assert.Equal("The Seventh Seal  \u00B7  Paragraph 12", sermon.HeaderText);
             Assert.Equal("John 3:16 (KJV)", verse.HeaderText);

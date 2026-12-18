@@ -1,0 +1,36 @@
+1920x1080-hymn25-verse1.png: 135.5 px, text 1794x721 in 1804x937 (width 99%, height 77%) OK
+1920x1080-hymn25-chorus.png: 125.5 px, text 1794x668 in 1804x937 (width 99%, height 71%) OK
+1920x1080-hymn-long-verse.png: 66.5 px, text 1787x708 in 1804x937 (width 99%, height 76%) OK
+1920x1080-song-FR.png: 107.5 px, text 1796x858 in 1804x937 (width 100%, height 92%) OK (a long line wraps; whole lines only at 64.5 px)
+1920x1080-song-SW.png: 102 px, text 1795x814 in 1804x937 (width 99%, height 87%) OK (a long line wraps; whole lines only at 27.5 px)
+1920x1080-church-song.png: 119.5 px, text 1793x636 in 1804x937 (width 99%, height 68%) OK
+1920x1080-sermon-63-0317E-118.png: 64.5 px, text 1758x772 in 1766x835 (width 100%, height 92%) OK
+1366x768-hymn25-verse1.png: 96 px, text 1271x511 in 1284x666 (width 99%, height 77%) OK
+1366x768-hymn25-chorus.png: 89 px, text 1272x474 in 1284x666 (width 99%, height 71%) OK
+1366x768-hymn-long-verse.png: 47 px, text 1263x500 in 1284x666 (width 98%, height 75%) OK
+1366x768-song-FR.png: 76 px, text 1269x607 in 1284x666 (width 99%, height 91%) OK (a long line wraps; whole lines only at 45.5 px)
+1366x768-song-SW.png: 72.5 px, text 1276x579 in 1284x666 (width 99%, height 87%) OK (a long line wraps; whole lines only at 19.5 px)
+1366x768-church-song.png: 85 px, text 1275x452 in 1284x666 (width 99%, height 68%) OK
+1366x768-sermon-63-0317E-118.png: 45.5 px, text 1252x545 in 1256x594 (width 100%, height 92%) OK
+1280x1024-hymn25-verse1.png: 90 px, text 1192x479 in 1204x888 (width 99%, height 54%) OK
+1280x1024-hymn25-chorus.png: 132 px, text 952x878 in 1204x888 (width 79%, height 99%) OK (a long line wraps; whole lines only at 84 px)
+1280x1024-hymn-long-verse.png: 50.5 px, text 1192x806 in 1204x888 (width 99%, height 91%) OK (a long line wraps; whole lines only at 44.5 px)
+1280x1024-song-FR.png: 80.5 px, text 1193x857 in 1204x888 (width 99%, height 97%) OK (a long line wraps; whole lines only at 43 px)
+1280x1024-song-SW.png: 82.5 px, text 1164x878 in 1204x888 (width 97%, height 99%) OK (a long line wraps; whole lines only at 18.5 px)
+1280x1024-church-song.png: 103 px, text 1193x822 in 1204x888 (width 99%, height 93%) OK (a long line wraps; whole lines only at 80 px)
+1280x1024-sermon-63-0317E-118.png: 63 px, text 1161x670 in 1178x684 (width 99%, height 98%) OK
+1920x1080-150pc-hymn25-verse1.png: 90 px, text 1192x479 in 1204x624 (width 99%, height 77%) OK
+1920x1080-150pc-hymn25-chorus.png: 83.5 px, text 1193x444 in 1204x624 (width 99%, height 71%) OK
+1920x1080-150pc-hymn-long-verse.png: 44.5 px, text 1196x474 in 1204x624 (width 99%, height 76%) OK
+1920x1080-150pc-song-FR.png: 71.5 px, text 1194x571 in 1204x624 (width 99%, height 91%) OK (a long line wraps; whole lines only at 43 px)
+1920x1080-150pc-song-SW.png: 67.5 px, text 1188x539 in 1204x624 (width 99%, height 86%) OK (a long line wraps; whole lines only at 18.5 px)
+1920x1080-150pc-church-song.png: 79.5 px, text 1193x423 in 1204x624 (width 99%, height 68%) OK
+1920x1080-150pc-sermon-63-0317E-118.png: 42.5 px, text 1170x509 in 1178x557 (width 99%, height 91%) OK
+windowed-EN-63-0317E-118 BEFORE the fix (window 1100x720, client 1085x683): text 995x437 in 997x443 (width 100%, height 99%) OK
+windowed-EN-63-0317E-118.png: 36 px, text 991x431 in 999x455 (width 99%, height 95%) OK
+windowed-FR-63-0317E-118 BEFORE the fix (window 1100x720, client 1085x683): text 995x497 in 997x520 (width 100%, height 96%) OK
+windowed-FR-63-0317E-118.png: 33.5 px, text 998x490 in 999x528 (width 100%, height 93%) OK
+windowed-SW-63-0317E-118 BEFORE the fix (window 1100x720, client 1085x683): text 985x549 in 997x520 (width 99%, height 105%) CUT by 29 px
+windowed-SW-63-0317E-118.png: 36 px, text 984x479 in 999x528 (width 98%, height 91%) OK
+editor-preview-church-song.png: 119.5 px, text 1793x636 in 1804x937 (width 99%, height 68%) OK
+RESULT: nothing cut, every song fills the screen

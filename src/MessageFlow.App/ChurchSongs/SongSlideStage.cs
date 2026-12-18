@@ -73,7 +73,7 @@ public sealed class SongSlideStage : Grid
             operatorScaleMultiplier: OperatorScale, sizePresetFactor: style.Size, weight: SongSlideLook.Weight(style), italic: style.Italic);
         frame.Margin = layout.RootMargin;
         frame.RowDefinitions[0].Height = new GridLength(layout.HeaderBandHeight);
-        frame.RowDefinitions[2].Height = new GridLength(layout.HeaderBandHeight);
+        frame.RowDefinitions[2].Height = new GridLength(layout.FooterBandHeight);
         title.Text = layout.HeaderText;
         title.FontSize = layout.TitleFontSize;
         title.LineHeight = layout.TitleLineHeight;

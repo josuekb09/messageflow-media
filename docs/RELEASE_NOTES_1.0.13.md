@@ -25,6 +25,8 @@ Church operator and projection software for Windows 10 and 11. Free for church u
 
 ## Fixed
 
+- **Songs fill the screen.** Every song slide (hymnal, songs, church songs, and the editor preview) is shown at the largest size at which the whole slide fits under its title line, with 3 % margins, at most one line per sixth of the screen height. The song's own lines are kept; a line is wrapped at a word only when it would otherwise keep the slide much smaller. Auto fills the screen, A- goes below, A+ never goes past it.
+- In a projection window (one screen), the last line of a long sermon paragraph could be cut at the bottom: the title bar and borders were counted as part of the screen.
 - Black screen at the first projection after *Test the projection screen*.
 - Long sermons were slow to open in Kiswahili (2.8 to 4.7 s, now under 0.4 s).
 - *Project* did nothing in Favorites and History when another sermon was open.
@@ -80,6 +82,8 @@ Logiciel de projection pour l'église, Windows 10 et 11. Gratuit pour les églis
 
 ## Corrigé
 
+- **Les chants remplissent l'écran.** Chaque diapositive de chant (recueil, chants, chants de l'église et aperçu de l'éditeur) est affichée à la plus grande taille où elle tient entière sous la ligne de titre, avec des marges de 3 %, au plus une ligne par sixième de la hauteur. Les lignes du chant sont gardées ; une ligne n'est coupée, à un mot, que si elle garderait sinon toute la diapositive bien plus petite. Auto remplit l'écran, A- descend en dessous, A+ ne va jamais plus loin.
+- Dans une fenêtre de projection (un seul écran), la dernière ligne d'un long paragraphe pouvait être coupée en bas : la barre de titre et les bordures étaient comptées comme écran.
 - Écran noir à la première projection après *Tester l'écran de projection*.
 - Prédications longues lentes à ouvrir en kiswahili (2,8 à 4,7 s, maintenant moins de 0,4 s).
 - *Projeter* sans effet dans Favoris et Historique quand une autre prédication était ouverte.
