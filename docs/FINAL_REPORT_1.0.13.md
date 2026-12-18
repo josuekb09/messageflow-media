@@ -74,7 +74,8 @@
 
 - `fix/1.0.13` fusionné dans `main` (d95d466), étiquette **v1.0.13**, code et étiquette envoyés.
 - Release **v1.0.13 en BROUILLON** (pas publiée), avec les notes `docs\RELEASE_NOTES_1.0.13.md`. 1.0.12 reste « Latest ».
-- **Installateur sur le brouillon : UPLOAD_STATUS**
+- **Installateur sur le brouillon : OUI** (remplacé le 18 décembre à 7 h 33, après le plein écran et le nouveau culte). 696 956 406 octets ; GitHub donne le même SHA-256 (`d3c8fadd…790af4b8`). L'étiquette v1.0.13 pointe sur la fusion 751c777.
+- Site : branche `site-1.0.13` envoyée (taille et SHA-256 du nouvel installateur), aperçu Vercel https://messageflow-media-4byr5kyvo-josue-kabuya-s-projects.vercel.app. **Non fusionnée** : à fusionner après le clic sur Publish.
 - Pas touché : la branche du site (`release-site-1.0.13`, non fusionnée), aucun courriel ni annonce, le flux de mise à jour des églises.
 
 ## Ce matin (10 lignes)
