@@ -52,7 +52,7 @@ public static class UiStrings1012b
         ["ProjectedToday_HeaderTooltip"] = "Open or close the list of what was projected today",
         ["ProjectedToday_DragTooltip"] = "Drag to make the list taller or shorter",
         ["ProjectedToday_BadgeTooltip"] = "Projected today",
-        ["ProjectedToday_Empty"] = "Nothing projected yet today.",
+        ["ProjectedToday_Empty"] = "Nothing projected yet in this service.",
         ["ProjectedToday_Tooltip"] = "Click: show in the preview (the church screen does not change). Enter: project again.",
         ["ProjectedToday_PinTooltip"] = "Pin to the top",
         ["ProjectedToday_InPreview"] = "{0}: in the preview. Enter projects it.",
@@ -526,6 +526,15 @@ public static class UiStrings1012b
         ["Verify_ProjectionWindowOk"] = "The projection window opens with Project.",
         ["Source_LocalLibrary"] = "Local library",
         ["ImportBible_DefaultDescription"] = "King James Version, imported from a CSV file.",
+
+        // ---- 1.0.13 task A: new service ----
+        ["ProjectedToday_NewService"] = "New service",
+        ["ProjectedToday_NewServiceTooltip"] = "Start a new service: empties this list and the ✓ marks. History keeps everything; starred lines stay.",
+        ["ProjectedToday_NewServiceConfirm"] = "Start a new service?\n\nThe “Already projected” list and the ✓ marks will be emptied. History does not change and starred lines stay.",
+        ["ProjectedToday_NewServiceDone"] = "New service: the “Already projected” list is empty.",
+        ["ProjectedToday_Undo"] = "Undo",
+        ["ProjectedToday_UndoTooltip"] = "Puts the list and the ✓ marks back (10 seconds)",
+        ["ProjectedToday_NewServiceUndone"] = "The “Already projected” list is back.",
     };
 
     public static IReadOnlyDictionary<string, string> French { get; } = new Dictionary<string, string>(StringComparer.Ordinal)
@@ -573,7 +582,7 @@ public static class UiStrings1012b
         ["ProjectedToday_HeaderTooltip"] = "Ouvrir ou fermer la liste de ce qui a été projeté aujourd’hui",
         ["ProjectedToday_DragTooltip"] = "Glisser pour agrandir ou réduire la liste",
         ["ProjectedToday_BadgeTooltip"] = "Projeté aujourd’hui",
-        ["ProjectedToday_Empty"] = "Rien n'a encore été projeté aujourd'hui.",
+        ["ProjectedToday_Empty"] = "Rien n'a encore été projeté pendant ce culte.",
         ["ProjectedToday_Tooltip"] = "Clic : afficher dans l'aperçu (l'écran de l'église ne change pas). Entrée : projeter à nouveau.",
         ["ProjectedToday_PinTooltip"] = "Épingler en haut",
         ["ProjectedToday_InPreview"] = "{0} : dans l'aperçu. Entrée le projette.",
@@ -1047,6 +1056,15 @@ public static class UiStrings1012b
         ["Verify_ProjectionWindowOk"] = "La fenêtre de projection s’ouvre avec Projeter.",
         ["Source_LocalLibrary"] = "Bibliothèque locale",
         ["ImportBible_DefaultDescription"] = "King James Version, importée d’un fichier CSV.",
+
+        // ---- 1.0.13 task A: new service ----
+        ["ProjectedToday_NewService"] = "Nouveau culte",
+        ["ProjectedToday_NewServiceTooltip"] = "Commencer un nouveau culte : vide cette liste et les ✓. L’historique garde tout ; les lignes étoilées restent.",
+        ["ProjectedToday_NewServiceConfirm"] = "Commencer un nouveau culte ?\n\nLa liste « Déjà projeté » et les ✓ seront vidés. L’historique ne change pas et les lignes étoilées restent.",
+        ["ProjectedToday_NewServiceDone"] = "Nouveau culte : la liste « Déjà projeté » est vide.",
+        ["ProjectedToday_Undo"] = "Annuler",
+        ["ProjectedToday_UndoTooltip"] = "Remet la liste et les ✓ (10 secondes)",
+        ["ProjectedToday_NewServiceUndone"] = "La liste « Déjà projeté » est revenue.",
     };
 
     public static IReadOnlyDictionary<string, string> Swahili { get; } = new Dictionary<string, string>(StringComparer.Ordinal)
@@ -1094,7 +1112,7 @@ public static class UiStrings1012b
         ["ProjectedToday_HeaderTooltip"] = "Fungua au funga orodha ya vilivyoonyeshwa leo",
         ["ProjectedToday_DragTooltip"] = "Buruta ili kurefusha au kufupisha orodha",
         ["ProjectedToday_BadgeTooltip"] = "Imeonyeshwa leo",
-        ["ProjectedToday_Empty"] = "Hakuna kilichoonyeshwa leo bado.",
+        ["ProjectedToday_Empty"] = "Hakuna kilichoonyeshwa bado katika ibada hii.",
         ["ProjectedToday_Tooltip"] = "Bofya: onyesha kwenye hakikisho (skrini ya kanisa haibadiliki). Enter: onyesha tena.",
         ["ProjectedToday_PinTooltip"] = "Bandika juu",
         ["ProjectedToday_InPreview"] = "{0}: kwenye hakikisho. Enter inaionyesha.",
@@ -1568,5 +1586,14 @@ public static class UiStrings1012b
         ["Verify_ProjectionWindowOk"] = "Dirisha la projekta hufunguka kwa Onyesha.",
         ["Source_LocalLibrary"] = "Maktaba ya ndani",
         ["ImportBible_DefaultDescription"] = "King James Version, imeingizwa kutoka faili ya CSV.",
+
+        // ---- 1.0.13 task A: new service ----
+        ["ProjectedToday_NewService"] = "Ibada mpya",
+        ["ProjectedToday_NewServiceTooltip"] = "Anza ibada mpya: inafuta orodha hii na alama za ✓. Historia inabaki kamili; mistari yenye nyota inabaki.",
+        ["ProjectedToday_NewServiceConfirm"] = "Kuanza ibada mpya?\n\nOrodha ya “Vilivyoonyeshwa tayari” na alama za ✓ zitafutwa. Historia haibadiliki na mistari yenye nyota inabaki.",
+        ["ProjectedToday_NewServiceDone"] = "Ibada mpya: orodha ya “Vilivyoonyeshwa tayari” iko tupu.",
+        ["ProjectedToday_Undo"] = "Tendua",
+        ["ProjectedToday_UndoTooltip"] = "Inarudisha orodha na alama za ✓ (sekunde 10)",
+        ["ProjectedToday_NewServiceUndone"] = "Orodha ya “Vilivyoonyeshwa tayari” imerudi.",
     };
 }

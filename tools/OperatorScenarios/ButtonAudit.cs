@@ -561,6 +561,45 @@ internal sealed partial class Runner
             Foreground();
             Keyboard.Type(VirtualKeyShort.RETURN);
         }));
+
+        // Task A: "New service" empties the list after a question; Undo for 10 seconds.
+        bool UndoShown() => TryFind("UndoNewServiceButton") is { IsOffscreen: false } undo && undo.BoundingRectangle.Height > 0;
+        var count = ItemCount("ProjectedTodayList");
+        Audit("New service, answered No", "asks first; No keeps the list", () =>
+        {
+            Press(Find("NewServiceButton"));
+            Answer("ProjectedToday_NewService", yes: false);
+            Thread.Sleep(500);
+            Need(ItemCount("ProjectedTodayList") == count, "the list changed");
+            return $"{count} lines kept";
+        });
+        Audit("New service, answered Yes", "empties the list and the ticks, Undo in the status bar", () =>
+        {
+            Press(Find("NewServiceButton"));
+            Answer("ProjectedToday_NewService", yes: true);
+            Wait(() => ItemCount("ProjectedTodayList") == 0, "the list is not empty");
+            Wait(UndoShown, "no Undo in the status bar");
+            Screenshot("new-service");
+            return "empty, Undo shown";
+        });
+        Audit("Undo (new service)", "puts the list back", () =>
+        {
+            Press(Find("UndoNewServiceButton"));
+            Wait(() => ItemCount("ProjectedTodayList") == count, "the list did not come back");
+            Need(!UndoShown(), "Undo stays");
+            return $"{count} lines back";
+        });
+        Audit("Undo after 10 seconds", "is gone, the new service stays", () =>
+        {
+            Press(Find("NewServiceButton"));
+            Answer("ProjectedToday_NewService", yes: true);
+            Wait(() => ItemCount("ProjectedTodayList") == 0, "the list is not empty");
+            Thread.Sleep(11000);
+            Need(!UndoShown(), "Undo is still there after 10 seconds");
+            Need(ItemCount("ProjectedTodayList") == 0, "the list came back");
+            ProjectSomething();
+            return "Undo gone";
+        });
     }
 
     private void AuditFavoritesAndHistory()
