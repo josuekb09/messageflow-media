@@ -56,3 +56,6 @@ scratch/
 # Source comparison reports hold sermon excerpts. They stay private, outside the public repository.
 /docs/SOURCE_CORRECTIONS*
 /docs/source-corrections*/
+
+# Source documents (books, songbooks) stay on the computer, never in the public repository.
+/database/custom-library/**/*.pdf
