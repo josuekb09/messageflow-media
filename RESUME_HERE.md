@@ -44,16 +44,18 @@ To restart: `cd "E:\My Projects\MessageFlow"`, then `claude --resume 0ffa2252-dd
 - Commits `2582a4d` (projection), `82cfe3a` (tracker), `7e678f7` (check tools), `8024359` (A+, highlight, Next/Previous Match). Suite 582. Database unchanged.
 - **Current FINAL installer**: same folder, 707,990,073 bytes, SHA-256 `38AA6360312CB65C3A07888D3F4243966CDF1D5E72C4694110E793FCEAACABAE`. The one above (`035BD90D…`) is kept in `E:\MessageFlow Releases\1.0.14-rollback-035BD90D`.
 - Safe point: branch `checkpoint/1.0.14-before-stabilization`.
-- Waiting for Josué: personal test, starting with part "3 bis" of `docs\TEST_FINAL_1.0.14.md`.
+- Josué tested on a real TV by HDMI (22 December): the main fixes work.
+- Draft release `v1.0.14` on GitHub; the installer is sent by `E:\Cache\mf\upload.ps1` (detached, log `E:\Cache\mf\logs\upload.log`).
+- Next, only on Josué's word: 1. push `release/1.0.14-clean` to `main`; 2. he publishes the draft (the tag is made on `main` at that moment); 3. merge `site-1.0.14` (worktree `E:\Cache\mf\site14`).
 
 ## Databases
 
 | File | SHA-256 | What it is |
 |---|---|---|
-| `database\messageflow.db` | `75AFE0B289E13EEC673D483E1614CC951BD85F938D0C71F989984669F196A76A` | Main database, unchanged |
-| `database\backups\messageflow_before_1.0.14_20261221.db` | same | Verified backup |
+| `database\messageflow.db` | `CA9E23DE2279C5263882EC1B9E7247F3544B50DF3DD7B587CC39C73545998771` | Main database of 1.0.14 |
+| `database\backups\messageflow_before_1.0.14_20261221.db` | `75AFE0B289E13EEC673D483E1614CC951BD85F938D0C71F989984669F196A76A` | Verified backup of 1.0.13 |
 | `E:\Cache\mf\dbtest\import.db` | `EF49EC5FED6830A09A986E72D185207CFD00E4588147E0B60CCD44FF57025144` | Copy with the 45 documents |
-| `E:\Cache\mf\dbtest\experimental.db` | `95CEE575A30A9376DA7B8B77A87E63EBE8F419C64C0D6F7A004C1AFC712E65F9` | `import.db` + approved corrections + printed numbers. Candidate for the main database |
+| `E:\Cache\mf\dbtest\experimental.db` | `95CEE575A30A9376DA7B8B77A87E63EBE8F419C64C0D6F7A004C1AFC712E65F9` | `import.db` + approved corrections + printed numbers. Candidate used for the main database |
 
 Private evidence (never in Git): `E:\MessageFlow Private\audit-1.0.14`. Do not empty `E:\Cache\mf`.
 
