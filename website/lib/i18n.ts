@@ -215,7 +215,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       subtitle:
         "MessageFlow Media is free projection software for church media teams. Search Brother Branham's sermons, Brother Frank's publications, the Bible, and the songbook — then project the exact paragraph or verse on the second screen, online or off.",
       downloadMeta: "Version {version}, about {size}",
-      whatsNew: "New in {version}: search a phrase inside one Bible book or chapter, The Christian Hymnal, your church's own songs, a check mark on everything already projected, and smoother videos.",
+      whatsNew: "New in {version}: larger text and titles, every verse and song section whole on one screen, an exact search inside a sermon, and 45 more Brother Frank documents in English.",
       secondaryCta: "Watch the video",
     },
     download: {
@@ -503,7 +503,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       subtitle:
         "MessageFlow Media est un logiciel de projection gratuit pour les équipes média des églises. Recherchez les prédications de frère Branham, les publications de frère Frank, la Bible et le recueil de cantiques, puis projetez le paragraphe ou le verset exact sur le second écran, avec ou sans Internet.",
       downloadMeta: "Version {version}, environ {size}",
-      whatsNew: "Nouveau dans la {version} : chercher une phrase dans un livre ou un chapitre de la Bible, The Christian Hymnal, les chants de votre église, une coche sur tout ce qui a déjà été projeté, et des vidéos plus fluides.",
+      whatsNew: "Nouveau dans la {version} : un texte et des titres plus grands, chaque verset et chaque partie de chant en entier sur un seul écran, une recherche exacte dans une prédication, et 45 documents de plus de Frère Frank en anglais.",
       secondaryCta: "Voir la vidéo",
     },
     download: {
@@ -791,7 +791,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       subtitle:
         "MessageFlow Media ni programu ya bure ya kuonyesha maandiko kwa timu za media za kanisa. Tafuta mahubiri ya Ndugu Branham, machapisho ya Ndugu Frank, Biblia na kitabu cha nyimbo, kisha onyesha aya au mstari halisi kwenye skrini ya pili, ukiwa na intaneti au bila.",
       downloadMeta: "Toleo {version}, takriban {size}",
-      whatsNew: "Mpya katika toleo {version}: tafuta maneno ndani ya kitabu au sura moja ya Biblia, The Christian Hymnal, nyimbo za kanisa lako, alama ya tiki kwa kila kilichokwisha onyeshwa, na video zinazocheza vizuri zaidi.",
+      whatsNew: "Mpya katika toleo {version}: maandishi na vichwa vikubwa zaidi, kila mstari wa Biblia na kila sehemu ya wimbo nzima kwenye skrini moja, utafutaji sahihi ndani ya hubiri, na hati 45 zaidi za Ndugu Frank kwa Kiingereza.",
       secondaryCta: "Tazama video",
     },
     download: {

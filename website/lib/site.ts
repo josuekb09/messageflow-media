@@ -1,4 +1,4 @@
-const githubReleaseTag = "v1.0.13";
+const githubReleaseTag = "v1.0.14";
 
 export const site = {
   name: "MessageFlow Media",
@@ -6,7 +6,7 @@ export const site = {
   description:
     "Free offline Windows software for church media teams. Search and project Brother Branham's sermons, Brother Frank's documents (English and French), the Bible, and songs in English, French, and Kiswahili.",
   url: "https://www.messageflow.tech",
-  version: "1.0.13",
+  version: "1.0.14",
   releaseDate: "December 2026",
   // Same date as releaseDate, for month names in French and Kiswahili.
   releaseMonth: "2026-12",
@@ -28,13 +28,13 @@ export const site = {
   // shown on the download page so a church can check its download.
   installerSha256: "D3C8FADD919F7F136576D9D9CB35F0A15F110501C5EDF4ED6C75C780790AF4B8",
   requiredFreeSpace: "3 GB",
-  // Counts in the bundled 1.0.13 database (same sermons, Bibles and songs as 1.0.12, plus The Christian Hymnal). Brother Frank documents exist in
-  // English (148, of which 63 are new broadcast transcriptions) and French (700,
+  // Counts in the bundled 1.0.14 database (45 more English Brother Frank documents than 1.0.13). Brother Frank documents exist in
+  // English (193, of which 63 are new broadcast transcriptions) and French (700,
   // all new broadcast transcriptions); there are none in Kiswahili yet. The
   // Brother Branham counts include 3 English and 32 French broadcasts of his sermons.
   library: {
     branham: { en: 1206, fr: 416, sw: 622 },
-    frank: { en: 148, fr: 700 },
+    frank: { en: 193, fr: 700 },
     bibles: {
       en: "King James Version (KJV)",
       fr: "Louis Segond 1910 (LSG)",
