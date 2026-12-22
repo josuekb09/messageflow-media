@@ -46,6 +46,9 @@ To restart: `cd "E:\My Projects\MessageFlow"`, then `claude --resume 0ffa2252-dd
 - Safe point: branch `checkpoint/1.0.14-before-stabilization`.
 - Josué tested on a real TV by HDMI (22 December): the main fixes work.
 - Draft release `v1.0.14` on GitHub; the installer is sent by `E:\Cache\mf\upload.ps1` (detached, log `E:\Cache\mf\logs\upload.log`).
+- Upload finished: the asset of the draft has the same SHA-256 as the local installer.
+- 22 December, after the written reply from Freie Volksmission: `NOTICE.md`, README, release notes, `docs/PERMISSION_AND_CONTENT_NOTICE.md` and the site footer corrected. **`NOTICE.md` is built into the program, so the installer `38AA6360…` still carries the old text**: rebuild once, after the decision on the French hymnal, then new size and SHA-256 in the documents, the draft and the site.
+- French hymnal of Tabernacle Dinanga (499 songs): rights not settled, separate question.
 - Next, only on Josué's word: 1. push `release/1.0.14-clean` to `main`; 2. he publishes the draft (the tag is made on `main` at that moment); 3. merge `site-1.0.14` (worktree `E:\Cache\mf\site14`).
 
 ## Databases

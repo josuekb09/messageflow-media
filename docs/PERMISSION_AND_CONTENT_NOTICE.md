@@ -4,7 +4,25 @@ MessageFlow Media is distributed freely for church use. It is intended to help c
 
 MessageFlow Media is not for sale. It must not be sold, monetized, placed behind a paid subscription, used with advertisements, used with in-app purchases, or used for fundraising.
 
-Sermon content is included only under permission or allowed free-use conditions. Churches, users, and redistributors should respect Voice of God Recordings and all original content owners.
+Sermon, Bible and song content belongs to its authors and publishers. Churches, users, and redistributors should respect Voice of God Recordings, Freie Volksmission Krefeld and all original content owners.
+
+## Brother Frank documents
+
+Published by Freie Volksmission Krefeld e.V. In a written reply to the author of MessageFlow Media, Freie Volksmission said that:
+
+- its aim is to spread the revealed Word of God throughout the world;
+- it does not interfere in the choice of software;
+- it is enough to reference the original files on its website.
+
+It also asked for these two links: https://www.freie-volksmission.de/ and https://hub.freie-volksmission.de/transmissions/
+
+Nothing more is claimed. The reply is not an affiliation or an endorsement, it does not concern texts from other publishers, and it is not presented as a permission to anyone else. The original message is kept by the author, outside this public repository.
+
+## French hymnal
+
+The "Recueil de cantiques français" of Tabernacle Dinanga (499 hymns) is a separate question. The reply above does not cover it. The PDF used as the source carries no rights notice, and the rights of its authors and translators are still to be checked.
+
+## This notice
 
 The software is a projection and search tool for church services. It does not grant new rights to any sermon, song, Bible, image, or other content that a church imports or distributes with it.
 

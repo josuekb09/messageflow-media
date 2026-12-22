@@ -72,7 +72,7 @@ If the cable is pulled out during the service, the projection moves back to a wi
 
 MessageFlow Media is free and stays free. You may install it on any church computer and share the official installer with other churches. You may not sell it, charge for it, use it for fundraising, modify it, or publish it under another name. The full terms are in [LICENSE](LICENSE).
 
-The sermons, Bibles and songs belong to their authors and publishers and are included with permission or under free-use conditions. MessageFlow Media is not affiliated with or endorsed by Voice of God Recordings. See [NOTICE.md](NOTICE.md).
+The sermons, Bibles and songs belong to their authors and publishers. The original files of Brother Frank's documents are published by Freie Volksmission Krefeld: [website](https://www.freie-volksmission.de/) and [broadcasts](https://hub.freie-volksmission.de/transmissions/). MessageFlow Media is not affiliated with or endorsed by Voice of God Recordings or Freie Volksmission. The sources are described in [NOTICE.md](NOTICE.md).
 
 ## Contact
 

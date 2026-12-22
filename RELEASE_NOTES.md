@@ -36,7 +36,7 @@ This version fixes what went wrong during the service of Sunday 20 December.
 
 ## Changed
 
-- Settings has two links to the original publisher of Brother Frank's documents (Freie Volksmission, Krefeld, and its broadcasts). They open in the web browser. MessageFlow Media is not affiliated with or endorsed by Freie Volksmission.
+- Settings has two links to the original publisher of Brother Frank's documents (Freie Volksmission, Krefeld, and its broadcasts): https://www.freie-volksmission.de/ and https://hub.freie-volksmission.de/transmissions/. They open in the web browser. MessageFlow Media is not affiliated with or endorsed by Freie Volksmission.
 - On a small screen, Settings scrolls and its bottom buttons stay visible.
 - The default text size (S/M/L/XL) is gone from Settings: the text always takes the largest size that fits.
 
