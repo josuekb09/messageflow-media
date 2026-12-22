@@ -32,6 +32,9 @@ internal static class RealAppCheck
     /// <summary>--step N: the text asked for with A+ (N > 0) or A- (N &lt; 0), N presses.</summary>
     public static int ScaleStep { get; set; }
 
+    /// <summary>--right-panel FOLDER: the operator's right panel instead (see RightPanelCheck).</summary>
+    public static string? RightPanelFolder { get; set; }
+
     /// <summary>--pictures FOLDER: only these texts, one PNG of each screen, to be looked at (never published).</summary>
     public static string? PictureFolder { get; set; }
 
@@ -81,6 +84,14 @@ internal static class RealAppCheck
         var posted = new List<DispatcherOperation>();
         void Keep(object sender, DispatcherHookEventArgs e) => posted.Add(e.Operation);
         Dispatcher.CurrentDispatcher.Hooks.OperationPosted += Keep;
+        if (RightPanelFolder is not null)
+        {
+            // The icon and logo of the main window are looked up in the program that started: here, this tool.
+            const BindingFlags Hidden = BindingFlags.Static | BindingFlags.NonPublic;
+            typeof(Application).GetField("_resourceAssembly", Hidden)!.SetValue(null, typeof(App).Assembly);
+            typeof(System.Windows.Navigation.BaseUriHelper).GetProperty("ResourceAssembly", Hidden)!.SetValue(null, typeof(App).Assembly);
+        }
+
         var app = new App();
         Dispatcher.CurrentDispatcher.Hooks.OperationPosted -= Keep;
         posted.ForEach(operation => operation.Abort());
@@ -102,6 +113,11 @@ internal static class RealAppCheck
             .AddDbContext<MessageFlowDbContext>(options => options.UseSqlite(connectionString))
             .BuildServiceProvider();
         var viewModel = new MainViewModel(provider.GetRequiredService<IServiceScopeFactory>());
+        if (RightPanelFolder is not null)
+        {
+            return RightPanelCheck.Run(viewModel, RightPanelFolder);
+        }
+
         typeof(MainViewModel).GetField("projectionFontScaleStep", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(viewModel, ScaleStep);
         Console.WriteLine($"Size asked: {viewModel.ProjectionFontScaleMultiplier:P0} of Auto");
         var window = new ProjectWindow(viewModel) { Left = -20000, Top = -20000, ShowActivated = false, Topmost = false };

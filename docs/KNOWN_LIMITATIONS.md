@@ -90,3 +90,18 @@ pause once per filter switch; every other path in the app is unaffected.
 was temporary and has been reverted; the virtualization fix it was built on top of is commit
 `b01057e`. Re-adding equivalent `[PERF]` timing around `LoadSearchResultsAsync`, `SetResults`
 and `BulkObservableCollection.ReplaceAll` reproduces the table above.
+
+## A PDF imported by the operator keeps its words, not its typographic marks
+
+**Found.** 22 December 2026 (1.0.14 check), not new: the import has worked this way since the first
+versions. Four original PDFs were imported again into an empty test database and compared.
+
+**What happens.** In a PDF the operator imports, `’` becomes `'`, `“ ”` become `"`, `—` becomes `-`
+and `…` becomes `...`. A real hyphen at the end of a printed line can be lost ("Voulez-vous" becomes
+"Voulezvous"), and a running page header can stay in the text.
+
+**Not concerned.** The library delivered with MessageFlow: its texts were made from the sources with
+other tools and keep the printed marks.
+
+**Why it was not changed in 1.0.14.** The rules that cut a PDF into paragraphs and find its title
+depend on these simplified marks. The change needs its own tests on many documents (planned for 1.0.15).

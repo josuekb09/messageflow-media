@@ -19,7 +19,8 @@ This version fixes what went wrong during the service of Sunday 20 December.
 - The projection window is placed correctly when the computer and the projector use different Windows scaling.
 - A free page that held a picture and is switched to Video no longer tries to play the picture.
 - **Finding words in a sermon is exact.** "king" no longer finds "kind" or "sing". The exact phrase hides the paragraphs where its words are only scattered, and quotation marks ask for the exact phrase only. A long word with a typing mistake is still found.
-- **The words found are easy to see**: bright blue on the list and in the preview. The card shows the part of the paragraph that holds them.
+- **The words found are easy to see**: bright blue on the list and in the preview, every place of them. The card shows the part of the paragraph that holds them. Previous Match and Next Match start from the paragraph you are on.
+- **The text stays readable in the right panel** on a small screen, also during a search in a sermon with the page buttons shown. No button was removed.
 - Words quoted German-style (»word«) no longer stick together on one line and shrink the text.
 
 ## New in the library
@@ -47,6 +48,7 @@ This version fixes what went wrong during the service of Sunday 20 December.
 - The circular letter of April 2009 stays hidden (damaged font in the PDF), and no complete PDF of the April 1998 letter was found.
 - No Brother Frank text in Kiswahili was found in the source folders.
 - Free page themes keep their own margins, wider than 3 %.
+- A PDF that you import yourself keeps its words, but curly quotes and long dashes become plain ones, and a hyphen at the end of a line can be lost. The library delivered with the app is not concerned.
 - Three sermons are stored twice (63-0126, FRN60-0522M, FRN65-1125); a favourite may open the identical copy.
 
 ---
@@ -70,7 +72,8 @@ Cette version corrige ce qui n'a pas marché pendant le culte du dimanche 20 dé
 - La fenêtre de projection se place bien quand l'ordinateur et le projecteur n'ont pas la même échelle Windows.
 - Une page libre qui contenait une image et passe au type Vidéo n'essaie plus de lire l'image.
 - **La recherche dans une prédication est exacte.** « king » ne trouve plus « kind » ni « sing ». L'expression exacte passe avant les paragraphes où ses mots sont dispersés, et les guillemets demandent l'expression exacte seulement. Un mot long avec une faute de frappe est toujours trouvé.
-- **Les mots trouvés se voient bien** : en bleu vif dans la liste et dans l'aperçu. La carte montre le passage du paragraphe qui les contient.
+- **Les mots trouvés se voient bien** : en bleu vif dans la liste et dans l'aperçu, partout où ils se trouvent. La carte montre le passage du paragraphe qui les contient. Occurrence précédente et Occurrence suivante partent du paragraphe où vous êtes.
+- **Le texte reste lisible dans le panneau de droite** sur un petit écran, même pendant une recherche dans une prédication avec les boutons de page. Aucun bouton n'a été retiré.
 - Les mots entre guillemets à l'allemande (»mot«) ne restent plus collés sur une ligne en rétrécissant le texte.
 
 ## Nouveau dans la bibliothèque
@@ -98,6 +101,7 @@ Cette version corrige ce qui n'a pas marché pendant le culte du dimanche 20 dé
 - La lettre d'avril 2009 reste cachée (police abîmée dans le PDF). Aucun PDF complet de la lettre d'avril 1998 n'a été trouvé.
 - Aucun texte de Frère Frank en swahili n'a été trouvé dans les dossiers.
 - Les thèmes de page libre gardent leurs propres marges, plus larges que 3 %.
+- Un PDF que vous importez vous-même garde ses mots, mais les guillemets courbes et les tirets longs deviennent simples, et un trait d'union en fin de ligne peut disparaître. La bibliothèque fournie n'est pas concernée.
 - Trois sermons sont présents deux fois (63-0126, FRN60-0522M, FRN65-1125) ; un favori peut ouvrir la copie identique.
 
 ## Installer / Installateur

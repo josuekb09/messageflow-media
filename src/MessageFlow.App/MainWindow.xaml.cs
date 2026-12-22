@@ -869,6 +869,11 @@ public partial class MainWindow : Window
         LiveBackgroundNote.Visibility = detail;
         // In Kiswahili this word pushed the chips onto a second line and the "already projected" list off the panel.
         LiveBackgroundLabel.Visibility = detail;
+        TightenRightPanel(RightPanelGrid.ActualHeight < RightPanelLayout.TightBelow);
+        // On the smallest screens, in an open sermon, this line only repeats the selected card beside it.
+        RightPanelMeta.Visibility = RightPanelGrid.ActualHeight < RightPanelLayout.SmallestBelow && viewModel.IsSermonReadingMode
+            ? Visibility.Collapsed
+            : Visibility.Visible;
         var open = sizes.List > 0;
         viewModel.IsProjectedTodayOpen = open;
         ProjectedTodayBody.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
@@ -877,6 +882,61 @@ public partial class MainWindow : Window
         // A height the operator dragged is kept even when the list is shorter.
         ProjectedTodayList.Height = open && rightPanel.Height is not null ? sizes.List : double.NaN;
         RightPanelActionsScroll.MaxHeight = sizes.Actions;
+    }
+
+    private bool rightPanelIsTight;
+
+    /// <summary>On a small screen, gives the room around the selected text back to the text (see <see cref="RightPanelLayout.TightBelow"/>).</summary>
+    private void TightenRightPanel(bool tight)
+    {
+        if (tight == rightPanelIsTight)
+        {
+            return;
+        }
+
+        rightPanelIsTight = tight;
+        // One line each; the tooltip has the whole text.
+        foreach (var line in new[] { RightPanelTitleText, RightPanelMeta, RightPanelSearchStatus })
+        {
+            line.TextWrapping = tight ? TextWrapping.NoWrap : TextWrapping.Wrap;
+            line.TextTrimming = tight ? TextTrimming.CharacterEllipsis : TextTrimming.None;
+        }
+
+        if (tight)
+        {
+            SermonWithinSearchBox.MinHeight = 34;
+            SermonWithinSearchBox.Padding = new Thickness(10, 4, 10, 4);
+        }
+        else
+        {
+            SermonWithinSearchBox.ClearValue(MinHeightProperty);
+            SermonWithinSearchBox.ClearValue(PaddingProperty);
+        }
+
+        // The long names get the room that "Clear" does not need.
+        RightPanelClearColumn.Width = tight ? GridLength.Auto : new GridLength(1, GridUnitType.Star);
+        RightPanelPreview.Margin = tight ? new Thickness(0, 6, 0, 2) : new Thickness(0, 8, 0, 8);
+        RightPanelText.FontSize = tight ? 17 : 19;
+        RightPanelText.LineHeight = tight ? 23 : 26;
+
+        Grid.SetRow(RightPanelPageIndicator, tight ? 1 : 0);
+        Grid.SetColumn(RightPanelPageIndicator, tight ? 1 : 0);
+        Grid.SetColumnSpan(RightPanelPageIndicator, tight ? 1 : 3);
+        RightPanelPageIndicator.Margin = tight ? new Thickness(6, 0, 6, 0) : new Thickness(0, 0, 0, 4);
+
+        // The favourite button: third of the first line, or a line of its own.
+        ((Panel)RightPanelFavorite.Parent).Children.Remove(RightPanelFavorite);
+        RightPanelFavorite.Margin = tight ? new Thickness(8, 0, 0, 0) : new Thickness(0, 4, 0, 0);
+        RightPanelFavorite.MaxWidth = tight ? 110 : double.PositiveInfinity;
+        Grid.SetColumn(RightPanelFavorite, tight ? 3 : 0);
+        if (tight)
+        {
+            RightPanelProjectRow.Children.Add(RightPanelFavorite);
+        }
+        else
+        {
+            RightPanelActions.Children.Insert(RightPanelActions.Children.IndexOf(LiveBackgroundChips), RightPanelFavorite);
+        }
     }
 
     private void ProjectedTodayHeader_Click(object sender, RoutedEventArgs e)

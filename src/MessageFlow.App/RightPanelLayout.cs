@@ -9,6 +9,16 @@ namespace MessageFlow.App;
 public static class RightPanelLayout
 {
     public const double CompactBelow = 640;
+
+    /// <summary>
+    /// 1.0.14: below this height, a search in the sermon together with the page buttons left no room
+    /// for the paragraph itself. Everything around the text is then drawn closer, no button removed.
+    /// </summary>
+    public const double TightBelow = 560;
+
+    /// <summary>1366x768 at 125 % and 1280x720 at 150 %: the smallest screens in use.</summary>
+    public const double SmallestBelow = 440;
+
     public const double ListMaxHeight = 150;
 
     /// <summary>Header, line, drag handle and margins of "Already projected".</summary>

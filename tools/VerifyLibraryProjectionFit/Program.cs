@@ -78,6 +78,7 @@ if (GetOption(args, "--fill") is { } fillFolder)
 if (args.Any(arg => string.Equals(arg, "--real-app", StringComparison.OrdinalIgnoreCase)))
 {
     RealAppCheck.ScaleStep = int.Parse(GetOption(args, "--step") ?? "0");
+    RealAppCheck.RightPanelFolder = GetOption(args, "--right-panel");
     RealAppCheck.PictureFolder = GetOption(args, "--pictures");
     var shard = (GetOption(args, "--shard") ?? "0/1").Split('/');
     return RealAppCheck.Run(new SqliteConnectionStringBuilder { DataSource = dbPath, Mode = SqliteOpenMode.ReadOnly }.ToString(),

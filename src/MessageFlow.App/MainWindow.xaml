@@ -2048,12 +2048,16 @@
                     </Grid.RowDefinitions>
 
                     <StackPanel x:Name="RightPanelTop" Grid.Row="0" SizeChanged="RightPanel_SizeChanged">
-                        <TextBlock Text="{Binding PreviewHeader}"
+                        <TextBlock x:Name="RightPanelTitleText"
+                                   Text="{Binding PreviewHeader}"
+                                   ToolTip="{Binding PreviewHeader}"
                                    FontSize="16"
                                    FontWeight="SemiBold"
                                    LineHeight="20"
                                    TextWrapping="Wrap" />
-                        <TextBlock Text="{Binding PreviewMeta}"
+                        <TextBlock x:Name="RightPanelMeta"
+                                   Text="{Binding PreviewMeta}"
+                                   ToolTip="{Binding PreviewMeta}"
                                    Margin="0,4,0,0"
                                    Foreground="{DynamicResource SecondaryTextBrush}"
                                    FontSize="12"
@@ -2092,7 +2096,7 @@
                                     <ColumnDefinition Width="8" />
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="8" />
-                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition x:Name="RightPanelClearColumn" Width="*" />
                                 </Grid.ColumnDefinitions>
                                 <Button Grid.Column="0"
                                         Command="{Binding PreviousSermonWithinMatchCommand}"
@@ -2113,9 +2117,11 @@
                                     <TextBlock Text="{loc:Tr Common_Clear}" TextAlignment="Center" TextWrapping="Wrap" />
                                 </Button>
                             </Grid>
-                            <TextBlock Grid.Row="3"
+                            <TextBlock x:Name="RightPanelSearchStatus"
+                                       Grid.Row="3"
                                        Margin="0,5,0,0"
                                        Text="{Binding SermonWithinSearchStatus}"
+                                       ToolTip="{Binding SermonWithinSearchStatus}"
                                        Foreground="{DynamicResource MutedTextBrush}"
                                        FontSize="12"
                                        TextWrapping="Wrap" />
@@ -2146,13 +2152,15 @@
                         </Grid>
                     </StackPanel>
 
-                    <ScrollViewer Grid.Row="1"
+                    <ScrollViewer x:Name="RightPanelPreview"
+                                  Grid.Row="1"
                                   Margin="0,8,0,8"
                                   MinHeight="0"
                                   VerticalScrollBarVisibility="Auto"
                                   HorizontalScrollBarVisibility="Disabled">
                         <StackPanel>
-                            <controls:HighlightedTextBlock SourceText="{Binding PreviewText}"
+                            <controls:HighlightedTextBlock x:Name="RightPanelText"
+                                                           SourceText="{Binding PreviewText}"
                                                            HighlightQuery="{Binding PreviewHighlightQuery}"
                                                            MatchRanges="{Binding PreviewMatchRanges}"
                                                            ScrollToMatch="True"
@@ -2310,11 +2318,13 @@
                                    Foreground="{DynamicResource MutedTextBrush}"
                                    FontSize="13"
                                    FontWeight="SemiBold" />
-                        <Grid>
+                        <!-- The last column receives the favourite button on a small screen. -->
+                        <Grid x:Name="RightPanelProjectRow">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="8" />
                                 <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <Button Grid.Column="0"
                                     Command="{Binding ProjectCommand}"
@@ -2349,34 +2359,39 @@
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
-                            <TextBlock Text="{Binding ProjectionPageIndicatorText}"
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" MinWidth="8" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <!-- Above its two buttons; between them on a small screen. -->
+                            <TextBlock x:Name="RightPanelPageIndicator"
+                                       Grid.ColumnSpan="3"
+                                       Margin="0,0,0,4"
+                                       Text="{Binding ProjectionPageIndicatorText}"
                                        Foreground="{DynamicResource AccentBrush}"
                                        FontSize="13"
                                        FontWeight="SemiBold"
+                                       VerticalAlignment="Center"
                                        TextAlignment="Center" />
-                            <Grid Grid.Row="1" Margin="0,4,0,0">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="8" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <Button Grid.Column="0"
-                                        Style="{StaticResource RightPanelButtonStyle}"
-                                        Command="{Binding PreviousProjectionPageCommand}"
-                                        ToolTip="{loc:Tr Tip_PreviousPage}">
-                                    <TextBlock Text="{loc:Tr Sermon_PreviousPage}"
-                                               TextAlignment="Center"
-                                               TextWrapping="Wrap" />
-                                </Button>
-                                <Button Grid.Column="2"
-                                        Style="{StaticResource RightPanelButtonStyle}"
-                                        Command="{Binding NextProjectionPageCommand}"
-                                        ToolTip="{loc:Tr Tip_NextPage}">
-                                    <TextBlock Text="{loc:Tr Sermon_NextPage}"
-                                               TextAlignment="Center"
-                                               TextWrapping="Wrap" />
-                                </Button>
-                            </Grid>
+                            <Button Grid.Row="1"
+                                    Grid.Column="0"
+                                    Style="{StaticResource RightPanelButtonStyle}"
+                                    Command="{Binding PreviousProjectionPageCommand}"
+                                    ToolTip="{loc:Tr Tip_PreviousPage}">
+                                <TextBlock Text="{loc:Tr Sermon_PreviousPage}"
+                                           TextAlignment="Center"
+                                           TextWrapping="Wrap" />
+                            </Button>
+                            <Button Grid.Row="1"
+                                    Grid.Column="2"
+                                    Style="{StaticResource RightPanelButtonStyle}"
+                                    Command="{Binding NextProjectionPageCommand}"
+                                    ToolTip="{loc:Tr Tip_NextPage}">
+                                <TextBlock Text="{loc:Tr Sermon_NextPage}"
+                                           TextAlignment="Center"
+                                           TextWrapping="Wrap" />
+                            </Button>
                         </Grid>
 
                         <Grid Margin="0,4,0,0"
@@ -2404,7 +2419,8 @@
                             </Button>
                         </Grid>
 
-                        <Button Margin="0,4,0,0"
+                        <Button x:Name="RightPanelFavorite"
+                                Margin="0,4,0,0"
                                 Style="{StaticResource RightPanelButtonStyle}"
                                 AutomationProperties.AutomationId="FavoriteToggleButton"
                                 Command="{Binding ToggleFavoriteCommand}"
