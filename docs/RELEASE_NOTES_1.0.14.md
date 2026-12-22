@@ -6,6 +6,13 @@ Church operator and projection software for Windows 10 and 11. Free for church u
 
 This version fixes what went wrong during the service of Sunday 20 December.
 
+## What's new
+
+- **Larger text and titles**, solid white on black, always as large as the screen allows.
+- **Every Bible verse and every song section whole on one screen.** Only long sermon paragraphs, and long free pages, have several pages.
+- **An exact search inside a sermon**, with the words found in bright blue.
+- **45 more Brother Frank documents in English.**
+
 ## Fixed
 
 - **Large text for everything.** Bible verses, Brother Branham, Brother Frank, songs, hymns, church songs and free pages now follow one rule: the largest size at which the whole text fits the projector, with 3 % margins. Before, only songs did.
@@ -58,6 +65,13 @@ This version fixes what went wrong during the service of Sunday 20 December.
 Logiciel de projection pour l'église, Windows 10 et 11. Gratuit pour les églises, pas à vendre. Fonctionne sans Internet.
 
 Cette version corrige ce qui n'a pas marché pendant le culte du dimanche 20 décembre.
+
+## Nouveautés
+
+- **Texte et titres plus grands**, blanc pur sur noir, toujours aussi grands que l'écran le permet.
+- **Chaque verset et chaque partie de chant en entier sur un seul écran.** Seuls les longs paragraphes de prédication et les longues pages libres ont plusieurs pages.
+- **Une recherche exacte dans une prédication**, avec les mots trouvés en bleu vif.
+- **45 documents de plus de Frère Frank en anglais.**
 
 ## Corrigé
 
