@@ -3,8 +3,8 @@
 Pour Josué, sur ton ordinateur puis avec la télé, environ 45 minutes. Coche chaque point et note à côté ce qui ne va pas. Rien n'est publié tant que tu n'as pas tout validé.
 
 **Installateur :** `E:\MessageFlow Releases\1.0.14\MessageFlowMediaSetup.exe`
-- Taille : **707 987 792 octets**
-- SHA-256 : `AB5E5C2A0DCDB33D24C2D79CB423DF9336C591DE8C6B47127D2544DC09275EA1`
+- Taille : **707 990 073 octets**
+- SHA-256 : `38AA6360312CB65C3A07888D3F4243966CDF1D5E72C4694110E793FCEAACABAE`
 - Version : 1.0.14
 
 ## 0. Avant d'installer

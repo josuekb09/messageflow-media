@@ -581,5 +581,13 @@ Point de départ sûr : branche `checkpoint/1.0.14-before-stabilization` (`76635
 - Exception gardée : une page libre trop longue pour un écran a encore des pages.
 
 ### H4 - Installateur FINAL (reconstruit après H3 bis)
-- `E:\MessageFlow Releases\1.0.14\MessageFlowMediaSetup.exe` : 707 987 792 octets, SHA-256 `AB5E5C2A0DCDB33D24C2D79CB423DF9336C591DE8C6B47127D2544DC09275EA1`.
+- `E:\MessageFlow Releases\1.0.14\MessageFlowMediaSetup.exe` : 707 990 073 octets, SHA-256 `38AA6360312CB65C3A07888D3F4243966CDF1D5E72C4694110E793FCEAACABAE`.
 - Base livrée comparée table par table avec la base principale (`CA9E23DE…`, inchangée) : contenu identique.
+
+### H5 - Dernières étapes avant la publication (22 décembre 2026, après l'essai de Josué sur une télévision HDMI)
+- Panneau droit (`03b19c7`) : sur un petit écran, une recherche dans une prédication avec les boutons de page ne laissait presque plus de place au texte (0,8 ligne en 1366x768 à 125 %, avant même ces boutons). Il en reste maintenant au moins 3, et 4 ou plus sur les écrans courants. Mesuré dans la vraie fenêtre : 42 cas, 3 langues, 7 écrans.
+- Import : nouveau test avec un vrai fichier PDF et un chant. Quatre PDF d'origine réimportés dans une base vide : mots conservés, signes typographiques simplifiés (limite ancienne, voir `KNOWN_LIMITATIONS.md`).
+- Vidéos : 206 contrôles sur 206. Suite complète : 582 sur 582, plus le nouveau test d'import, lancé à part.
+- Installateur FINAL reconstruit sur `5561919`. L'application livrée a été essayée à l'écran en EN, FR et SW : 0 échec.
+- La branche destinée à GitHub ne contient plus les deux PDF de `database/custom-library`. Ils restent dans l'historique public depuis le 21 août.
+- Le disque externe E: a eu des erreurs de lecture à 11 h 20 et le disque C: est plein.

@@ -42,7 +42,7 @@ To restart: `cd "E:\My Projects\MessageFlow"`, then `claude --resume 0ffa2252-dd
 
 - Fixed: cut last line on the projector, verses and song sections on several pages, "king" finding "kind"/"sing", weak highlight.
 - Commits `2582a4d` (projection), `82cfe3a` (tracker), `7e678f7` (check tools), `8024359` (A+, highlight, Next/Previous Match). Suite 582. Database unchanged.
-- **Current FINAL installer**: same folder, 707,987,792 bytes, SHA-256 `AB5E5C2A0DCDB33D24C2D79CB423DF9336C591DE8C6B47127D2544DC09275EA1`. The one above (`035BD90D…`) is kept in `E:\MessageFlow Releases\1.0.14-rollback-035BD90D`.
+- **Current FINAL installer**: same folder, 707,990,073 bytes, SHA-256 `38AA6360312CB65C3A07888D3F4243966CDF1D5E72C4694110E793FCEAACABAE`. The one above (`035BD90D…`) is kept in `E:\MessageFlow Releases\1.0.14-rollback-035BD90D`.
 - Safe point: branch `checkpoint/1.0.14-before-stabilization`.
 - Waiting for Josué: personal test, starting with part "3 bis" of `docs\TEST_FINAL_1.0.14.md`.
 
