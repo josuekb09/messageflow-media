@@ -581,7 +581,7 @@ Point de départ sûr : branche `checkpoint/1.0.14-before-stabilization` (`76635
 - Exception gardée : une page libre trop longue pour un écran a encore des pages.
 
 ### H4 - Installateur FINAL (reconstruit après H3 bis)
-- `E:\MessageFlow Releases\1.0.14\MessageFlowMediaSetup.exe` : 707 990 073 octets, SHA-256 `38AA6360312CB65C3A07888D3F4243966CDF1D5E72C4694110E793FCEAACABAE`.
+- `E:\MessageFlow Releases\1.0.14\MessageFlowMediaSetup.exe` : 707 990 385 octets, SHA-256 `85504FA3CD9D45F7B4D3087E2D607129D5E49B80FC7D9289627E2597FA600ECE`.
 - Base livrée comparée table par table avec la base principale (`CA9E23DE…`, inchangée) : contenu identique.
 
 ### H5 - Dernières étapes avant la publication (22 décembre 2026, après l'essai de Josué sur une télévision HDMI)
@@ -591,3 +591,10 @@ Point de départ sûr : branche `checkpoint/1.0.14-before-stabilization` (`76635
 - Installateur FINAL reconstruit sur `5561919`. L'application livrée a été essayée à l'écran en EN, FR et SW : 0 échec.
 - La branche destinée à GitHub ne contient plus les deux PDF de `database/custom-library`. Ils restent dans l'historique public depuis le 21 août.
 - Le disque externe E: a eu des erreurs de lecture à 11 h 20 et le disque C: est plein.
+
+### H6 - Mentions de droits et installateur FINAL reconstruit (22 décembre 2026)
+- Josué confirme avoir les autorisations nécessaires pour les contenus, y compris le recueil du Tabernacle Dinanga. Toute la bibliothèque est gardée.
+- `NOTICE.md`, `README.md`, notes de version, `docs/PERMISSION_AND_CONTENT_NOTICE.md` et footer du site : la réponse de la Freie Volksmission est rapportée telle quelle, sans affiliation.
+- Installateur FINAL reconstruit sur `0c3409e`. Seul changement dans l'application : `NOTICE.md`. L'ancien (`38AA6360…`) est gardé dans `1.0.14-rollback-38AA6360`.
+- Contrôles : tests de licence 8 sur 8 ; base livrée identique à la base principale ; application livrée essayée à l'écran en EN, FR et SW (recherche dans une prédication, Bible, chants).
+- Un premier passage des chants avait échoué dans les trois langues : l'étape de recherche avait été oubliée dans la commande d'essai. Relancé avec elle : 0 échec.

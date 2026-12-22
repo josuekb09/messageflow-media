@@ -120,6 +120,6 @@ Cette version corrige ce qui n'a pas marché pendant le culte du dimanche 20 dé
 
 ## Installer / Installateur
 
-`MessageFlowMediaSetup.exe` — 707,990,073 bytes
+`MessageFlowMediaSetup.exe` — 707,990,385 bytes
 
-SHA-256: `38AA6360312CB65C3A07888D3F4243966CDF1D5E72C4694110E793FCEAACABAE`
+SHA-256: `85504FA3CD9D45F7B4D3087E2D607129D5E49B80FC7D9289627E2597FA600ECE`

@@ -42,13 +42,12 @@ To restart: `cd "E:\My Projects\MessageFlow"`, then `claude --resume 0ffa2252-dd
 
 - Fixed: cut last line on the projector, verses and song sections on several pages, "king" finding "kind"/"sing", weak highlight.
 - Commits `2582a4d` (projection), `82cfe3a` (tracker), `7e678f7` (check tools), `8024359` (A+, highlight, Next/Previous Match). Suite 582. Database unchanged.
-- **Current FINAL installer**: same folder, 707,990,073 bytes, SHA-256 `38AA6360312CB65C3A07888D3F4243966CDF1D5E72C4694110E793FCEAACABAE`. The one above (`035BD90D…`) is kept in `E:\MessageFlow Releases\1.0.14-rollback-035BD90D`.
+- **Current FINAL installer**: same folder, 707,990,385 bytes, SHA-256 `85504FA3CD9D45F7B4D3087E2D607129D5E49B80FC7D9289627E2597FA600ECE`. The one above (`035BD90D…`) is kept in `E:\MessageFlow Releases\1.0.14-rollback-035BD90D`.
 - Safe point: branch `checkpoint/1.0.14-before-stabilization`.
 - Josué tested on a real TV by HDMI (22 December): the main fixes work.
 - Draft release `v1.0.14` on GitHub; the installer is sent by `E:\Cache\mf\upload.ps1` (detached, log `E:\Cache\mf\logs\upload.log`).
 - Upload finished: the asset of the draft has the same SHA-256 as the local installer.
-- 22 December, after the written reply from Freie Volksmission: `NOTICE.md`, README, release notes, `docs/PERMISSION_AND_CONTENT_NOTICE.md` and the site footer corrected. **`NOTICE.md` is built into the program, so the installer `38AA6360…` still carries the old text**: rebuild once, after the decision on the French hymnal, then new size and SHA-256 in the documents, the draft and the site.
-- French hymnal of Tabernacle Dinanga (499 songs): rights not settled, separate question.
+- 22 December: rights notices corrected, Josué confirms the permissions for all contents (French hymnal included), whole library kept. Installer rebuilt from `0c3409e` (`85504FA3…`); the previous one is in `1.0.14-rollback-38AA6360`.
 - Next, only on Josué's word: 1. push `release/1.0.14-clean` to `main`; 2. he publishes the draft (the tag is made on `main` at that moment); 3. merge `site-1.0.14` (worktree `E:\Cache\mf\site14`).
 
 ## Databases

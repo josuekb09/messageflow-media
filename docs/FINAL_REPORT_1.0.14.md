@@ -30,7 +30,7 @@ La base principale n'est pas remplacée. Le détail de chaque phase est dans `do
 - **Recherche dans une prédication** : exacte, et mots trouvés en bleu vif.
 - Tests : 582 sur 582 (23 nouveaux). Vraie application en EN, FR et SW : 0 échec.
 - A+ et A- aux limites (130 % et 70 %) : 35 712 mises en page dans la vraie fenêtre, 0 défaut. A+ ne coupe plus en pages un paragraphe qui tient sur un écran.
-- **Nouvel installateur FINAL** : même dossier, 707 990 073 octets, SHA-256 `38AA6360312CB65C3A07888D3F4243966CDF1D5E72C4694110E793FCEAACABAE`.
+- **Nouvel installateur FINAL** : même dossier, 707 990 385 octets, SHA-256 `85504FA3CD9D45F7B4D3087E2D607129D5E49B80FC7D9289627E2597FA600ECE`.
   - Il remplace celui de l'empreinte `035BD90D…`, gardé dans `E:\MessageFlow Releases\1.0.14-rollback-035BD90D`.
 - La base n'a pas changé.
 
