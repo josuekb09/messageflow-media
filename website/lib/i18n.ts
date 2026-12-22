@@ -411,9 +411,9 @@ export const dictionaries: Record<Locale, Dictionary> = {
       legal: [
         "MessageFlow Media is an independent project, free for church use. It is not for sale and must not be used for fundraising.",
         "Sermons, Bible verses and songs are reproduced as they appear in their original sources. MessageFlow Media does not rewrite, summarize or translate them.",
-        "Bundled sermon, Bible, and song content is included only under permission or allowed free-use conditions. Churches should respect Voice of God Recordings and all original content owners.",
+        "Sermons, Bibles and songs belong to their authors and publishers. Churches should respect Voice of God Recordings, Freie Volksmission and all original content owners.",
         "MessageFlow Media is not affiliated with or endorsed by Voice of God Recordings unless explicitly stated in writing.",
-        "MessageFlow Media is not affiliated with or endorsed by Freie Volksmission. The links to its pages are given only as original sources.",
+        "Brother Frank's documents are published by Freie Volksmission Krefeld; its website and broadcasts are linked above as the original sources. MessageFlow Media is not affiliated with or endorsed by Freie Volksmission.",
       ],
     },
     feedback: {
@@ -699,9 +699,9 @@ export const dictionaries: Record<Locale, Dictionary> = {
       legal: [
         "MessageFlow Media est un projet indépendant, gratuit pour l'usage des églises. Il n'est pas à vendre et ne doit pas servir à des collectes de fonds.",
         "Les prédications, les versets bibliques et les cantiques sont reproduits tels qu'ils figurent dans leurs sources originales. MessageFlow Media ne les réécrit pas, ne les résume pas et ne les traduit pas.",
-        "Les prédications, la Bible et les cantiques fournis avec l'application n'y sont inclus qu'avec autorisation ou dans des conditions d'utilisation libre permises. Les églises devraient respecter Voice of God Recordings et tous les détenteurs des contenus originaux.",
+        "Les prédications, les Bibles et les cantiques appartiennent à leurs auteurs et à leurs éditeurs. Les églises devraient respecter Voice of God Recordings, la Freie Volksmission et tous les détenteurs des contenus originaux.",
         "MessageFlow Media n'est ni affilié à Voice of God Recordings ni approuvé par lui, sauf mention écrite explicite.",
-        "MessageFlow Media n'est ni affilié à la Freie Volksmission ni approuvé par elle. Les liens vers ses pages sont donnés seulement comme sources originales.",
+        "Les documents de frère Frank sont publiés par la Freie Volksmission Krefeld ; son site et ses retransmissions sont indiqués ci-dessus comme sources originales. MessageFlow Media n'est ni affilié à la Freie Volksmission ni approuvé par elle.",
       ],
     },
     feedback: {
@@ -987,9 +987,9 @@ export const dictionaries: Record<Locale, Dictionary> = {
       legal: [
         "MessageFlow Media ni mradi huru, wa bure kwa matumizi ya makanisa. Haiuzwi, na haipaswi kutumika kuchangisha fedha.",
         "Mahubiri, mistari ya Biblia na nyimbo zimewekwa kama zilivyo katika vyanzo vyake asilia. MessageFlow Media haiyaandiki upya, haiyafupishi wala haiyatafsiri.",
-        "Mahubiri, Biblia na nyimbo zilizomo kwenye programu zimewekwa kwa ruhusa tu au kwa masharti ya matumizi huru yanayoruhusiwa. Makanisa yanapaswa kuheshimu Voice of God Recordings na wamiliki wote wa maudhui asilia.",
+        "Mahubiri, Biblia na nyimbo ni mali ya waandishi na wachapishaji wake. Makanisa yanapaswa kuheshimu Voice of God Recordings, Freie Volksmission na wamiliki wote wa maudhui asilia.",
         "MessageFlow Media haihusiani na Voice of God Recordings wala haijaidhinishwa nayo, isipokuwa ikielezwa wazi kwa maandishi.",
-        "MessageFlow Media haihusiani na Freie Volksmission wala haijaidhinishwa nayo. Viungo vya kurasa zake vimewekwa kama vyanzo asilia tu.",
+        "Nyaraka za Ndugu Frank zimechapishwa na Freie Volksmission Krefeld; viungo vya tovuti yake na matangazo yake viko hapo juu kama vyanzo asilia. MessageFlow Media haihusiani na Freie Volksmission wala haijaidhinishwa nayo.",
       ],
     },
     feedback: {
