@@ -38,6 +38,14 @@ To restart: `cd "E:\My Projects\MessageFlow"`, then `claude --resume 0ffa2252-dd
 - FINAL installer: `E:\MessageFlow Releases\1.0.14\MessageFlowMediaSetup.exe`, 707,976,466 bytes, SHA-256 `035BD90DC79C22E7A51DD596C7667A8D002E31E5E2B472B468B5D628274A16C0`.
 - Waiting for Josué: his personal test (`docs\TEST_FINAL_1.0.14.md`), then his word to push `release/1.0.14-clean`, make the release draft and update the website.
 
+## Correction after Josué's first test (2026-12-22)
+
+- Fixed: cut last line on the projector, verses and song sections on several pages, "king" finding "kind"/"sing", weak highlight.
+- Commits `2582a4d` (projection), `82cfe3a` (tracker), `7e678f7` (check tools). Suite 580. Database unchanged.
+- **Current FINAL installer**: same folder, 707,986,722 bytes, SHA-256 `FF5ACDD420B9E9251D16285AFBCE6B4979C290EEE10EA53E5E816FE934D20E5A`. The one above (`035BD90D…`) is kept in `E:\MessageFlow Releases\1.0.14-rollback-035BD90D`.
+- Safe point: branch `checkpoint/1.0.14-before-stabilization`.
+- Waiting for Josué: personal test, starting with part "3 bis" of `docs\TEST_FINAL_1.0.14.md`.
+
 ## Databases
 
 | File | SHA-256 | What it is |

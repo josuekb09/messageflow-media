@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using MessageFlow.App.ProjectionThemes;
+using MessageFlow.App.Services;
 using MessageFlow.App.Video;
 
 namespace MessageFlow.App.FreePages;
@@ -50,6 +51,8 @@ public sealed class FreePageStage : Grid
     {
         ClipToBounds = true;
         SnapsToDevicePixels = true;
+        ProjectionTextDrawing.Exact(text);
+        ProjectionTextDrawing.Exact(reference);
         Children.Add(backdrop);
         Children.Add(image);
         Children.Add(video);
@@ -289,7 +292,7 @@ public sealed class FreePageStage : Grid
 
     private static (double Width, double Height) Measure(TextBlock block, double width)
     {
-        var probe = new TextBlock
+        var probe = ProjectionTextDrawing.Exact(new TextBlock
         {
             Text = block.Text,
             FontFamily = block.FontFamily,
@@ -299,7 +302,7 @@ public sealed class FreePageStage : Grid
             LineStackingStrategy = block.LineStackingStrategy,
             TextAlignment = block.TextAlignment,
             TextWrapping = TextWrapping.Wrap
-        };
+        });
         probe.Measure(new Size(width, double.PositiveInfinity));
         return (Math.Min(width, probe.DesiredSize.Width), probe.DesiredSize.Height);
     }

@@ -9,7 +9,8 @@ This version fixes what went wrong during the service of Sunday 20 December.
 ## Fixed
 
 - **Large text for everything.** Bible verses, Brother Branham, Brother Frank, songs, hymns, church songs and free pages now follow one rule: the largest size at which the whole text fits the projector, with 3 % margins. Before, only songs did.
-- **Never too small.** A text too long for one screen at a readable size is cut into pages, at the end of a sentence (between lines for songs). A line is never lower than 1/14 of the screen height, nor higher than 1/6.
+- **A Bible verse or a song section is always whole, on one screen.** Only a long sermon paragraph (or a long free page) is cut into pages, at the end of a sentence, and then a line is never lower than 1/14 of the screen height. A very long verse or section becomes smaller instead.
+- **No cut line.** The last line of some texts could be cut at the bottom of the screen; the text is now drawn exactly as it is measured.
 - **No size change in front of the congregation.** The size is final before the slide appears. **A-** and **A+** now act on the next slide only; **Auto** goes back to the rule.
 - **Bolder text**: solid white on dark, solid black on light.
 - **Titles twice as large.** "John 3:16" can be read from the back. A long title takes two even lines and is never cut.
@@ -17,6 +18,8 @@ This version fixes what went wrong during the service of Sunday 20 December.
 - **Settings is always visible.** It is in the top bar, next to A- / Auto / A+, whether the window is maximized or not, also on small screens at 125 % and 150 %.
 - The projection window is placed correctly when the computer and the projector use different Windows scaling.
 - A free page that held a picture and is switched to Video no longer tries to play the picture.
+- **Finding words in a sermon is exact.** "king" no longer finds "kind" or "sing". The exact phrase hides the paragraphs where its words are only scattered, and quotation marks ask for the exact phrase only. A long word with a typing mistake is still found.
+- **The words found are easy to see**: bright blue on the list and in the preview. The card shows the part of the paragraph that holds them.
 - Words quoted German-style (»word«) no longer stick together on one line and shrink the text.
 
 ## New in the library
@@ -57,7 +60,8 @@ Cette version corrige ce qui n'a pas marché pendant le culte du dimanche 20 dé
 ## Corrigé
 
 - **Grand texte partout.** Versets, Frère Branham, Frère Frank, chants, cantiques, chants d'église et pages libres suivent une seule règle : la plus grande taille qui tient sur l'écran, avec 3 % de marge. Avant, seuls les chants le faisaient.
-- **Jamais trop petit.** Un texte trop long est coupé en pages, à la fin d'une phrase (entre deux lignes pour les chants). Une ligne ne fait jamais moins de 1/14 ni plus de 1/6 de la hauteur de l'écran.
+- **Un verset ou une partie de chant reste toujours entier, sur un seul écran.** Seul un long paragraphe de prédication (ou une longue page libre) est coupé en pages, à la fin d'une phrase ; ses lignes ne font alors jamais moins de 1/14 de la hauteur de l'écran. Un verset très long devient plus petit.
+- **Plus de ligne coupée.** La dernière ligne de certains textes pouvait être coupée en bas de l'écran ; le texte est maintenant affiché exactement comme il est mesuré.
 - **La taille ne change plus devant l'assemblée.** Elle est fixée avant l'affichage. **A-** et **A+** agissent seulement sur la diapositive suivante ; **Auto** revient à la règle.
 - **Texte plus gras** : blanc pur sur fond sombre, noir pur sur fond clair.
 - **Titres deux fois plus grands.** « Jean 3:16 » se lit du fond de l'église. Un titre long prend deux lignes égales et n'est jamais coupé.
@@ -65,6 +69,8 @@ Cette version corrige ce qui n'a pas marché pendant le culte du dimanche 20 dé
 - **Le bouton Réglages est toujours visible**, dans la barre du haut, à côté de A- / Auto / A+, fenêtre agrandie ou non, même sur un petit écran à 125 % ou 150 %.
 - La fenêtre de projection se place bien quand l'ordinateur et le projecteur n'ont pas la même échelle Windows.
 - Une page libre qui contenait une image et passe au type Vidéo n'essaie plus de lire l'image.
+- **La recherche dans une prédication est exacte.** « king » ne trouve plus « kind » ni « sing ». L'expression exacte passe avant les paragraphes où ses mots sont dispersés, et les guillemets demandent l'expression exacte seulement. Un mot long avec une faute de frappe est toujours trouvé.
+- **Les mots trouvés se voient bien** : en bleu vif dans la liste et dans l'aperçu. La carte montre le passage du paragraphe qui les contient.
 - Les mots entre guillemets à l'allemande (»mot«) ne restent plus collés sur une ligne en rétrécissant le texte.
 
 ## Nouveau dans la bibliothèque
@@ -96,6 +102,6 @@ Cette version corrige ce qui n'a pas marché pendant le culte du dimanche 20 dé
 
 ## Installer / Installateur
 
-`MessageFlowMediaSetup.exe` — 707,976,466 bytes
+`MessageFlowMediaSetup.exe` — 707,986,722 bytes
 
-SHA-256: `035BD90DC79C22E7A51DD596C7667A8D002E31E5E2B472B468B5D628274A16C0`
+SHA-256: `FF5ACDD420B9E9251D16285AFBCE6B4979C290EEE10EA53E5E816FE934D20E5A`

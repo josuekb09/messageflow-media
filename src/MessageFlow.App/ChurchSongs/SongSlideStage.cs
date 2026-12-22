@@ -11,7 +11,7 @@ namespace MessageFlow.App.ChurchSongs;
 
 /// <summary>
 /// 1.0.13 F5: the editor's preview of a slide. It is laid out by the projector's own engine at the
-/// projector's size, with the same frame as ProjectWindow (title line, words centred, page line).
+/// projector's size, with the same frame as ProjectWindow (title line, words centred).
 /// </summary>
 public sealed class SongSlideStage : Grid
 {
@@ -19,7 +19,6 @@ public sealed class SongSlideStage : Grid
     private readonly Grid frame = new();
     private readonly TextBlock title = Block(VerticalAlignment.Top, TextAlignment.Center);
     private readonly TextBlock words = Block(VerticalAlignment.Center, TextAlignment.Center);
-    private readonly TextBlock page = Block(VerticalAlignment.Bottom, TextAlignment.Center);
     private string songTitle = string.Empty;
     private string text = string.Empty;
     private ChurchSlideStyle style = ChurchSlideStyle.Default;
@@ -31,10 +30,8 @@ public sealed class SongSlideStage : Grid
         frame.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         frame.RowDefinitions.Add(new RowDefinition());
         SetRow(words, 1);
-        SetRow(page, 2);
         frame.Children.Add(title);
         frame.Children.Add(words);
-        frame.Children.Add(page);
         Children.Add(backdrop);
         Children.Add(frame);
         SizeChanged += (_, _) => Refresh();
@@ -43,8 +40,8 @@ public sealed class SongSlideStage : Grid
     /// <summary>The text size the operator asked for the next slide (A-, A+): the projector will use it too.</summary>
     public double OperatorScale { get; set; } = 1;
 
-    /// <summary>More than 1 when the slide needs several screens.</summary>
-    public int PageCount { get; private set; } = 1;
+    /// <summary>The slide has so many words that its text is under the size read easily from the back.</summary>
+    public bool IsTextSmall { get; private set; }
 
     public void Show(string newTitle, string newText, ChurchSlideStyle newStyle)
     {
@@ -86,14 +83,11 @@ public sealed class SongSlideStage : Grid
         words.FontStyle = style.Italic ? FontStyles.Italic : FontStyles.Normal;
         words.TextAlignment = SongSlideLook.Alignment(style);
         words.Foreground = SongSlideLook.TextBrush(style) ?? look?.TextBrush ?? (Brush)FindResource("ProjectionTextBrush");
-        PageCount = layout.Pages.Count;
-        page.FontSize = layout.IndicatorFontSize;
-        page.Foreground = look?.TextBrush ?? (Brush)FindResource("ProjectionIndicatorBrush");
-        page.Text = PageCount > 1 ? Loc.F("Projection_PageIndicator", 1, PageCount) : string.Empty;
+        IsTextSmall = layout.FontSize < layout.MinimumReadableFontSize - 0.01;
         backdrop.TextArea = new Rect(layout.RootMargin.Left, layout.RootMargin.Top, layout.StageWidth, Math.Max(10, ActualHeight - (2 * layout.RootMargin.Top)));
     }
 
-    private static TextBlock Block(VerticalAlignment vertical, TextAlignment alignment) => new()
+    private static TextBlock Block(VerticalAlignment vertical, TextAlignment alignment) => ProjectionTextDrawing.Exact(new TextBlock
     {
         FontFamily = new FontFamily("Segoe UI"),
         FontWeight = ProjectionAutoFitEngine.BodyWeight,
@@ -102,7 +96,7 @@ public sealed class SongSlideStage : Grid
         TextAlignment = alignment,
         VerticalAlignment = vertical,
         HorizontalAlignment = HorizontalAlignment.Stretch
-    };
+    });
 }
 
 /// <summary>What a slide's style means in WPF, for the projector and the preview alike.</summary>

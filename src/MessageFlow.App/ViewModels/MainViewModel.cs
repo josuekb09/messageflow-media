@@ -125,6 +125,13 @@ public sealed partial class MainViewModel : ObservableObject
     private List<ParagraphResultViewModel> allParagraphResults = [];
     private List<ParagraphResultViewModel> focusedSermonParagraphs = [];
     private List<ParagraphResultViewModel> sermonWithinMatches = [];
+
+    /// <summary>1.0.14: the paragraphs whose found words are highlighted.</summary>
+    private List<ParagraphResultViewModel> markedParagraphs = [];
+
+    /// <summary>1.0.14: the paragraph the operator was on before typing, and the one the find bar chose itself.</summary>
+    private int? findAnchorParagraphId;
+    private int? findChosenParagraphId;
     private IReadOnlyList<PrintedNumberChoice> printedNumberChoices = [];
     private string sermonWithinSearchAppliedText = string.Empty;
     private int? sermonWithinSearchAppliedSermonId;
@@ -625,6 +632,7 @@ public sealed partial class MainViewModel : ObservableObject
                 OnPropertyChanged(nameof(PreviewHeader));
                 OnPropertyChanged(nameof(PreviewMeta));
                 OnPropertyChanged(nameof(PreviewText));
+                OnPropertyChanged(nameof(PreviewMatchRanges));
                 OnPropertyChanged(nameof(NextParagraphPreview));
                 OnPropertyChanged(nameof(ProjectionParagraphTitle));
                 OnPropertyChanged(nameof(ProjectionParagraphNumber));
@@ -757,6 +765,7 @@ public sealed partial class MainViewModel : ObservableObject
                 OnPropertyChanged(nameof(PreviewHeader));
                 OnPropertyChanged(nameof(PreviewMeta));
                 OnPropertyChanged(nameof(PreviewText));
+                OnPropertyChanged(nameof(PreviewMatchRanges));
                 OnPropertyChanged(nameof(NextParagraphPreview));
                 OnPropertyChanged(nameof(ProjectionParagraphTitle));
                 OnPropertyChanged(nameof(ProjectionParagraphNumber));
@@ -1101,6 +1110,7 @@ public sealed partial class MainViewModel : ObservableObject
                 OnPropertyChanged(nameof(CenterPanelTitle));
                 OnPropertyChanged(nameof(SermonHighlightQuery));
                 OnPropertyChanged(nameof(PreviewHighlightQuery));
+                OnPropertyChanged(nameof(PreviewMatchRanges));
 
                 // Previous/Next Paragraph is bound to CanShowSelectionNavigation, which reads this
                 // property. Without this raise the buttons stayed hidden for every document opened
@@ -1297,8 +1307,31 @@ public sealed partial class MainViewModel : ObservableObject
         }
     }
 
+    /// <summary>The search of the whole library. In an open sermon only the paragraphs found are marked (<see cref="MarkMatches"/>).</summary>
     public string SermonHighlightQuery =>
-        IsSermonReadingMode ? SermonWithinSearchText : SearchText;
+        IsSermonReadingMode ? string.Empty : SearchText;
+
+    /// <summary>1.0.14: the words found in the paragraph previewed, in an open sermon.</summary>
+    public string PreviewMatchRanges =>
+        IsSermonReadingMode ? SelectedParagraph?.MatchRanges ?? string.Empty : string.Empty;
+
+    /// <summary>Highlights the words in these paragraphs, and only there.</summary>
+    private void MarkMatches(IReadOnlyList<ParagraphResultViewModel> paragraphs, string query)
+    {
+        var kept = paragraphs.ToHashSet();
+        foreach (var old in markedParagraphs.Where(paragraph => !kept.Contains(paragraph)))
+        {
+            old.MarkMatch(null);
+        }
+
+        foreach (var paragraph in paragraphs)
+        {
+            paragraph.MarkMatch(query);
+        }
+
+        markedParagraphs = [.. paragraphs];
+        OnPropertyChanged(nameof(PreviewMatchRanges));
+    }
 
     public string PreviewHighlightQuery =>
         IsSermonMode ? SermonHighlightQuery : string.Empty;
@@ -4579,7 +4612,13 @@ public sealed partial class MainViewModel : ObservableObject
 
         // One Reset for the whole list: adding the paragraphs one by one made the list run its
         // selection bookkeeping for each of them (1.2 to 1.7 s for 75 to 189 paragraphs).
-        ParagraphResults.ReplaceAll(paragraphs.OrderBy(paragraph => paragraph.ParagraphNumber));
+        var shown = paragraphs.OrderBy(paragraph => paragraph.ParagraphNumber).ToList();
+        if (!isSermonReadingMode)
+        {
+            MarkMatches(shown, SearchText);
+        }
+
+        ParagraphResults.ReplaceAll(shown);
 
         SelectedParagraph = preferredParagraphId is null
             ? ParagraphResults.FirstOrDefault()
@@ -4602,6 +4641,7 @@ public sealed partial class MainViewModel : ObservableObject
 
         if (string.IsNullOrWhiteSpace(queryText) || focusedSermonId is null || !isSermonReadingMode)
         {
+            MarkMatches([], string.Empty);
             return;
         }
 
@@ -4678,6 +4718,7 @@ public sealed partial class MainViewModel : ObservableObject
             // 1.0.14: the number printed in the PDF. Two places when the PDF prints it twice.
             var targets = FindByPrintedNumber(inSermon, int.Parse(typedNumber, CultureInfo.InvariantCulture));
             var target = targets.FirstOrDefault();
+            MarkMatches([], string.Empty);
             sermonWithinMatches = targets;
             sermonWithinMatchIndex = target is null ? -1 : 0;
             OnPropertyChanged(nameof(FocusedSermonMatchCount));
@@ -4688,6 +4729,7 @@ public sealed partial class MainViewModel : ObservableObject
             else
             {
                 SelectedParagraph = target;
+                findChosenParagraphId = target.ParagraphId;
                 PrintedNumberChoices = targets.Count > 1
                     ? targets.Select((paragraph, index) => new PrintedNumberChoice(paragraph, index + 1, targets.Count)).ToList()
                     : [];
@@ -4704,6 +4746,7 @@ public sealed partial class MainViewModel : ObservableObject
             .Select(match => inSermon.FirstOrDefault(paragraph => paragraph.ParagraphNumber == match.Number))
             .OfType<ParagraphResultViewModel>()
             .ToList();
+        MarkMatches(sermonWithinMatches, queryText);
         OnPropertyChanged(nameof(FocusedSermonMatchCount));
 
         if (sermonWithinMatches.Count == 0)
@@ -4713,9 +4756,14 @@ public sealed partial class MainViewModel : ObservableObject
             return;
         }
 
-        var selectedIndex = SelectedParagraph is null
-            ? -1
-            : sermonWithinMatches.FindIndex(match => match.ParagraphId == SelectedParagraph.ParagraphId);
+        // The paragraph the operator was on stays chosen if it holds the words; else the first match.
+        // A paragraph chosen by the find bar for the letters typed before ("ki" of "king") does not count.
+        if (SelectedParagraph?.ParagraphId != findChosenParagraphId)
+        {
+            findAnchorParagraphId = SelectedParagraph?.ParagraphId;
+        }
+
+        var selectedIndex = sermonWithinMatches.FindIndex(match => match.ParagraphId == findAnchorParagraphId);
         sermonWithinMatchIndex = selectedIndex >= 0 ? selectedIndex : 0;
         SelectCurrentSermonWithinMatch();
         RaiseSermonWithinSearchCommandStates();
@@ -4794,6 +4842,7 @@ public sealed partial class MainViewModel : ObservableObject
 
         sermonWithinMatchIndex = (sermonWithinMatchIndex + 1) % sermonWithinMatches.Count;
         SelectCurrentSermonWithinMatch();
+        findAnchorParagraphId = SelectedParagraph?.ParagraphId;
     }
 
     private async Task SelectPreviousSermonWithinMatchAsync()
@@ -4807,6 +4856,7 @@ public sealed partial class MainViewModel : ObservableObject
             ? sermonWithinMatches.Count - 1
             : sermonWithinMatchIndex - 1;
         SelectCurrentSermonWithinMatch();
+        findAnchorParagraphId = SelectedParagraph?.ParagraphId;
     }
 
     private void SelectCurrentSermonWithinMatch()
@@ -4823,7 +4873,8 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         SelectedParagraph = focusedSermonParagraphs.FirstOrDefault(paragraph => paragraph.ParagraphId == match.ParagraphId) ?? match;
-        SermonWithinSearchStatus = BuildSermonWithinMatchStatus(SelectedParagraph);
+        findChosenParagraphId = SelectedParagraph?.ParagraphId;
+        SermonWithinSearchStatus = BuildSermonWithinMatchStatus(SelectedParagraph!);
     }
 
     private void ReplaceParagraphResultsForSelectedSermon(
@@ -4940,6 +4991,7 @@ public sealed partial class MainViewModel : ObservableObject
         SermonWithinSearchStatus = focusedSermonId is null
             ? Loc.T("Msg_OpenSermonToFind")
             : Loc.T("Msg_FindInSermon");
+        MarkMatches([], string.Empty);
 
         if (resetText && !string.IsNullOrEmpty(sermonWithinSearchText))
         {
@@ -4997,6 +5049,13 @@ public sealed partial class MainViewModel : ObservableObject
                 .ToList();
             OnPropertyChanged(nameof(FocusedSermonParagraphCount));
             ReplaceParagraphResultsForSelectedSermon(focusedSermonParagraphs, preferredParagraphId);
+            // Opened from a search: the paragraphs that search found keep its words highlighted.
+            var hits = allParagraphResults.Where(result => result.SermonId == sermon.SermonId).Select(result => result.ParagraphId).ToHashSet();
+            if (!string.IsNullOrWhiteSpace(SearchText))
+            {
+                MarkMatches(focusedSermonParagraphs.Where(paragraph => hits.Contains(paragraph.ParagraphId)).ToList(), SearchText);
+            }
+
             StatusText = ParagraphResults.Count == 0
                 ? Loc.F("Msg_SermonNoParagraphs", sermon.Title)
                 : Loc.F("Msg_ReadingSermon", sermon.Title, ParagraphResults.Count);

@@ -140,7 +140,7 @@ public static class FreeTextFitter
         TextAlignment alignment,
         double fontSize)
     {
-        var block = new TextBlock
+        var block = ProjectionTextDrawing.Exact(new TextBlock
         {
             Text = text,
             FontFamily = fontFamily,
@@ -150,7 +150,7 @@ public static class FreeTextFitter
             LineStackingStrategy = LineStackingStrategy.BlockLineHeight,
             TextAlignment = alignment,
             TextWrapping = TextWrapping.Wrap
-        };
+        });
         block.Measure(new Size(width, double.PositiveInfinity));
         return block.DesiredSize.Width <= width &&
                block.DesiredSize.Height <= height &&

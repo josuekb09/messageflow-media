@@ -12,7 +12,7 @@ It is free Windows software for the operator. Search a sermon, a Bible verse or 
 
 ## What's new in 1.0.14
 
-- **Large text for everything**: verses, sermons, books and songs take the largest size that fits the projector. Long texts are cut into pages, never shown small.
+- **Large text for everything**: verses, sermons, books and songs take the largest size that fits the projector. A verse or a song section is always whole on one screen; long sermon paragraphs are cut into pages.
 - **The size never changes in front of the congregation.** A- and A+ act on the next slide only.
 - **Settings is always visible**, in the top bar.
 - **45 more Brother Frank documents in English**, "Traditional Christianity" included.

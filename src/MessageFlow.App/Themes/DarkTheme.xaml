@@ -25,5 +25,8 @@
     <SolidColorBrush x:Key="ScrollBarThumbHoverBrush" Color="#94A3B8" />
     <SolidColorBrush x:Key="HighlightBackgroundBrush" Color="#0E7490" />
     <SolidColorBrush x:Key="HighlightForegroundBrush" Color="#FFFFFF" />
+    <!-- 1.0.14: the words found by a search. Bright blue, dark bold letters: seen at once on every card. -->
+    <SolidColorBrush x:Key="MatchBackgroundBrush" Color="#38BDF8" />
+    <SolidColorBrush x:Key="MatchForegroundBrush" Color="#020617" />
     <SolidColorBrush x:Key="TextSelectionForegroundBrush" Color="#020617" />
 </ResourceDictionary>

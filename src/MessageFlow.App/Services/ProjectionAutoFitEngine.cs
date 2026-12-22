@@ -58,13 +58,30 @@ public enum ProjectionFitKind
 }
 
 /// <summary>
+/// 1.0.14: projected text is measured and drawn in the same way. The TextBlock style of App.xaml
+/// (made for the small text of the operator's window) rounds every letter to whole pixels
+/// ("Display"), so on the projector the letters were wider than the engine had measured: a line
+/// more than planned, and its end cut at the bottom. Every block that measures or draws projected
+/// text goes through here; a value set on the block itself wins over any style.
+/// </summary>
+public static class ProjectionTextDrawing
+{
+    public static TextBlock Exact(TextBlock block)
+    {
+        TextOptions.SetTextFormattingMode(block, TextFormattingMode.Ideal);
+        return block;
+    }
+}
+
+/// <summary>
 /// 1.0.14 projection rule, ONE for the Bible, sermons, books, songs and free pages. All values are
 /// fractions of the projection area, so they hold at every resolution and DPI:
 ///   * the text is shown at the LARGEST size at which all of it fits, title line included;
 ///   * margins: 3 % on every side;
 ///   * at most 1/6 of the height per line (a four-word verse is not absurd);
 ///   * at least 1/14 of the height per line: a text that does not fit at that size is cut into
-///     pages at sentence boundaries (song lines for songs), never shown smaller;
+///     pages at sentence boundaries, never shown smaller. A Bible verse and a song section are
+///     never cut: they stay on one screen, smaller than 1/14 when they really need it;
 ///   * the size is known before the first picture; A- and A+ change the next slide only.
 /// The line height is the one really drawn (BlockLineHeight). Until 1.0.13 WPF ignored the 1.15
 /// asked for and drew Segoe UI's own 1.33, which wasted the height and shrank the text.
@@ -97,7 +114,8 @@ public static class ProjectionSizeRule
 /// Brother Frank publication) fits entirely inside the projection window with safe margins,
 /// zero overflow, zero clipping, and zero scrolling.
 /// 
-/// When text cannot fit on a single screen at the minimum readable font size, it splits
+/// A Bible verse or a song section is always ONE screen. When any other text cannot fit on a
+/// single screen at the minimum readable font size, it splits
 /// at sentence boundaries into consecutive continuation screens ("1 of 2", "2 of 2")
 /// preserving the EXACT original text byte-for-byte.
 /// </summary>
@@ -117,6 +135,10 @@ public static partial class ProjectionAutoFitEngine
         bool Italic);
 
     private const double EmergencyMinimumFontSize = 14;
+
+    /// <summary>A Bible verse or a song section is shown whole, on one screen, whatever its length.</summary>
+    public static bool StaysOnOneScreen(ProjectionContentType contentType) =>
+        contentType is ProjectionContentType.Bible or ProjectionContentType.Song;
 
     private const int MaxPagesBalancedTogether = 6;
     private const double PrecisionStep = 0.5;
@@ -152,12 +174,12 @@ public static partial class ProjectionAutoFitEngine
         {
             if (!cache.TryGetValue((word, weight), out var width))
             {
-                var block = wordMeasuringBlock ??= new TextBlock
+                var block = wordMeasuringBlock ??= ProjectionTextDrawing.Exact(new TextBlock
                 {
                     FontFamily = DefaultFontFamily,
                     FontSize = 100,
                     TextWrapping = TextWrapping.NoWrap
-                };
+                });
                 block.Text = word;
                 block.FontWeight = fontWeight;
                 block.FontStyle = measuringItalic ? FontStyles.Italic : FontStyles.Normal;
@@ -349,7 +371,22 @@ public static partial class ProjectionAutoFitEngine
         double Asked(double auto) =>
             Math.Clamp(Math.Floor(auto * sizeMultiplier / PrecisionStep) * PrecisionStep, minimum, ceiling);
 
-        // 4. One screen: the largest size at which the whole text fits under the title line.
+        // 4a. A Bible verse or a song section: one screen, always. The largest size that fits, under
+        // the readable minimum only when the text needs it; A+ stops where the text would be cut.
+        if (StaysOnOneScreen(contentType))
+        {
+            var whole = LargestSingleScreenSize(text, isSong, safeWidth, safeSingle, minimum, ceiling, bodyWeight, contentType);
+            if (whole < minimum)
+            {
+                var smallest = Math.Min(MinimumWordFitFontSize, minimum);
+                whole = Math.Max(smallest, LargestSingleScreenSize(text, isSong, safeWidth, safeSingle, smallest, minimum, bodyWeight, contentType));
+            }
+
+            var size = Math.Min(whole, Asked(whole));
+            return Result([text], size, whole, minimum, size >= cap ? ProjectionFitKind.AtCap : ProjectionFitKind.Fill, size >= whole);
+        }
+
+        // 4b. One screen: the largest size at which the whole text fits under the title line.
         var fill = LargestSingleScreenSize(text, isSong, safeWidth, safeSingle, minimum, ceiling, bodyWeight, contentType);
         if (fill >= minimum)
         {
@@ -448,7 +485,7 @@ public static partial class ProjectionAutoFitEngine
     /// </summary>
     public static double LargestSizeKeepingLines(string text, double maxWidth, double maxHeight, double minSize, double maxSize, FontWeight fontWeight)
     {
-        var block = new TextBlock
+        var block = ProjectionTextDrawing.Exact(new TextBlock
         {
             Text = text,
             FontFamily = DefaultFontFamily,
@@ -457,7 +494,7 @@ public static partial class ProjectionAutoFitEngine
             TextWrapping = TextWrapping.NoWrap,
             LineStackingStrategy = LineStackingStrategy.BlockLineHeight,
             TextAlignment = TextAlignment.Center
-        };
+        });
 
         bool Fits(double size)
         {
@@ -603,12 +640,12 @@ public static partial class ProjectionAutoFitEngine
 
         // One measuring block per thread: pagination measures hundreds of candidates and a new
         // TextBlock each time was most of the cost of switching paragraphs.
-        var tb = measuringBlock ??= new TextBlock
+        var tb = measuringBlock ??= ProjectionTextDrawing.Exact(new TextBlock
         {
             FontFamily = DefaultFontFamily,
             LineStackingStrategy = LineStackingStrategy.BlockLineHeight,
             TextWrapping = TextWrapping.Wrap
-        };
+        });
         tb.Text = text;
         tb.FontWeight = fontWeight;
         tb.FontStyle = measuringItalic ? FontStyles.Italic : FontStyles.Normal;

@@ -44,6 +44,9 @@ public sealed class HighlightedTextBlock : TextBlock
             typeof(HighlightedTextBlock),
             new PropertyMetadata(string.Empty, OnHighlightPropertyChanged));
 
+    /// <summary>1.0.14: in a scrolling preview, brings the first highlighted words into view.</summary>
+    public bool ScrollToMatch { get; set; }
+
     public string MatchRanges
     {
         get => (string)GetValue(MatchRangesProperty);
@@ -78,6 +81,7 @@ public sealed class HighlightedTextBlock : TextBlock
     private void RefreshInlines()
     {
         Inlines.Clear();
+        firstMatch = null;
 
         var source = SourceText ?? string.Empty;
         if (source.Length == 0)
@@ -90,6 +94,11 @@ public sealed class HighlightedTextBlock : TextBlock
             : string.IsNullOrWhiteSpace(MatchStems)
             ? FindHighlightRanges(source, HighlightQuery).ToList()
             : FindStemRanges(source, MatchStems).ToList();
+        if (ScrollToMatch)
+        {
+            QueueScroll();
+        }
+
         if (ranges.Count == 0)
         {
             Inlines.Add(new Run(source));
@@ -106,14 +115,15 @@ public sealed class HighlightedTextBlock : TextBlock
 
             var highlighted = new Run(source.Substring(range.Start, range.Length))
             {
-                Background = (Application.Current?.TryFindResource("HighlightBackgroundBrush") as Brush)
-                    ?? new SolidColorBrush(Color.FromRgb(14, 116, 144)),
-                Foreground = (Application.Current?.TryFindResource("HighlightForegroundBrush") as Brush)
-                    ?? Brushes.White,
-                FontWeight = FontWeights.SemiBold,
+                Background = (Application.Current?.TryFindResource("MatchBackgroundBrush") as Brush)
+                    ?? new SolidColorBrush(Color.FromRgb(56, 189, 248)),
+                Foreground = (Application.Current?.TryFindResource("MatchForegroundBrush") as Brush)
+                    ?? Brushes.Black,
+                FontWeight = FontWeights.Bold,
                 TextDecorations = System.Windows.TextDecorations.Underline
             };
             highlighted.SetValue(Typography.CapitalsProperty, FontCapitals.Normal);
+            firstMatch ??= highlighted;
             Inlines.Add(highlighted);
             position = range.Start + range.Length;
         }
@@ -122,6 +132,44 @@ public sealed class HighlightedTextBlock : TextBlock
         {
             Inlines.Add(new Run(source[position..]));
         }
+    }
+
+    private Run? firstMatch;
+    private bool scrollQueued;
+
+    /// <summary>After the layout: the first match on the second line of the view; without a match, the top.</summary>
+    private void QueueScroll()
+    {
+        if (scrollQueued)
+        {
+            return;
+        }
+
+        scrollQueued = true;
+        Dispatcher.BeginInvoke(
+            () =>
+            {
+                scrollQueued = false;
+                DependencyObject? parent = this;
+                while (parent is not null and not ScrollViewer)
+                {
+                    parent = VisualTreeHelper.GetParent(parent);
+                }
+
+                if (parent is not ScrollViewer { Content: Visual content } viewer)
+                {
+                    return;
+                }
+
+                var top = 0.0;
+                if (firstMatch?.ContentStart.GetCharacterRect(LogicalDirection.Forward) is { IsEmpty: false } place)
+                {
+                    top = TransformToAncestor(content).Transform(place.TopLeft).Y - (viewer.ViewportHeight >= 3 * place.Height ? place.Height : 0);
+                }
+
+                viewer.ScrollToVerticalOffset(Math.Max(0, top));
+            },
+            System.Windows.Threading.DispatcherPriority.Loaded);
     }
 
     private static List<TextRange> ReadRanges(string source, string ranges) =>

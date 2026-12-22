@@ -74,6 +74,15 @@ if (GetOption(args, "--fill") is { } fillFolder)
     return FillGallery.Run(new SqliteConnectionStringBuilder { DataSource = dbPath, Mode = SqliteOpenMode.ReadOnly }.ToString(), fillFolder);
 }
 
+// --real-app: 1.0.14, the real window with the styles of App.xaml (see RealAppCheck).
+if (args.Any(arg => string.Equals(arg, "--real-app", StringComparison.OrdinalIgnoreCase)))
+{
+    RealAppCheck.PictureFolder = GetOption(args, "--pictures");
+    var shard = (GetOption(args, "--shard") ?? "0/1").Split('/');
+    return RealAppCheck.Run(new SqliteConnectionStringBuilder { DataSource = dbPath, Mode = SqliteOpenMode.ReadOnly }.ToString(),
+        int.Parse(GetOption(args, "--stride") ?? "500"), int.Parse(GetOption(args, "--verse-stride") ?? "40"), int.Parse(shard[0]), int.Parse(shard[1]));
+}
+
 // 1.0.14: the one projection rule on five screens at 100 % and 150 %.
 if (GetOption(args, "--gallery-1014") is { } gallery1014Folder)
 {

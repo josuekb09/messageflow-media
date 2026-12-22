@@ -23,6 +23,16 @@ La base principale n'est pas remplacée. Le détail de chaque phase est dans `do
 - Reste à faire par Josué : l'essai personnel (`docs/TEST_FINAL_1.0.14.md`), y compris la télé et la mise à jour par-dessus une 1.0.13, puis sa décision de publier.
 - Rien n'est envoyé, publié ni déployé.
 
+## Correction du 22 décembre, après le premier essai de Josué
+- **Texte coupé** : la dernière ligne de certains textes était coupée. Cause : l'application dessinait les lettres un peu plus larges qu'elle ne les mesurait. Corrigé partout (Bible, chants, prédications, chants d'église, pages libres).
+  - Même contrôle dans la vraie fenêtre, avant : 733 défauts sur 41 668 mises en page. Après : **0 sur 42 228**.
+- **Une page par verset et par partie de chant**, toujours. Seuls les longs paragraphes de prédication et les longues pages libres ont des pages.
+- **Recherche dans une prédication** : exacte, et mots trouvés en bleu vif.
+- Tests : 580 sur 580 (21 nouveaux). Vraie application en EN, FR et SW : 12 contrôles, 0 échec.
+- **Nouvel installateur FINAL** : même dossier, 707 986 722 octets, SHA-256 `FF5ACDD420B9E9251D16285AFBCE6B4979C290EEE10EA53E5E816FE934D20E5A`.
+  - Il remplace celui de l'empreinte `035BD90D…`, gardé dans `E:\MessageFlow Releases\1.0.14-rollback-035BD90D`.
+- La base n'a pas changé.
+
 ## 1. Phases du sprint
 | Phase | État |
 |---|---|

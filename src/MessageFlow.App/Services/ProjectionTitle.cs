@@ -39,7 +39,7 @@ public static class ProjectionTitle
             return new ProjectionTitleLayout(largest, largest * ProjectionSizeRule.LineHeightFactor, 0, Math.Max(0, width), 0);
         }
 
-        var block = new TextBlock
+        var block = ProjectionTextDrawing.Exact(new TextBlock
         {
             Text = title,
             FontFamily = font,
@@ -47,7 +47,7 @@ public static class ProjectionTitle
             FontSize = 100,
             TextAlignment = TextAlignment.Center,
             LineStackingStrategy = LineStackingStrategy.BlockLineHeight
-        };
+        });
 
         // Glyph widths scale with the size: one measure tells where the title fits on one line.
         // The paragraph number counts as three digits, so the size does not move inside a sermon.

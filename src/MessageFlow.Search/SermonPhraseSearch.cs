@@ -103,6 +103,13 @@ public sealed class SermonPhraseSearch(MessageFlowDbContext dbContext)
             }
 
             var candidates = new Dictionary<int, Candidate>();
+            // 1.0.14: the phrase itself first, so common words can never push it out of the limit.
+            var phraseWords = PhraseMatcher.RawWords(phrase);
+            if (phraseWords.Count > 0)
+            {
+                await ReadCandidatesAsync(connection, "SearchText : " + Quote(string.Join(" ", phraseWords)), ranked: false, StrictCandidateLimit, authorId, language, contentSourceIds, year, candidates, cancellationToken);
+            }
+
             var strict = string.Join(" AND ", words.Select(word => word.Expression));
             await ReadCandidatesAsync(connection, strict, ranked: false, StrictCandidateLimit, authorId, language, contentSourceIds, year, candidates, cancellationToken);
             if (words.Count >= 2)
@@ -193,13 +200,13 @@ public sealed class SermonPhraseSearch(MessageFlowDbContext dbContext)
         }
 
         var query = PhraseMatcher.ParseQuery(text);
-        var found = new List<SermonFindParagraph>();
+        var found = new List<(SermonFindParagraph Paragraph, PhraseMatcher.Match Match)>();
         foreach (var (number, paragraphText) in paragraphs)
         {
             var match = PhraseMatcher.Find(query, paragraphText);
             if (match is not null)
             {
-                found.Add(new SermonFindParagraph(number, match.Score, match.Start, match.Length));
+                found.Add((new SermonFindParagraph(number, match.Score, match.Start, match.Length), match));
             }
         }
 
@@ -209,10 +216,20 @@ public sealed class SermonPhraseSearch(MessageFlowDbContext dbContext)
         }
 
         // Only the paragraphs as good as the best kind of match: the exact phrase hides the
-        // paragraphs where its words are merely scattered.
-        var best = found.Max(paragraph => paragraph.Score);
+        // paragraphs where its words are merely scattered, and the words spelled as typed hide
+        // the words that only look like them (1.0.14).
+        if (found.Any(item => item.Match.Exact))
+        {
+            found.RemoveAll(item => !item.Match.Exact);
+        }
+        else if (found.Any(item => item.Match.Found == query.Words.Count && item.Match.SpellingErrors == 0))
+        {
+            found.RemoveAll(item => item.Match.Found < query.Words.Count || item.Match.SpellingErrors > 0);
+        }
+
+        var best = found.Max(item => item.Paragraph.Score);
         var cut = best >= 0.95 ? 0.9 : best - 0.15;
-        return new SermonFindResult(null, found.Where(paragraph => paragraph.Score >= cut).OrderBy(paragraph => paragraph.Number).ToList());
+        return new SermonFindResult(null, found.Select(item => item.Paragraph).Where(paragraph => paragraph.Score >= cut).OrderBy(paragraph => paragraph.Number).ToList());
     }
 
     private sealed record Candidate(int ParagraphId, int SermonId, int ParagraphNumber, string Text, int? PageNumber);
@@ -256,7 +273,7 @@ public sealed class SermonPhraseSearch(MessageFlowDbContext dbContext)
                 while (await reader.ReadAsync(cancellationToken))
                 {
                     var term = reader.GetString(0);
-                    if (PhraseMatcher.WordsMatch(word.Folded, term))
+                    if (PhraseMatcher.WordDistance(query, word.Folded, term) >= 0)
                     {
                         variants.Add((term, reader.GetInt64(1)));
                     }
@@ -265,7 +282,7 @@ public sealed class SermonPhraseSearch(MessageFlowDbContext dbContext)
 
             var terms = variants
                 .DistinctBy(variant => variant.Term)
-                .OrderBy(variant => PhraseMatcher.WordDistance(word.Folded, variant.Term))
+                .OrderBy(variant => PhraseMatcher.WordDistance(query, word.Folded, variant.Term))
                 .ThenByDescending(variant => variant.Docs)
                 .Take(MaxVariants)
                 .Select(variant => Quote(variant.Term))

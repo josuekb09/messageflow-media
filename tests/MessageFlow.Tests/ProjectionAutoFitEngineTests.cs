@@ -55,12 +55,12 @@ public class ProjectionAutoFitEngineTests
     [Theory]
     [InlineData(1920, 1080)]
     [InlineData(1024, 768)]
-    public void A_plus_makes_a_full_screen_larger_on_more_pages_and_A_minus_smaller(double width, double height)
+    public void A_plus_never_cuts_a_verse_but_gives_a_paragraph_more_pages_and_A_minus_is_smaller(double width, double height)
     {
         Sta.Run(() =>
         {
-            ProjectionLayoutResult Esther(double scale) => ProjectionAutoFitEngine.CalculateLayout(
-                ProjectionContentType.Bible, "Esther 8:9", string.Empty, EstherEightNine, width, height, operatorScaleMultiplier: scale);
+            ProjectionLayoutResult Esther(double scale, ProjectionContentType type = ProjectionContentType.Sermon) => ProjectionAutoFitEngine.CalculateLayout(
+                type, "Esther 8:9", string.Empty, EstherEightNine, width, height, operatorScaleMultiplier: scale);
             var auto = Esther(1);
             var larger = Esther(1.3);
             var smaller = Esther(0.95);
@@ -68,6 +68,9 @@ public class ProjectionAutoFitEngineTests
             Assert.True(larger.FontSize > auto.FontSize);
             Assert.True(larger.Pages.Count > auto.Pages.Count);
             Assert.Equal(Words([EstherEightNine]), Words(larger.Pages));
+            var verse = Esther(1.3, ProjectionContentType.Bible);
+            Assert.Single(verse.Pages);
+            Assert.Equal(Esther(1, ProjectionContentType.Bible).FontSize, verse.FontSize);
             Assert.True(larger.FontSize <= ProjectionSizeRule.CapFontSize(height));
             Assert.Equal(Math.Max(auto.MinimumReadableFontSize, Math.Floor(auto.FontSize * 0.95 * 2) / 2), smaller.FontSize);
 
@@ -94,7 +97,8 @@ public class ProjectionAutoFitEngineTests
                 foreach (var text in new[] { "Jesus wept.", EstherEightNine, LongParagraph })
                 {
                     var layout = ProjectionAutoFitEngine.CalculateLayout(type, "Title", "Paragraph 1", text, width, height);
-                    Assert.True(layout.LineHeight >= height / 14 - 0.001, $"{type}: {layout.LineHeight} < {height / 14}");
+                    // A verse or a song section stays on one screen, smaller when it must (1.0.14).
+                    Assert.True(layout.LineHeight >= height / 14 - 0.001 || ProjectionAutoFitEngine.StaysOnOneScreen(type) && layout.Pages.Count == 1, $"{type}: {layout.LineHeight} < {height / 14}");
                     Assert.True(layout.LineHeight <= height / 6 + 0.001, $"{type}: {layout.LineHeight} > {height / 6}");
                 }
             }

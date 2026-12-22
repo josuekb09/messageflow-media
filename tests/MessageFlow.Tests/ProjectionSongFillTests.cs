@@ -129,7 +129,7 @@ public class ProjectionSongFillTests
     }
 
     [Fact]
-    public void Auto_fills_A_minus_goes_below_and_A_plus_cuts_between_lines()
+    public void Auto_fills_A_minus_goes_below_and_A_plus_never_cuts_the_section()
     {
         Sta.Run(() =>
         {
@@ -138,9 +138,8 @@ public class ProjectionSongFillTests
             var larger = Song(LongVerse, 1920, 1080, scale: 1.3);
 
             Assert.True(smaller.FontSize < auto.FontSize);
-            Assert.True(larger.FontSize > auto.FontSize);
-            Assert.True(larger.Pages.Count > 1);
-            Assert.Equal(LongVerse.Split('\n'), larger.Pages.SelectMany(page => page.Split('\n')));
+            Assert.Equal(auto.FontSize, larger.FontSize);
+            Assert.Equal(LongVerse, Assert.Single(larger.Pages));
         });
     }
 

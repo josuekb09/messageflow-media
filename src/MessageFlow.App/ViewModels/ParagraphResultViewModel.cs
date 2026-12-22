@@ -1,3 +1,4 @@
+using MessageFlow.App.Controls;
 using MessageFlow.App.Infrastructure;
 using MessageFlow.App.Localization;
 using MessageFlow.Search;
@@ -54,6 +55,7 @@ public sealed class ParagraphResultViewModel : ObservableObject
         FullParagraphText = ParagraphDisplayTextCleaner.Clean(fullParagraphText);
         ParagraphTextPreview = ParagraphDisplayTextCleaner.CreatePreview(
             string.IsNullOrWhiteSpace(FullParagraphText) ? paragraphTextPreview : FullParagraphText);
+        CardText = ParagraphTextPreview;
         SourceFilePath = sourceFilePath;
         PageNumber = pageNumber;
         AuthorDisplayName = authorDisplayName;
@@ -80,6 +82,56 @@ public sealed class ParagraphResultViewModel : ObservableObject
     public string NumberText => ParagraphNumberText.Of(ParagraphId, ParagraphNumber);
 
     public string ParagraphTextPreview { get; }
+
+    /// <summary>
+    /// 1.0.14: the text on the card. The start of the paragraph; when the words searched are
+    /// further on, the piece of the paragraph around them, so the operator always sees them.
+    /// </summary>
+    public string CardText { get; private set; }
+
+    /// <summary>The words found, in <see cref="CardText"/> ("start+length ..."); empty when the paragraph is not a match.</summary>
+    public string CardMatchRanges { get; private set; } = string.Empty;
+
+    /// <summary>The words found, in <see cref="FullParagraphText"/>.</summary>
+    public string MatchRanges { get; private set; } = string.Empty;
+
+    /// <summary>Marks the words of <paramref name="query"/> in this paragraph; null takes the marks away.</summary>
+    public void MarkMatch(string? query)
+    {
+        var (cardText, cardRanges, fullRanges) = (ParagraphTextPreview, string.Empty, string.Empty);
+        var found = string.IsNullOrWhiteSpace(query) ? [] : HighlightedTextBlock.FindPhraseMatches(FullParagraphText, query);
+        if (found.Count > 0)
+        {
+            fullRanges = Ranges(found);
+            var (start, length) = found[0];
+            var shown = ParagraphTextPreview.TrimEnd('.').Length;
+            if (start + length <= shown && string.CompareOrdinal(ParagraphTextPreview, 0, FullParagraphText, 0, start + length) == 0)
+            {
+                cardRanges = Ranges(found.Where(range => range.Start + range.Length <= shown &&
+                    string.CompareOrdinal(ParagraphTextPreview, 0, FullParagraphText, 0, range.Start + range.Length) == 0));
+            }
+            else
+            {
+                (cardText, var at) = SermonPhraseSearch.Excerpt(FullParagraphText, start, length, context: 60);
+                var shift = at - start;
+                var end = cardText.EndsWith(" …", StringComparison.Ordinal) ? cardText.Length - 2 : cardText.Length;
+                cardRanges = Ranges(found
+                    .Select(range => (Start: range.Start + shift, range.Length))
+                    .Where(range => range.Start >= 0 && range.Start + range.Length <= end));
+            }
+        }
+
+        if (cardText != CardText || cardRanges != CardMatchRanges || fullRanges != MatchRanges)
+        {
+            (CardText, CardMatchRanges, MatchRanges) = (cardText, cardRanges, fullRanges);
+            OnPropertyChanged(nameof(CardText));
+            OnPropertyChanged(nameof(CardMatchRanges));
+            OnPropertyChanged(nameof(MatchRanges));
+        }
+    }
+
+    private static string Ranges(IEnumerable<(int Start, int Length)> ranges) =>
+        string.Join(' ', ranges.Select(range => FormattableString.Invariant($"{range.Start}+{range.Length}")));
 
     public string FullParagraphText { get; }
 

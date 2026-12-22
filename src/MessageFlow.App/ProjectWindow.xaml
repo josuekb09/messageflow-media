@@ -34,9 +34,12 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
+        <!-- 1.0.14: "Ideal" on the texts below, as the engine measures them (ProjectionTextDrawing):
+             the style of App.xaml drew them wider and the last line was cut. -->
         <!-- 1.0.13: one layout for sermons, Bible and songs (ProjectionSizeRule): the reference or
              title line on top, the text block centred; a page line at the bottom when there are pages. -->
         <TextBlock x:Name="TitleTextBlock"
+                   TextOptions.TextFormattingMode="Ideal"
                    Grid.Row="0"
                    Foreground="{DynamicResource ProjectionTitleBrush}"
                    FontFamily="Segoe UI"
@@ -61,6 +64,7 @@
               Grid.Row="2"
               ClipToBounds="True">
             <TextBlock x:Name="ParagraphTextBlock"
+                       TextOptions.TextFormattingMode="Ideal"
                        FontFamily="Segoe UI"
                        Foreground="{DynamicResource ProjectionTextBrush}"
                        FontWeight="Bold"
@@ -72,6 +76,7 @@
         </Grid>
 
         <TextBlock x:Name="PageIndicatorTextBlock"
+                   TextOptions.TextFormattingMode="Ideal"
                    Grid.Row="3"
                    Foreground="{DynamicResource ProjectionIndicatorBrush}"
                    FontFamily="Segoe UI"

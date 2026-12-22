@@ -27,6 +27,9 @@
     <SolidColorBrush x:Key="ScrollBarThumbHoverBrush" Color="#6B7280" />
     <SolidColorBrush x:Key="HighlightBackgroundBrush" Color="#FEF08A" />
     <SolidColorBrush x:Key="HighlightForegroundBrush" Color="#111827" />
+    <!-- 1.0.14: the words found by a search. Blue, white bold letters. -->
+    <SolidColorBrush x:Key="MatchBackgroundBrush" Color="#1D4ED8" />
+    <SolidColorBrush x:Key="MatchForegroundBrush" Color="#FFFFFF" />
     <SolidColorBrush x:Key="TextSelectionForegroundBrush" Color="#FFFFFF" />
     <SolidColorBrush x:Key="ReferenceEmphasisBrush" Color="#1E3A8A" />
     <SolidColorBrush x:Key="SuccessBrush" Color="#137738" />

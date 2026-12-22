@@ -19,6 +19,15 @@ public static class PhraseMatcher
     {
         public bool IsEmpty => Words.Count == 0;
 
+        /// <summary>1.0.14: typed between quotes: only the phrase itself, word for word.</summary>
+        public bool ExactOnly { get; init; }
+
+        /// <summary>
+        /// 1.0.14: one short word alone ("king") has nothing around it to tell a typing error from
+        /// another word ("kind", "sing"): it is searched as typed, or with an ending ("kings").
+        /// </summary>
+        public bool IsShortWord => Words is [{ Number: null, Folded.Length: < 6 }];
+
         /// <summary>How many words must be found: all of a short phrase, 60 % of a long one (a word or two missing).</summary>
         public int Required => Words.Count switch
         {
@@ -33,12 +42,19 @@ public static class PhraseMatcher
     /// <param name="Length">Length of the matched phrase in the original text.</param>
     /// <param name="Found">Query words found.</param>
     /// <param name="InOrder">Every word found is in the order typed.</param>
-    public sealed record Match(double Score, int Start, int Length, int Found, bool InOrder, bool Exact);
+    public sealed record Match(double Score, int Start, int Length, int Found, bool InOrder, bool Exact)
+    {
+        /// <summary>Letters that differ between the words typed and the words found; 0 = spelled as typed.</summary>
+        public int SpellingErrors { get; init; }
+    }
 
     public static Query ParseQuery(string? text)
     {
         var words = Tokenize(text ?? string.Empty);
-        return new Query(words, text ?? string.Empty);
+        return new Query(words, text ?? string.Empty)
+        {
+            ExactOnly = SermonTextSearchPattern.TryExtractExactPhrase(text, out _)
+        };
     }
 
     /// <summary>Lower case, accents removed, apostrophes and punctuation as separators (like the SQLite unicode61 index).</summary>
@@ -58,7 +74,12 @@ public static class PhraseMatcher
     }
 
     /// <summary>Words of a text with their place in it; runs of number words become one number.</summary>
-    public static IReadOnlyList<Token> Tokenize(string text)
+    public static IReadOnlyList<Token> Tokenize(string text) => NumberWords.Collapse(RawTokens(text));
+
+    /// <summary>The words exactly as typed, folded; numbers in words stay words (as in the index).</summary>
+    public static IReadOnlyList<string> RawWords(string? text) => RawTokens(text ?? string.Empty).Select(token => token.Folded).ToList();
+
+    private static List<Token> RawTokens(string text)
     {
         var raw = new List<Token>();
         var start = -1;
@@ -81,7 +102,7 @@ public static class PhraseMatcher
             }
         }
 
-        return NumberWords.Collapse(raw);
+        return raw;
     }
 
     /// <summary>Same word, allowing one typing error in a word of 4+ letters and two in a word of 8+.</summary>
@@ -105,6 +126,19 @@ public static class PhraseMatcher
         return distance <= allowed ? distance : -1;
     }
 
+    /// <summary>The distance allowed in this query: see <see cref="Query.IsShortWord"/>; -1 = different words.</summary>
+    public static int WordDistance(Query query, string typed, string text)
+    {
+        if (query.ExactOnly || query.IsShortWord)
+        {
+            return string.Equals(typed, text, StringComparison.Ordinal) ? 0
+                : !query.ExactOnly && typed.Length >= 4 && text.Length <= typed.Length + 2 && text.StartsWith(typed, StringComparison.Ordinal) ? 1
+                : -1;
+        }
+
+        return WordDistance(typed, text);
+    }
+
     /// <summary>The best place of the phrase in the text, or null when too few of its words are there.</summary>
     public static Match? Find(Query query, string text) => Find(query, Tokenize(text));
 
@@ -123,7 +157,7 @@ public static class PhraseMatcher
         {
             for (var q = 0; q < words.Count; q++)
             {
-                var distance = TokenDistance(words[q], tokens[t]);
+                var distance = TokenDistance(query, words[q], tokens[t]);
                 if (distance >= 0)
                 {
                     (candidates[t] ??= []).Add((q, distance));
@@ -211,7 +245,7 @@ public static class PhraseMatcher
                     }
                 }
 
-                if (found < query.Required)
+                if (found < query.Required || (query.ExactOnly && (found < words.Count || !inOrder || gaps > 0)))
                 {
                     continue;
                 }
@@ -226,7 +260,7 @@ public static class PhraseMatcher
                 {
                     var from = tokens[startToken];
                     var to = tokens[lastToken];
-                    best = new Match(Math.Min(1, score), from.Start, to.Start + to.Length - from.Start, found, inOrder, exact);
+                    best = new Match(Math.Min(1, score), from.Start, to.Start + to.Length - from.Start, found, inOrder, exact) { SpellingErrors = errors };
                 }
             }
         }
@@ -234,14 +268,14 @@ public static class PhraseMatcher
         return best;
     }
 
-    private static int TokenDistance(Token typed, Token text)
+    private static int TokenDistance(Query query, Token typed, Token text)
     {
         if (typed.Number is not null || text.Number is not null)
         {
             return typed.Number is not null && text.Number == typed.Number ? 0 : -1;
         }
 
-        return WordDistance(typed.Folded, text.Folded);
+        return WordDistance(query, typed.Folded, text.Folded);
     }
 
     private static int DamerauLevenshtein(string a, string b, int limit)

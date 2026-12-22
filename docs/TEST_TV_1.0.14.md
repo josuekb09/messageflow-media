@@ -20,7 +20,7 @@ Il installe « MessageFlow TEST » à côté du MessageFlow de l'église, sans l
 - [ ] **Bible en kiswahili.** Langue Kiswahili. Taper `Yohana 3:16`, Entrée. Puis un long verset, par exemple `Esta 8:9`.
   - Titre en haut au centre.
   - Texte centré.
-  - Les pages se suivent avec la flèche.
+  - Tout le verset tient sur un seul écran (depuis le 22 décembre).
 
 ## 2. Grand texte et titres (les trois langues)
 - [ ] Un verset court (`John 3:16`, `Jean 3:16`, `Yohana 3:16`) : le titre est deux fois plus grand qu'en 1.0.13 et se lit du fond.

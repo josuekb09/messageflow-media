@@ -3,8 +3,8 @@
 Pour Josué, sur ton ordinateur puis avec la télé, environ 45 minutes. Coche chaque point et note à côté ce qui ne va pas. Rien n'est publié tant que tu n'as pas tout validé.
 
 **Installateur :** `E:\MessageFlow Releases\1.0.14\MessageFlowMediaSetup.exe`
-- Taille : **707 976 466 octets**
-- SHA-256 : `035BD90DC79C22E7A51DD596C7667A8D002E31E5E2B472B468B5D628274A16C0`
+- Taille : **707 986 722 octets**
+- SHA-256 : `FF5ACDD420B9E9251D16285AFBCE6B4979C290EEE10EA53E5E816FE934D20E5A`
 - Version : 1.0.14
 
 ## 0. Avant d'installer
@@ -50,6 +50,18 @@ Pour Josué, sur ton ordinateur puis avec la télé, environ 45 minutes. Coche c
   - une image puis le type « Vidéo » : MessageFlow ne doit pas essayer de lire l'image.
 - [ ] Pour une très grosse vidéo (plus de 20 Mo) : MessageFlow prépare une « copie légère ». Quand elle est prête, l'**aperçu** peut repartir du début. C'est la limite connue. La vidéo déjà projetée ne doit pas s'arrêter.
 
+## 3 bis. Les trois corrections du 22 décembre (à essayer en premier)
+- [ ] **Plus de ligne coupée.** Projette `Titus 1:7` : le dernier mot, « lucre; », se voit en entier. Même chose avec `Tite 1:7` et `Tito 1:7`.
+- [ ] **Un verset reste sur un écran.** `Esther 8:9` et, en kiswahili, `2 Mambo ya Nyakati 33:19` (le plus long) : tout le verset est là, sans « page 1/2 », même après A+.
+- [ ] **Une partie de chant reste sur un écran**, même longue, même après A+.
+- [ ] **Un long paragraphe de prédication** garde ses pages ; la flèche droite montre la suite.
+- [ ] **Recherche dans la prédication.** Ouvre `47-1221`, Ctrl+F :
+  - `king` : 0 résultat (ce mot n'y est pas) ;
+  - `go` : §7, §9, §13 et §16, avec le mot en bleu vif sur la carte.
+- [ ] Une expression dans toute la bibliothèque (`the evening light`) : elle est en bleu vif sur les cartes et visible tout de suite dans l'aperçu à droite.
+- [ ] Même chose avec le thème clair (Réglages) : le bleu se lit bien. Je ne l'ai pas vu à l'écran.
+- [ ] Éditeur de chants : une diapositive très chargée affiche une petite note. Relis la phrase en kiswahili : « Maneno ni mengi kwa skrini moja: maandishi yatakuwa madogo. Gawanya slaidi ili yaonekane makubwa zaidi. »
+
 ## 4. Avec la télé (une personne au clavier, une au fond de la salle)
 - [ ] Brancher la télé, puis Windows + P, puis « Étendre ». Dans Réglages, l'écran du projecteur est la télé. « Tester l'écran de projection » : la mire apparaît sur la télé.
 - [ ] **Frère Frank en anglais** : `Traditional Christianity`, un paragraphe court puis un long.
@@ -57,7 +69,7 @@ Pour Josué, sur ton ordinateur puis avec la télé, environ 45 minutes. Coche c
   - Le texte est centré.
   - Le paragraphe long passe en pages ; la flèche droite affiche la page suivante.
   - Aucun mot n'est coupé.
-- [ ] **Bible en kiswahili** : `Yohana 3:16`, puis un long verset (`Esta 8:9`). Titre en haut, texte centré, les pages se suivent.
+- [ ] **Bible en kiswahili** : `Yohana 3:16`, puis un long verset (`Esta 8:9`). Titre en haut, texte centré, tout le verset sur un seul écran.
 - [ ] Un paragraphe court de Frère Branham remplit l'écran en grand. Un paragraphe long passe en pages, jamais en petits caractères.
 - [ ] Un chant et un chant d'église : même mise en page (titre en haut, texte centré).
 - [ ] Une page libre avec du texte : le titre est en haut.

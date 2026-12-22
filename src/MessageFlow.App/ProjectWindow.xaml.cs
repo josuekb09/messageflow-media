@@ -144,7 +144,7 @@ public partial class ProjectWindow : Window
                 continue;
             }
 
-            var probe = new TextBlock
+            var probe = ProjectionTextDrawing.Exact(new TextBlock
             {
                 Text = block.Text,
                 FontFamily = block.FontFamily,
@@ -154,7 +154,7 @@ public partial class ProjectWindow : Window
                 LineStackingStrategy = block.LineStackingStrategy,
                 TextAlignment = block.TextAlignment,
                 TextWrapping = TextWrapping.Wrap
-            };
+            });
             probe.Measure(new Size(block.ActualWidth, double.PositiveInfinity));
             var width = Math.Min(block.ActualWidth, probe.DesiredSize.Width);
             var x = block.TextAlignment switch
@@ -667,6 +667,7 @@ public partial class ProjectWindow : Window
         ParagraphTextBlock.TextAlignment = SongSlideLook.Alignment(slideStyle);
         ParagraphTextBlock.FontWeight = SongSlideLook.Weight(slideStyle);
         ParagraphTextBlock.FontStyle = slideStyle?.Italic == true ? FontStyles.Italic : FontStyles.Normal;
+        KeepDrawnTextInside(layout);
 
         if (layout.IsPaginated && projectionPages.Count > 1)
         {
@@ -680,6 +681,40 @@ public partial class ProjectWindow : Window
         }
 
         viewModel.ReportProjectionPageState(currentPageIndex, projectionPages.Count);
+    }
+
+    /// <summary>
+    /// 1.0.14, last safety: the text block that will really be drawn is measured with every page. If
+    /// anything (a style, a font of that computer) made it taller than its area, all the pages
+    /// become smaller together until nothing is cut. Normally this changes nothing.
+    /// </summary>
+    private void KeepDrawnTextInside(ProjectionLayoutResult layout)
+    {
+        var shown = ParagraphTextBlock.Text;
+        var size = layout.FontSize;
+        foreach (var page in projectionPages)
+        {
+            ParagraphTextBlock.Text = page;
+            while (true)
+            {
+                ParagraphTextBlock.Measure(new Size(layout.StageWidth, double.PositiveInfinity));
+                if (ParagraphTextBlock.DesiredSize.Height <= layout.StageHeight + 0.5 || size <= 6)
+                {
+                    break;
+                }
+
+                size -= 0.5;
+                ParagraphTextBlock.FontSize = size;
+                ParagraphTextBlock.LineHeight = ProjectionAutoFitEngine.CalculateLineHeight(size, ProjectionContentType.Sermon);
+            }
+        }
+
+        ParagraphTextBlock.Text = shown;
+        ParagraphTextBlock.InvalidateMeasure();
+        if (size < layout.FontSize)
+        {
+            App.LogStartupMessage($"Projection text made smaller to stay whole: {layout.FontSize:0.#} -> {size:0.#} px.");
+        }
     }
 
     private void ShowNextProjectionPage()

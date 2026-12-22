@@ -87,6 +87,7 @@ internal sealed partial class Runner
         Check(language, "open-long", () => OpenByCode(data.LongCode, "open-long"));
         Check(language, "open-longest", () => OpenByCode(data.LongestCode, "longest-sermon-open"));
         Check(language, "this-sermon-find", () => ThisSermonFind(data.FindWord));
+        Check(language, "tracker-1014", () => Tracker1014(language.Code));
         Check(language, "printed-number", () => PrintedNumber(language.Code));
         Check(language, "project-arrows-30", () => ProjectAndStep(30));
         Check(language, "favorite-paragraph", AddFavorite);
@@ -237,6 +238,47 @@ internal sealed partial class Runner
         Thread.Sleep(500);
         Log($"this sermon: chip lit={IsChecked("ThisSermonChip")}, status '{Shorten(TryFind("StatusBarText")?.Name ?? "")}'");
         Keyboard.Type(VirtualKeyShort.ESCAPE);
+    }
+
+    /// <summary>
+    /// 1.0.14: a short word finds only itself, its place is shown on the card and in the preview, a
+    /// search of the whole library highlights its cards, and a verse is whole on one screen. One
+    /// picture of each, to be looked at.
+    /// </summary>
+    private void Tracker1014(string language)
+    {
+        var (code, words, phrase, verse) = language switch
+        {
+            "fr" => ("FRN57-1002", new[] { "roi" }, "la lumière du soir", "Tite 1:7"),
+            "sw" => ("SWA62-0318", new[] { "moto" }, "neno la mungu", "Tito 1:7"),
+            _ => ("47-1221", new[] { "king", "go" }, "the evening light", "Titus 1:7")
+        };
+        OpenByCode(code, "open-tracker");
+        foreach (var word in words)
+        {
+            Foreground();
+            Find("ParagraphResultsList").Focus();
+            Keyboard.TypeSimultaneously(VirtualKeyShort.CONTROL, VirtualKeyShort.KEY_F);
+            WaitUntil(() => TryFind("SermonWithinSearchBox")?.Properties.HasKeyboardFocus.ValueOrDefault == true,
+                TimeSpan.FromSeconds(5), "Ctrl+F did not open 'This sermon'");
+            Keyboard.Type(word);
+            Thread.Sleep(1200);
+            Screenshot($"tracker-{language}-{word}");
+            Log($"tracker '{word}' in {code}: '{Shorten(TryFind("StatusBarText")?.Name ?? "")}'");
+            Foreground();
+            Keyboard.Type(VirtualKeyShort.ESCAPE);
+            Thread.Sleep(300);
+        }
+
+        SearchSermon(phrase, "tracker-library");
+        Thread.Sleep(800);
+        Screenshot($"tracker-{language}-library");
+
+        SearchBible(verse);
+        Thread.Sleep(800);
+        ProjectAndStep(1);
+        Thread.Sleep(500);
+        ScreenshotProjection($"verse-{language}");
     }
 
     /// <summary>1.0.14: the number typed is the one printed in the PDF; printed twice, both places are offered.</summary>

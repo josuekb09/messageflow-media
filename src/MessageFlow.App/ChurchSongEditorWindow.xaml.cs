@@ -43,7 +43,7 @@ public partial class ChurchSongEditorWindow : Window
     private void UpdatePreview()
     {
         PreviewStage.Show(editor.Title.Trim(), editor.Selected?.Text ?? string.Empty, editor.Selected?.Style ?? ChurchSlideStyle.Default);
-        PagesNote.Text = PreviewStage.PageCount > 1 ? Loc.F("ChurchSong_SeveralPages", PreviewStage.PageCount) : string.Empty;
+        PagesNote.Text = PreviewStage.IsTextSmall ? Loc.T("ChurchSong_SmallText") : string.Empty;
     }
 
     private void Project_Click(object sender, RoutedEventArgs e)

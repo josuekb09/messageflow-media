@@ -539,3 +539,38 @@ Contrôle seulement ; aucune écriture dans aucune base.
   - la décision finale.
 - L'Explorateur de fichiers est ouvert sur `E:\MessageFlow Releases\1.0.14\MessageFlowMediaSetup.exe`. Rien n'a été installé.
 - Branche propre mise à jour : `release/1.0.14-clean` (`f9403dc`, un commit au-dessus du `main` publié, aucune image de sermon). Non envoyée.
+
+## Stabilisation du 22 décembre, après le premier essai de l'installateur FINAL
+
+Point de départ sûr : branche `checkpoint/1.0.14-before-stabilization` (`76635fc`) et copie de l'installateur `035BD90D…` dans `E:\MessageFlow Releases\1.0.14-rollback-035BD90D`.
+
+### H1 - Projection (`2582a4d`)
+- Défaut vu par Josué : `Titus 1:7`, le mot « lucre; » coupé en bas.
+- Cause : le style de texte de `App.xaml` (`TextFormattingMode=Display`) élargissait les lettres à l'écran. Le moteur mesurait sans ce style : une ligne de plus que prévu, coupée en bas. Les anciens contrôles ne chargeaient pas `App.xaml` et ne pouvaient pas le voir.
+- Correction :
+  - tous les blocs de texte projetés sont mesurés et dessinés de la même façon (`ProjectionTextDrawing`) ;
+  - dernière sécurité : la fenêtre mesure le vrai bloc avant de l'afficher, et réduit la taille s'il dépasse encore.
+- Un verset ou une partie de chant n'est jamais coupé en pages, même avec A+. Il passe sous 1/14 de la hauteur s'il le faut (plus petit cas : 1/21, un chant de 11 lignes, sur un écran 1024×768).
+- Éditeur de chants : la note « plusieurs pages » devient « beaucoup de mots, texte petit ».
+- Contrôle `--real-app`, 4 tailles d'écran, trois langues :
+  - avant : 41 668 mises en page, 733 défauts ;
+  - après : 42 228 mises en page, **0 coupé, 0 titre coupé, 0 verset ou chant en deux pages, 0 texte changé**.
+  - Couvre toutes les parties de chants, les 300 plus longs versets de chaque Bible, et un échantillon des autres versets et des prédications.
+
+### H2 - Recherche dans la prédication (`82cfe3a`)
+- Défaut : « king » trouvait « kind » (§3) et « sing » (§11) dans `47-1221`, où « king » n'existe pas.
+- Un mot seul de moins de 6 lettres est cherché tel quel, ou avec une terminaison (« kings »). Un mot plus long accepte toujours une faute.
+- L'expression exacte passe avant les mots dispersés ; les mots bien écrits passent avant les mots ressemblants ; les guillemets demandent l'expression exacte.
+- Le paragraphe choisi ne bouge plus au hasard pendant la frappe.
+- Bleu vif et lettres en gras ; la carte montre le passage trouvé ; l'aperçu se place dessus.
+- Vitesse dans toute la bibliothèque : 0,1 à 1,2 s, comme avant ; jusqu'à 25 % de plus pour une expression très courante (« word of God »).
+
+### H3 - Tests
+- Suite complète : 580 tests. En quatre parties lancées ensemble : 579 réussis et 1 échec, un contrôle de vitesse (121 ms au lieu de 100) dû à la charge. Son groupe, relancé seul : 52 sur 52.
+- Vraie application, EN, FR et SW : 12 contrôles, 0 échec, 0 plantage. Un premier passage avait échoué à cause du scénario d'essai lui-même (0 pas demandé), pas de l'application.
+- Images de la projection regardées à 1920×1080, 1366×768, 1278×649 et 1024×768 (gardées hors de Git).
+- Pas essayé : un vrai deuxième écran ou la télé ; le thème clair à l'écran ; l'installation elle-même.
+
+### H4 - Installateur FINAL
+- `E:\MessageFlow Releases\1.0.14\MessageFlowMediaSetup.exe` : 707 986 722 octets, SHA-256 `FF5ACDD420B9E9251D16285AFBCE6B4979C290EEE10EA53E5E816FE934D20E5A`.
+- Base livrée comparée table par table avec la base principale (`CA9E23DE…`, inchangée) : contenu identique.

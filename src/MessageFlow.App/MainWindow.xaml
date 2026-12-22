@@ -1839,8 +1839,8 @@
                                                         TextWrapping="Wrap" />
                                             <controls:HighlightedTextBlock Grid.Row="2"
                                                                            Margin="0,9,0,0"
-                                                                           SourceText="{Binding ParagraphTextPreview}"
-                                                                           HighlightQuery="{Binding DataContext.SermonHighlightQuery, RelativeSource={RelativeSource AncestorType=ListBox}}"
+                                                                           SourceText="{Binding CardText}"
+                                                                           MatchRanges="{Binding CardMatchRanges}"
                                                                            FontSize="17"
                                                                            Foreground="{DynamicResource SecondaryTextBrush}"
                                                                            TextWrapping="Wrap"
@@ -2154,6 +2154,8 @@
                         <StackPanel>
                             <controls:HighlightedTextBlock SourceText="{Binding PreviewText}"
                                                            HighlightQuery="{Binding PreviewHighlightQuery}"
+                                                           MatchRanges="{Binding PreviewMatchRanges}"
+                                                           ScrollToMatch="True"
                                                            FontSize="19"
                                                            LineHeight="26"
                                                            TextWrapping="Wrap"
