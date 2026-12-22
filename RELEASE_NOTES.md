@@ -7,23 +7,37 @@ This version fixes what went wrong during the service of Sunday 20 December.
 ## Fixed
 
 - **Large text for everything.** Bible verses, Brother Branham, Brother Frank, songs, hymns, church songs and free pages now follow one rule: the largest size at which the whole text fits the projector, with 3 % margins. Before, only songs did.
-- **Never too small.** A text too long for one screen at a readable size is cut into pages, at the end of a sentence (between lines for songs). A line is never lower than 1/14 of the screen height, nor higher than 1/6.
-- **No size change in front of the congregation.** The size is final before the slide appears. **A-** and **A+** now act on the next slide only; **Auto** goes back to the rule.
+- **A Bible verse or a song section is always whole, on one screen.** Only a long sermon paragraph (or a long free page) is cut into pages, at the end of a sentence, and then a line is never lower than 1/14 of the screen height. A very long verse or section becomes smaller instead.
+- **No cut line.** The last line of some texts could be cut at the bottom of the screen; the text is now drawn exactly as it is measured.
+- **No size change in front of the congregation.** The size is final before the slide appears. **A-** and **A+** now act on the next slide only; **Auto** goes back to the rule. A+ never cuts a text that fits on one screen.
 - **Bolder text**: solid white on dark, solid black on light.
 - **Titles twice as large.** "John 3:16" can be read from the back. A long title takes two even lines and is never cut.
 - **One layout everywhere**: title at the top centre, text centred below it, for the Bible, sermons, books, songs and free pages.
 - **Settings is always visible.** It is in the top bar, next to A- / Auto / A+, whether the window is maximized or not, also on small screens at 125 % and 150 %.
 - The projection window is placed correctly when the computer and the projector use different Windows scaling.
+- A free page that held a picture and is switched to Video no longer tries to play the picture.
+- **Finding words in a sermon is exact.** "king" no longer finds "kind" or "sing". The exact phrase hides the paragraphs where its words are only scattered, and quotation marks ask for the exact phrase only. A long word with a typing mistake is still found.
+- **The words found are easy to see**: bright blue on the list and in the preview, every place of them. The card shows the part of the paragraph that holds them. Previous Match and Next Match start from the paragraph you are on.
+- **The text stays readable in the right panel** on a small screen, also during a search in a sermon with the page buttons shown. No button was removed.
+- Words quoted German-style (»word«) no longer stick together on one line and shrink the text.
 
 ## New in the library
 
 - **45 Brother Frank documents in English**: 12 books and brochures ("Traditional Christianity" and "God and His Plan with Humanity" among them), 2 circular letters (October 2007, end of 2018) and 31 meetings.
-- Every source file was compared with the library: [docs/LIBRARY_INVENTORY_1.0.14.md](docs/LIBRARY_INVENTORY_1.0.14.md).
-- No existing sermon, Bible or song text was changed.
+- Every source file was compared with the library: `docs/LIBRARY_INVENTORY_1.0.14.md`.
+- No existing Bible or song text was changed.
+
+## Closer to the printed books
+
+- **Paragraph numbers as printed.** In 53 sermons, our numbering differed from the printed PDF. MessageFlow now shows, searches and projects the number printed in the book. When one of our paragraphs holds two printed ones, it shows both ("264-265"). When the PDF prints the same number twice, MessageFlow offers both places, with the page and the first words.
+- **Import errors corrected, checked against the PDF pages**: page headers caught inside a paragraph, words stuck together, hyphens lost at line ends, the end of a title repeated in the first paragraph. 11,021 paragraphs out of 547,988. No word was rewritten; every uncertain case was left as it was.
+- **Paragraph numbers caught inside the text removed**: in 19 paragraphs, 20 printed margin numbers had been read as words. They were checked one by one on the PDF page and removed; the printed numbers are still shown for these paragraphs.
+- Favourites and history stay on the same paragraphs.
 
 ## Changed
 
-- Settings has two links to the original publisher of Brother Frank's documents (Freie Volksmission, Krefeld). MessageFlow Media is not affiliated with or endorsed by Freie Volksmission.
+- Settings has two links to the original publisher of Brother Frank's documents (Freie Volksmission, Krefeld, and its broadcasts). They open in the web browser. MessageFlow Media is not affiliated with or endorsed by Freie Volksmission.
+- On a small screen, Settings scrolls and its bottom buttons stay visible.
 - The default text size (S/M/L/XL) is gone from Settings: the text always takes the largest size that fits.
 
 ## Known limitations
@@ -32,8 +46,8 @@ This version fixes what went wrong during the service of Sunday 20 December.
 - The circular letter of April 2009 stays hidden (damaged font in the PDF), and no complete PDF of the April 1998 letter was found.
 - No Brother Frank text in Kiswahili was found in the source folders.
 - Free page themes keep their own margins, wider than 3 %.
-
-French notes: [docs/RELEASE_NOTES_1.0.14.md](docs/RELEASE_NOTES_1.0.14.md).
+- A PDF that you import yourself keeps its words, but curly quotes and long dashes become plain ones, and a hyphen at the end of a line can be lost. The library delivered with the app is not concerned.
+- Three sermons are stored twice (63-0126, FRN60-0522M, FRN65-1125); a favourite may open the identical copy.
 
 ---
 
