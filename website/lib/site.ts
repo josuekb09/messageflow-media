@@ -23,10 +23,10 @@ export const site = {
   // The license of the app, as published in the repository.
   licenseHref: "https://github.com/josuekb09/messageflow-media/blob/main/LICENSE",
   downloadHref: "https://github.com/josuekb09/messageflow-media/releases/latest/download/MessageFlowMediaSetup.exe",
-  installerSize: "697 MB", // 696,956,406 bytes
+  installerSize: "708 MB", // 707,990,073 bytes
   // SHA-256 of MessageFlowMediaSetup.exe for this release (also in the GitHub release notes),
   // shown on the download page so a church can check its download.
-  installerSha256: "D3C8FADD919F7F136576D9D9CB35F0A15F110501C5EDF4ED6C75C780790AF4B8",
+  installerSha256: "38AA6360312CB65C3A07888D3F4243966CDF1D5E72C4694110E793FCEAACABAE",
   requiredFreeSpace: "3 GB",
   // Counts in the bundled 1.0.14 database (45 more English Brother Frank documents than 1.0.13). Brother Frank documents exist in
   // English (193, of which 63 are new broadcast transcriptions) and French (700,
