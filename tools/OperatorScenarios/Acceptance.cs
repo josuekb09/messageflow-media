@@ -265,6 +265,23 @@ internal sealed partial class Runner
             Thread.Sleep(1200);
             Screenshot($"tracker-{language}-{word}");
             Log($"tracker '{word}' in {code}: '{Shorten(TryFind("StatusBarText")?.Name ?? "")}'");
+            if (word == "go")
+            {
+                // 47-1221 holds "go" in 7, 9, 13 and 16: the real buttons, forward and round, then back.
+                string Selected() => Find("ParagraphResultsList").Patterns.Selection.Pattern.Selection.Value
+                    .SelectMany(item => item.FindAllDescendants(cf => cf.ByControlType(ControlType.Text))).FirstOrDefault()?.Name ?? "";
+                foreach (var (button, number) in new[] { ("Next Match", 9), ("Next Match", 13), ("Next Match", 16), ("Next Match", 7), ("Previous Match", 16) })
+                {
+                    var found = window!.FindAllDescendants(cf => cf.ByControlType(ControlType.Button))
+                        .First(candidate => candidate.Name == button || candidate.FindFirstDescendant(cf => cf.ByName(button)) is not null);
+                    found.AsButton().Invoke();
+                    WaitUntil(() => Selected().EndsWith($" {number}", StringComparison.Ordinal), TimeSpan.FromSeconds(5), $"{button}: paragraph {number} expected, '{Selected()}' selected");
+                }
+
+                Screenshot($"tracker-{language}-{word}-16");
+                Find("SermonWithinSearchBox").Focus();
+            }
+
             Foreground();
             Keyboard.Type(VirtualKeyShort.ESCAPE);
             Thread.Sleep(300);

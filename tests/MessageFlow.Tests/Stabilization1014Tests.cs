@@ -263,6 +263,56 @@ public class Stabilization1014Tests
         Assert.Empty(paragraphs[0].CardMatchRanges);
     });
 
+    private static string[] Highlighted(string text, string typed) =>
+        HighlightedTextBlock.FindPhraseMatches(text, typed).Select(range => text.Substring(range.Start, range.Length)).ToArray();
+
+    [Fact]
+    public void Every_place_of_the_words_is_highlighted()
+    {
+        Assert.Equal(["King", "king", "KING"], Highlighted("The King said to the king: KING.", "king"));
+        // The near match before the exact one is no longer skipped.
+        Assert.Equal(["evening Lights", "evening Light", "evening light"],
+            Highlighted("The evening Lights came. The evening Light is here, the evening light.", "evening light"));
+        // Not its words scattered elsewhere.
+        Assert.Equal(["word of God"], Highlighted("The word came of the living God. It is the word of God.", "word of God"));
+        // Small typing errors are accepted, in a phrase or a long word.
+        Assert.Equal(["evening light"], Highlighted("In the evening light.", "evning light"));
+        Assert.Equal([1], Found("the evning light", "In the evening light.", "Nothing here."));
+    }
+
+    [Fact]
+    public void Next_and_previous_match_follow_the_operator_and_go_round() => WithViewModel(viewModel =>
+    {
+        var paragraphs = new[] { "Nothing.", "We go.", "Nothing.", "They go.", "Nothing.", "I go and you go." }
+            .Select((text, index) => Numbered(index + 1, text)).ToList();
+        Set(viewModel, "isSermonReadingMode", true);
+        Set(viewModel, "focusedSermonId", (int?)1);
+        Set(viewModel, "focusedSermon", new SermonResultViewModel(1, "Title", "47-1221", 1947, 6));
+        Set(viewModel, "focusedSermonParagraphs", paragraphs);
+        Set(viewModel, "sermonWithinSearchText", "go");
+        viewModel.ParagraphResults.ReplaceAll(paragraphs);
+        viewModel.SelectedParagraph = paragraphs[0];
+        int Move(string method)
+        {
+            ((Task)typeof(MainViewModel).GetMethod(method, BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(viewModel, [])!).Wait(TimeSpan.FromSeconds(20));
+            return viewModel.SelectedParagraph!.ParagraphNumber;
+        }
+
+        int Next() => Move("SelectNextSermonWithinMatchAsync");
+        int Previous() => Move("SelectPreviousSermonWithinMatchAsync");
+        Move("ApplySermonWithinSearchNowAsync");
+        Assert.Equal(3, viewModel.FocusedSermonMatchCount);
+        Assert.Equal(2, viewModel.SelectedParagraph!.ParagraphNumber);
+        Assert.Equal([4, 6, 2], new[] { Next(), Next(), Next() });
+        Assert.Equal([6, 4], new[] { Previous(), Previous() });
+        Assert.Equal("5+2", viewModel.PreviewMatchRanges);
+        viewModel.SelectedParagraph = paragraphs[4]; // the operator clicked elsewhere
+        Assert.Equal(6, Next());
+        Assert.Equal("2+2 13+2", viewModel.PreviewMatchRanges); // both places in the paragraph
+        viewModel.SelectedParagraph = paragraphs[2];
+        Assert.Equal(2, Previous());
+    });
+
     [Fact]
     public void Words_at_the_start_keep_the_usual_card()
     {

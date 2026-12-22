@@ -77,6 +77,7 @@ if (GetOption(args, "--fill") is { } fillFolder)
 // --real-app: 1.0.14, the real window with the styles of App.xaml (see RealAppCheck).
 if (args.Any(arg => string.Equals(arg, "--real-app", StringComparison.OrdinalIgnoreCase)))
 {
+    RealAppCheck.ScaleStep = int.Parse(GetOption(args, "--step") ?? "0");
     RealAppCheck.PictureFolder = GetOption(args, "--pictures");
     var shard = (GetOption(args, "--shard") ?? "0/1").Split('/');
     return RealAppCheck.Run(new SqliteConnectionStringBuilder { DataSource = dbPath, Mode = SqliteOpenMode.ReadOnly }.ToString(),

@@ -29,6 +29,9 @@ internal static class RealAppCheck
     // The last one is the client area of the maximised window on a 1920x1080 laptop at 150 %.
     private static readonly (double Width, double Height)[] Screens = [(1920, 1080), (1366, 768), (1024, 768), (1278, 649)];
 
+    /// <summary>--step N: the text asked for with A+ (N > 0) or A- (N &lt; 0), N presses.</summary>
+    public static int ScaleStep { get; set; }
+
     /// <summary>--pictures FOLDER: only these texts, one PNG of each screen, to be looked at (never published).</summary>
     public static string? PictureFolder { get; set; }
 
@@ -99,6 +102,8 @@ internal static class RealAppCheck
             .AddDbContext<MessageFlowDbContext>(options => options.UseSqlite(connectionString))
             .BuildServiceProvider();
         var viewModel = new MainViewModel(provider.GetRequiredService<IServiceScopeFactory>());
+        typeof(MainViewModel).GetField("projectionFontScaleStep", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(viewModel, ScaleStep);
+        Console.WriteLine($"Size asked: {viewModel.ProjectionFontScaleMultiplier:P0} of Auto");
         var window = new ProjectWindow(viewModel) { Left = -20000, Top = -20000, ShowActivated = false, Topmost = false };
         window.Show();
         var outer = (Grid)window.FindName("ProjectionOuter");

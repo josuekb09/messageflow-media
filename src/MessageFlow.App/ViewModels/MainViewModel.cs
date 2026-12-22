@@ -4840,7 +4840,7 @@ public sealed partial class MainViewModel : ObservableObject
             return;
         }
 
-        sermonWithinMatchIndex = (sermonWithinMatchIndex + 1) % sermonWithinMatches.Count;
+        sermonWithinMatchIndex = MatchFromHere(forward: true);
         SelectCurrentSermonWithinMatch();
         findAnchorParagraphId = SelectedParagraph?.ParagraphId;
     }
@@ -4852,11 +4852,31 @@ public sealed partial class MainViewModel : ObservableObject
             return;
         }
 
-        sermonWithinMatchIndex = sermonWithinMatchIndex <= 0
-            ? sermonWithinMatches.Count - 1
-            : sermonWithinMatchIndex - 1;
+        sermonWithinMatchIndex = MatchFromHere(forward: false);
         SelectCurrentSermonWithinMatch();
         findAnchorParagraphId = SelectedParagraph?.ParagraphId;
+    }
+
+    /// <summary>
+    /// The match after (or before) the paragraph the operator is on, also when they moved to another
+    /// paragraph since; after the last one, the first again.
+    /// </summary>
+    private int MatchFromHere(bool forward)
+    {
+        var count = sermonWithinMatches.Count;
+        var here = SelectedParagraph?.ParagraphId;
+        var index = sermonWithinMatches.FindIndex(match => match.ParagraphId == here);
+        if (index >= 0)
+        {
+            return (index + (forward ? 1 : count - 1)) % count;
+        }
+
+        int Place(int? id) => focusedSermonParagraphs.FindIndex(paragraph => paragraph.ParagraphId == id);
+        var place = Place(here);
+        var found = forward
+            ? sermonWithinMatches.FindIndex(match => Place(match.ParagraphId) > place)
+            : sermonWithinMatches.FindLastIndex(match => Place(match.ParagraphId) < place);
+        return found >= 0 ? found : forward ? 0 : count - 1;
     }
 
     private void SelectCurrentSermonWithinMatch()

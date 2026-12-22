@@ -28,8 +28,9 @@ La base principale n'est pas remplacée. Le détail de chaque phase est dans `do
   - Même contrôle dans la vraie fenêtre, avant : 733 défauts sur 41 668 mises en page. Après : **0 sur 42 228**.
 - **Une page par verset et par partie de chant**, toujours. Seuls les longs paragraphes de prédication et les longues pages libres ont des pages.
 - **Recherche dans une prédication** : exacte, et mots trouvés en bleu vif.
-- Tests : 580 sur 580 (21 nouveaux). Vraie application en EN, FR et SW : 12 contrôles, 0 échec.
-- **Nouvel installateur FINAL** : même dossier, 707 986 722 octets, SHA-256 `FF5ACDD420B9E9251D16285AFBCE6B4979C290EEE10EA53E5E816FE934D20E5A`.
+- Tests : 582 sur 582 (23 nouveaux). Vraie application en EN, FR et SW : 0 échec.
+- A+ et A- aux limites (130 % et 70 %) : 35 712 mises en page dans la vraie fenêtre, 0 défaut. A+ ne coupe plus en pages un paragraphe qui tient sur un écran.
+- **Nouvel installateur FINAL** : même dossier, 707 987 792 octets, SHA-256 `AB5E5C2A0DCDB33D24C2D79CB423DF9336C591DE8C6B47127D2544DC09275EA1`.
   - Il remplace celui de l'empreinte `035BD90D…`, gardé dans `E:\MessageFlow Releases\1.0.14-rollback-035BD90D`.
 - La base n'a pas changé.
 

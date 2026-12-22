@@ -11,7 +11,7 @@ This version fixes what went wrong during the service of Sunday 20 December.
 - **Large text for everything.** Bible verses, Brother Branham, Brother Frank, songs, hymns, church songs and free pages now follow one rule: the largest size at which the whole text fits the projector, with 3 % margins. Before, only songs did.
 - **A Bible verse or a song section is always whole, on one screen.** Only a long sermon paragraph (or a long free page) is cut into pages, at the end of a sentence, and then a line is never lower than 1/14 of the screen height. A very long verse or section becomes smaller instead.
 - **No cut line.** The last line of some texts could be cut at the bottom of the screen; the text is now drawn exactly as it is measured.
-- **No size change in front of the congregation.** The size is final before the slide appears. **A-** and **A+** now act on the next slide only; **Auto** goes back to the rule.
+- **No size change in front of the congregation.** The size is final before the slide appears. **A-** and **A+** now act on the next slide only; **Auto** goes back to the rule. A+ never cuts a text that fits on one screen.
 - **Bolder text**: solid white on dark, solid black on light.
 - **Titles twice as large.** "John 3:16" can be read from the back. A long title takes two even lines and is never cut.
 - **One layout everywhere**: title at the top centre, text centred below it, for the Bible, sermons, books, songs and free pages.
@@ -62,7 +62,7 @@ Cette version corrige ce qui n'a pas marché pendant le culte du dimanche 20 dé
 - **Grand texte partout.** Versets, Frère Branham, Frère Frank, chants, cantiques, chants d'église et pages libres suivent une seule règle : la plus grande taille qui tient sur l'écran, avec 3 % de marge. Avant, seuls les chants le faisaient.
 - **Un verset ou une partie de chant reste toujours entier, sur un seul écran.** Seul un long paragraphe de prédication (ou une longue page libre) est coupé en pages, à la fin d'une phrase ; ses lignes ne font alors jamais moins de 1/14 de la hauteur de l'écran. Un verset très long devient plus petit.
 - **Plus de ligne coupée.** La dernière ligne de certains textes pouvait être coupée en bas de l'écran ; le texte est maintenant affiché exactement comme il est mesuré.
-- **La taille ne change plus devant l'assemblée.** Elle est fixée avant l'affichage. **A-** et **A+** agissent seulement sur la diapositive suivante ; **Auto** revient à la règle.
+- **La taille ne change plus devant l'assemblée.** Elle est fixée avant l'affichage. **A-** et **A+** agissent seulement sur la diapositive suivante ; **Auto** revient à la règle. A+ ne coupe jamais un texte qui tient sur un écran.
 - **Texte plus gras** : blanc pur sur fond sombre, noir pur sur fond clair.
 - **Titres deux fois plus grands.** « Jean 3:16 » se lit du fond de l'église. Un titre long prend deux lignes égales et n'est jamais coupé.
 - **Une seule mise en page** : titre en haut au centre, texte centré dessous, pour la Bible, les sermons, les livres, les chants et les pages libres.
@@ -102,6 +102,6 @@ Cette version corrige ce qui n'a pas marché pendant le culte du dimanche 20 dé
 
 ## Installer / Installateur
 
-`MessageFlowMediaSetup.exe` — 707,986,722 bytes
+`MessageFlowMediaSetup.exe` — 707,987,792 bytes
 
-SHA-256: `FF5ACDD420B9E9251D16285AFBCE6B4979C290EEE10EA53E5E816FE934D20E5A`
+SHA-256: `AB5E5C2A0DCDB33D24C2D79CB423DF9336C591DE8C6B47127D2544DC09275EA1`

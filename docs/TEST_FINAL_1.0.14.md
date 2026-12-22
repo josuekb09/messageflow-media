@@ -3,8 +3,8 @@
 Pour Josué, sur ton ordinateur puis avec la télé, environ 45 minutes. Coche chaque point et note à côté ce qui ne va pas. Rien n'est publié tant que tu n'as pas tout validé.
 
 **Installateur :** `E:\MessageFlow Releases\1.0.14\MessageFlowMediaSetup.exe`
-- Taille : **707 986 722 octets**
-- SHA-256 : `FF5ACDD420B9E9251D16285AFBCE6B4979C290EEE10EA53E5E816FE934D20E5A`
+- Taille : **707 987 792 octets**
+- SHA-256 : `AB5E5C2A0DCDB33D24C2D79CB423DF9336C591DE8C6B47127D2544DC09275EA1`
 - Version : 1.0.14
 
 ## 0. Avant d'installer
@@ -57,7 +57,8 @@ Pour Josué, sur ton ordinateur puis avec la télé, environ 45 minutes. Coche c
 - [ ] **Un long paragraphe de prédication** garde ses pages ; la flèche droite montre la suite.
 - [ ] **Recherche dans la prédication.** Ouvre `47-1221`, Ctrl+F :
   - `king` : 0 résultat (ce mot n'y est pas) ;
-  - `go` : §7, §9, §13 et §16, avec le mot en bleu vif sur la carte.
+  - `go` : §7, §9, §13 et §16, avec le mot en bleu vif sur la carte ;
+  - « Occurrence suivante » et « Occurrence précédente » passent de l'un à l'autre et font le tour.
 - [ ] Une expression dans toute la bibliothèque (`the evening light`) : elle est en bleu vif sur les cartes et visible tout de suite dans l'aperçu à droite.
 - [ ] Même chose avec le thème clair (Réglages) : le bleu se lit bien. Je ne l'ai pas vu à l'écran.
 - [ ] Éditeur de chants : une diapositive très chargée affiche une petite note. Relis la phrase en kiswahili : « Maneno ni mengi kwa skrini moja: maandishi yatakuwa madogo. Gawanya slaidi ili yaonekane makubwa zaidi. »

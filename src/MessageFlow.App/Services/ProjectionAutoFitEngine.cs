@@ -390,20 +390,9 @@ public static partial class ProjectionAutoFitEngine
         var fill = LargestSingleScreenSize(text, isSong, safeWidth, safeSingle, minimum, ceiling, bodyWeight, contentType);
         if (fill >= minimum)
         {
-            var shown = Asked(fill);
-            if (shown <= fill)
-            {
-                return Result([text], shown, fill, minimum, shown >= cap ? ProjectionFitKind.AtCap : ProjectionFitKind.Fill, shown >= ceiling);
-            }
-
-            // A+ on a text that already fills the screen: larger, on more pages.
-            var larger = SplitIntoCleanPages(text, safeWidth, safePaged, shown, bodyWeight, TextAlignment.Center, contentType);
-            if (larger.Count > 1 && AllPagesFit(larger, safeWidth, safePaged, shown, bodyWeight, TextAlignment.Center, contentType))
-            {
-                return Result(BalancePages(text, larger, safeWidth, safePaged, shown, bodyWeight, TextAlignment.Center, contentType), shown, fill, minimum, ProjectionFitKind.Paged, shown >= ceiling);
-            }
-
-            return Result([text], fill, fill, minimum, ProjectionFitKind.Fill, true);
+            // Pages are only for a paragraph too long for one screen: A+ never cuts one that fits.
+            var shown = Math.Min(fill, Asked(fill));
+            return Result([text], shown, fill, minimum, shown >= cap ? ProjectionFitKind.AtCap : ProjectionFitKind.Fill, shown >= fill);
         }
 
         // 5. Too long for one screen at the readable minimum: as few pages as at that size, each

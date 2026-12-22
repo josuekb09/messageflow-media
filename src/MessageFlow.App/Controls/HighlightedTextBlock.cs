@@ -229,32 +229,30 @@ public sealed class HighlightedTextBlock : TextBlock
     {
         var parsed = PhraseMatcher.ParseQuery(query);
         var tokens = PhraseMatcher.Tokenize(source);
-        var ranges = new List<TextRange>();
-        var bestScore = 0.0;
-        var from = 0;
-        while (from < tokens.Count)
+        if (PhraseMatcher.Find(parsed, tokens) is not { } best)
         {
-            var rest = tokens.Skip(from).ToList();
-            var match = PhraseMatcher.Find(parsed, rest);
-            if (match is null)
-            {
-                break;
-            }
-
-            // The phrase again further on, not a weaker scatter of its words.
-            if (ranges.Count > 0 && match.Score < bestScore - 0.1)
-            {
-                break;
-            }
-
-            bestScore = Math.Max(bestScore, match.Score);
-            ranges.Add(new TextRange(match.Start, match.Length));
-            var end = match.Start + match.Length;
-            var consumed = rest.FindIndex(token => token.Start >= end);
-            from += consumed < 0 ? rest.Count : Math.Max(1, consumed);
+            return [];
         }
 
-        return ranges;
+        // Every place as good as the best one, before it as well as after it. Beside the exact
+        // phrase, only the phrase itself counts, not its words scattered elsewhere.
+        var ranges = new List<TextRange>();
+        void Collect(IReadOnlyList<PhraseMatcher.Token> part)
+        {
+            if (PhraseMatcher.Find(parsed, part) is not { } match ||
+                match.Score < best.Score - 0.1 ||
+                best.Exact && match.Gaps > 0)
+            {
+                return;
+            }
+
+            ranges.Add(new TextRange(match.Start, match.Length));
+            Collect(part.Where(token => token.Start + token.Length <= match.Start).ToList());
+            Collect(part.Where(token => token.Start >= match.Start + match.Length).ToList());
+        }
+
+        Collect(tokens);
+        return ranges.OrderBy(range => range.Start).ToList();
     }
 
     private static IReadOnlyList<TextRange> FindPhraseRanges(NormalizedTextMap normalized, string phrase)

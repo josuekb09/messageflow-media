@@ -571,6 +571,15 @@ Point de départ sûr : branche `checkpoint/1.0.14-before-stabilization` (`76635
 - Images de la projection regardées à 1920×1080, 1366×768, 1278×649 et 1024×768 (gardées hors de Git).
 - Pas essayé : un vrai deuxième écran ou la télé ; le thème clair à l'écran ; l'installation elle-même.
 
-### H4 - Installateur FINAL
-- `E:\MessageFlow Releases\1.0.14\MessageFlowMediaSetup.exe` : 707 986 722 octets, SHA-256 `FF5ACDD420B9E9251D16285AFBCE6B4979C290EEE10EA53E5E816FE934D20E5A`.
+### H3 bis - Vérification demandée par Josué avant son essai (`8024359`)
+- Trois manques trouvés et corrigés :
+  - A+ coupait en pages un paragraphe de prédication qui tenait sur un écran ;
+  - un passage presque identique placé avant le passage exact n'était pas surligné ;
+  - « Occurrence suivante / précédente » repartait de l'ancien résultat, et non du paragraphe où se trouve l'opérateur.
+- A+ au maximum et A- au minimum, dans la vraie fenêtre : 35 712 mises en page, 0 défaut.
+- Suite complète : 582 tests. Relancés seuls après un premier échec : un test de vitesse (101 ms au lieu de 100, à cause de la charge) et un nouveau test dont le texte était mal choisi. Tous réussis.
+- Exception gardée : une page libre trop longue pour un écran a encore des pages.
+
+### H4 - Installateur FINAL (reconstruit après H3 bis)
+- `E:\MessageFlow Releases\1.0.14\MessageFlowMediaSetup.exe` : 707 987 792 octets, SHA-256 `AB5E5C2A0DCDB33D24C2D79CB423DF9336C591DE8C6B47127D2544DC09275EA1`.
 - Base livrée comparée table par table avec la base principale (`CA9E23DE…`, inchangée) : contenu identique.

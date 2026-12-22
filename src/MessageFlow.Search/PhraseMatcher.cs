@@ -46,6 +46,9 @@ public static class PhraseMatcher
     {
         /// <summary>Letters that differ between the words typed and the words found; 0 = spelled as typed.</summary>
         public int SpellingErrors { get; init; }
+
+        /// <summary>Other words standing between the words found; 0 = they follow each other.</summary>
+        public int Gaps { get; init; }
     }
 
     public static Query ParseQuery(string? text)
@@ -260,7 +263,7 @@ public static class PhraseMatcher
                 {
                     var from = tokens[startToken];
                     var to = tokens[lastToken];
-                    best = new Match(Math.Min(1, score), from.Start, to.Start + to.Length - from.Start, found, inOrder, exact) { SpellingErrors = errors };
+                    best = new Match(Math.Min(1, score), from.Start, to.Start + to.Length - from.Start, found, inOrder, exact) { SpellingErrors = errors, Gaps = gaps };
                 }
             }
         }

@@ -55,19 +55,30 @@ public class ProjectionAutoFitEngineTests
     [Theory]
     [InlineData(1920, 1080)]
     [InlineData(1024, 768)]
-    public void A_plus_never_cuts_a_verse_but_gives_a_paragraph_more_pages_and_A_minus_is_smaller(double width, double height)
+    public void A_plus_never_cuts_a_text_that_fits_one_screen_and_makes_a_long_paragraph_larger(double width, double height)
     {
         Sta.Run(() =>
         {
+            var fits = EstherEightNine[..EstherEightNine.IndexOf(", and unto every people", StringComparison.Ordinal)];
             ProjectionLayoutResult Esther(double scale, ProjectionContentType type = ProjectionContentType.Sermon) => ProjectionAutoFitEngine.CalculateLayout(
-                type, "Esther 8:9", string.Empty, EstherEightNine, width, height, operatorScaleMultiplier: scale);
+                type, "Esther 8:9", string.Empty, fits, width, height, operatorScaleMultiplier: scale);
             var auto = Esther(1);
-            var larger = Esther(1.3);
+            var asked = Esther(1.3);
             var smaller = Esther(0.95);
 
-            Assert.True(larger.FontSize > auto.FontSize);
-            Assert.True(larger.Pages.Count > auto.Pages.Count);
-            Assert.Equal(Words([EstherEightNine]), Words(larger.Pages));
+            // It fits on one screen: A+ keeps it whole, at its largest size.
+            Assert.Single(auto.Pages);
+            Assert.Single(asked.Pages);
+            Assert.Equal(auto.FontSize, asked.FontSize);
+
+            // Too long for one screen: A+ is larger, on more pages, every word kept.
+            var text = string.Join(' ', Enumerable.Repeat(EstherEightNine, 4));
+            ProjectionLayoutResult Long(double scale) => ProjectionAutoFitEngine.CalculateLayout(
+                ProjectionContentType.Sermon, "Title", string.Empty, text, width, height, operatorScaleMultiplier: scale);
+            var larger = Long(1.3);
+            Assert.True(larger.FontSize > Long(1).FontSize);
+            Assert.True(larger.Pages.Count > Long(1).Pages.Count);
+            Assert.Equal(Words([text]), Words(larger.Pages));
             var verse = Esther(1.3, ProjectionContentType.Bible);
             Assert.Single(verse.Pages);
             Assert.Equal(Esther(1, ProjectionContentType.Bible).FontSize, verse.FontSize);
