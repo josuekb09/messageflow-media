@@ -8,7 +8,7 @@ MessageFlow Media is a search and projection tool. The sermons, Bible translatio
 
 - Brother Branham sermons: churches should respect Voice of God Recordings and the other owners. MessageFlow Media is not affiliated with or endorsed by Voice of God Recordings unless stated in writing.
 - Brother Frank documents and broadcast transcriptions: published by Freie Volksmission Krefeld e.V. In a written reply to the author of MessageFlow Media, Freie Volksmission said that its aim is to spread the revealed Word of God throughout the world, that it does not interfere in the choice of software, and that it is enough to reference the original files on its website. MessageFlow Media is not affiliated with or endorsed by Freie Volksmission, and that reply is not presented here as anything more than what it says. Original sources: https://www.freie-volksmission.de/ and https://hub.freie-volksmission.de/transmissions/
-- French hymns: from the "Recueil de cantiques français" of Tabernacle Dinanga. The reply from Freie Volksmission does not concern this hymnal; the hymns belong to their authors, translators and publishers.
+- French hymns: from the "Recueil de cantiques français" of Tabernacle Dinanga, included with permission. The hymns belong to their authors, translators and publishers.
 - The Christian Hymnal: included with the permission of the church member who compiled it.
 - Bibles: King James Version, Louis Segond 1910, Biblia Takatifu (SWHULB).
 

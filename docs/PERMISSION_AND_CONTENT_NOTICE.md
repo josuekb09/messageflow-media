@@ -20,7 +20,7 @@ Nothing more is claimed. The reply is not an affiliation or an endorsement, it d
 
 ## French hymnal
 
-The "Recueil de cantiques français" of Tabernacle Dinanga (499 hymns) is a separate question. The reply above does not cover it. The PDF used as the source carries no rights notice, and the rights of its authors and translators are still to be checked.
+The 499 French hymns come from the "Recueil de cantiques français" of Tabernacle Dinanga. The author of MessageFlow Media confirms having the permission needed to include it. This permission is separate from the reply of Freie Volksmission. The hymns belong to their authors, translators and publishers, and nothing here gives anyone else a right over them.
 
 ## This notice
 
