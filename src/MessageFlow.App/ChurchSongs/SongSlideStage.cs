@@ -19,7 +19,7 @@ public sealed class SongSlideStage : Grid
     private readonly Grid frame = new();
     private readonly TextBlock title = Block(VerticalAlignment.Top, TextAlignment.Center);
     private readonly TextBlock words = Block(VerticalAlignment.Center, TextAlignment.Center);
-    private readonly TextBlock page = Block(VerticalAlignment.Bottom, TextAlignment.Right);
+    private readonly TextBlock page = Block(VerticalAlignment.Bottom, TextAlignment.Center);
     private string songTitle = string.Empty;
     private string text = string.Empty;
     private ChurchSlideStyle style = ChurchSlideStyle.Default;
@@ -40,7 +40,7 @@ public sealed class SongSlideStage : Grid
         SizeChanged += (_, _) => Refresh();
     }
 
-    /// <summary>The text size the operator set in the main window (A-, A+, preset): the projector uses it too.</summary>
+    /// <summary>The text size the operator asked for the next slide (A-, A+): the projector will use it too.</summary>
     public double OperatorScale { get; set; } = 1;
 
     /// <summary>More than 1 when the slide needs several screens.</summary>
@@ -70,13 +70,14 @@ public sealed class SongSlideStage : Grid
 
         var layout = ProjectionAutoFitEngine.CalculateLayout(
             ProjectionContentType.Song, songTitle, string.Empty, text, ActualWidth, ActualHeight,
-            operatorScaleMultiplier: OperatorScale, sizePresetFactor: style.Size, weight: SongSlideLook.Weight(style), italic: style.Italic);
+            operatorScaleMultiplier: OperatorScale, slideSizeFactor: style.Size, weight: SongSlideLook.Weight(style), italic: style.Italic);
         frame.Margin = layout.RootMargin;
         frame.RowDefinitions[0].Height = new GridLength(layout.HeaderBandHeight);
         frame.RowDefinitions[2].Height = new GridLength(layout.FooterBandHeight);
         title.Text = layout.HeaderText;
         title.FontSize = layout.TitleFontSize;
         title.LineHeight = layout.TitleLineHeight;
+        title.MaxWidth = layout.TitleWidth;
         title.Foreground = look?.TextBrush ?? (Brush)FindResource("ProjectionTitleBrush");
         words.Text = layout.Pages[0];
         words.FontSize = layout.FontSize;
@@ -87,7 +88,7 @@ public sealed class SongSlideStage : Grid
         words.Foreground = SongSlideLook.TextBrush(style) ?? look?.TextBrush ?? (Brush)FindResource("ProjectionTextBrush");
         PageCount = layout.Pages.Count;
         page.FontSize = layout.IndicatorFontSize;
-        page.Foreground = look is null ? (Brush)FindResource("ProjectionIndicatorBrush") : ThemeColors.Frozen(new SolidColorBrush(look.TextColor) { Opacity = 0.75 });
+        page.Foreground = look?.TextBrush ?? (Brush)FindResource("ProjectionIndicatorBrush");
         page.Text = PageCount > 1 ? Loc.F("Projection_PageIndicator", 1, PageCount) : string.Empty;
         backdrop.TextArea = new Rect(layout.RootMargin.Left, layout.RootMargin.Top, layout.StageWidth, Math.Max(10, ActualHeight - (2 * layout.RootMargin.Top)));
     }
@@ -95,7 +96,8 @@ public sealed class SongSlideStage : Grid
     private static TextBlock Block(VerticalAlignment vertical, TextAlignment alignment) => new()
     {
         FontFamily = new FontFamily("Segoe UI"),
-        FontWeight = FontWeights.SemiBold,
+        FontWeight = ProjectionAutoFitEngine.BodyWeight,
+        LineStackingStrategy = LineStackingStrategy.BlockLineHeight,
         TextWrapping = TextWrapping.Wrap,
         TextAlignment = alignment,
         VerticalAlignment = vertical,
@@ -106,8 +108,8 @@ public sealed class SongSlideStage : Grid
 /// <summary>What a slide's style means in WPF, for the projector and the preview alike.</summary>
 public static class SongSlideLook
 {
-    /// <summary>"Bold" is the weight of every other song; without it the letters are thin.</summary>
-    public static FontWeight Weight(ChurchSlideStyle? style) => style is { Bold: false } ? FontWeights.Normal : ProjectionAutoFitEngine.BodyWeight;
+    /// <summary>"Bold" is the weight of every other text; without it, semi-bold (600): never thin.</summary>
+    public static FontWeight Weight(ChurchSlideStyle? style) => style is { Bold: false } ? FontWeights.SemiBold : ProjectionAutoFitEngine.BodyWeight;
 
     public static TextAlignment Alignment(ChurchSlideStyle? style) => style?.Align switch
     {

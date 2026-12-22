@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Text.RegularExpressions;
 using MessageFlow.Data;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
 namespace MessageFlow.Search;
@@ -39,6 +40,8 @@ public sealed partial class SermonSearchService(MessageFlowDbContext dbContext) 
     /// </para>
     /// </summary>
     private string? queryContentSourceFtsFilter;
+
+    private bool hasPrintedNumbers;
 
     public async Task<IReadOnlyList<SearchResult>> SearchAsync(
         string searchText,
@@ -260,7 +263,7 @@ public sealed partial class SermonSearchService(MessageFlowDbContext dbContext) 
             if (int.TryParse(generalText, out var generalNumber))
             {
                 generalClauses.Add("s.Year = $generalNumber");
-                generalClauses.Add("p.ParagraphNumber = $generalNumber");
+                generalClauses.Add(NumberCondition("$generalNumber"));
                 parameters.Add(new("$generalNumber", generalNumber));
             }
         }
@@ -291,7 +294,7 @@ public sealed partial class SermonSearchService(MessageFlowDbContext dbContext) 
 
         if (paragraphNumber is not null)
         {
-            clauses.Add("p.ParagraphNumber = $paragraphNumber");
+            clauses.Add(NumberCondition("$paragraphNumber"));
             parameters.Add(new("$paragraphNumber", paragraphNumber.Value));
         }
 
@@ -564,7 +567,7 @@ public sealed partial class SermonSearchService(MessageFlowDbContext dbContext) 
         if (hasNumber)
         {
             clauses.Add("s.Year = $number");
-            clauses.Add("p.ParagraphNumber = $number");
+            clauses.Add(NumberCondition("$number"));
         }
 
         return BuildBaseSelect(
@@ -1007,9 +1010,21 @@ public sealed partial class SermonSearchService(MessageFlowDbContext dbContext) 
     /// Builds a full-text column filter restricting the match to the sources currently in scope,
     /// and caches it for the running query. Returns null when no narrowing is possible or useful.
     /// </summary>
+    /// <summary>1.0.14: a number typed by the operator is the one printed in the PDF.</summary>
+    private string NumberCondition(string parameter) => PrintedParagraphNumbers.NumberCondition(parameter, hasPrintedNumbers);
+
     private async Task ResolveContentSourceFtsFilterAsync(CancellationToken cancellationToken)
     {
         queryContentSourceFtsFilter = null;
+        await dbContext.Database.OpenConnectionAsync(cancellationToken);
+        try
+        {
+            hasPrintedNumbers = PrintedParagraphNumbers.TableExists((SqliteConnection)dbContext.Database.GetDbConnection());
+        }
+        finally
+        {
+            await dbContext.Database.CloseConnectionAsync();
+        }
 
         if (queryContentSourceIds is null || queryContentSourceIds.Count == 0)
         {
@@ -1123,7 +1138,7 @@ public sealed partial class SermonSearchService(MessageFlowDbContext dbContext) 
         END
         """;
 
-    private static string BuildFilteredRankingOrder(
+    private string BuildFilteredRankingOrder(
         bool hasGeneralText,
         bool hasTitle,
         bool hasSermonCode,
@@ -1137,22 +1152,22 @@ public sealed partial class SermonSearchService(MessageFlowDbContext dbContext) 
         {
             if (hasSermonCode)
             {
-                cases.Add($"WHEN s.SermonCode COLLATE NOCASE = $sermonCodeExact AND p.ParagraphNumber = $paragraphNumber THEN {rank++}");
+                cases.Add($"WHEN s.SermonCode COLLATE NOCASE = $sermonCodeExact AND {NumberCondition("$paragraphNumber")} THEN {rank++}");
             }
 
             if (hasGeneralText)
             {
-                cases.Add($"WHEN s.SermonCode COLLATE NOCASE = $generalExact AND p.ParagraphNumber = $paragraphNumber THEN {rank++}");
-                cases.Add($"WHEN s.Title COLLATE NOCASE = $generalExact AND p.ParagraphNumber = $paragraphNumber THEN {rank++}");
-                cases.Add($"WHEN s.Title LIKE $generalPrefix ESCAPE '\\' AND p.ParagraphNumber = $paragraphNumber THEN {rank++}");
-                cases.Add($"WHEN s.Title LIKE $generalLike ESCAPE '\\' AND p.ParagraphNumber = $paragraphNumber THEN {rank++}");
+                cases.Add($"WHEN s.SermonCode COLLATE NOCASE = $generalExact AND {NumberCondition("$paragraphNumber")} THEN {rank++}");
+                cases.Add($"WHEN s.Title COLLATE NOCASE = $generalExact AND {NumberCondition("$paragraphNumber")} THEN {rank++}");
+                cases.Add($"WHEN s.Title LIKE $generalPrefix ESCAPE '\\' AND {NumberCondition("$paragraphNumber")} THEN {rank++}");
+                cases.Add($"WHEN s.Title LIKE $generalLike ESCAPE '\\' AND {NumberCondition("$paragraphNumber")} THEN {rank++}");
             }
 
             if (hasTitle)
             {
-                cases.Add($"WHEN s.Title COLLATE NOCASE = $titleExact AND p.ParagraphNumber = $paragraphNumber THEN {rank++}");
-                cases.Add($"WHEN s.Title LIKE $titlePrefix ESCAPE '\\' AND p.ParagraphNumber = $paragraphNumber THEN {rank++}");
-                cases.Add($"WHEN s.Title LIKE $title ESCAPE '\\' AND p.ParagraphNumber = $paragraphNumber THEN {rank++}");
+                cases.Add($"WHEN s.Title COLLATE NOCASE = $titleExact AND {NumberCondition("$paragraphNumber")} THEN {rank++}");
+                cases.Add($"WHEN s.Title LIKE $titlePrefix ESCAPE '\\' AND {NumberCondition("$paragraphNumber")} THEN {rank++}");
+                cases.Add($"WHEN s.Title LIKE $title ESCAPE '\\' AND {NumberCondition("$paragraphNumber")} THEN {rank++}");
             }
         }
 

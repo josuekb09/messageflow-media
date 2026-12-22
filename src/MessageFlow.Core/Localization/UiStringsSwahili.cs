@@ -43,10 +43,9 @@ public static class UiStringsSwahili
 
         // ---- Top toolbar ----
         ["Toolbar_SearchSermonsTooltip"] = "Tafuta mahubiri kwa kichwa, msimbo, kifungu, au namba ya ibara",
-        ["Toolbar_FontSizeTooltip"] = "Ukubwa wa maandishi ya onyesho",
-        ["Toolbar_DecreaseTextTooltip"] = "Punguza maandishi yanayoonyeshwa kwa 5% (Ctrl+-). Inasimama kwenye ukubwa mdogo zaidi unaosomeka.",
-        ["Toolbar_FitTextTooltip"] = "Rudi kwenye ulinganisho wa kiotomatiki na skrini ya kuonyesha (Ctrl+0)",
-        ["Toolbar_IncreaseTextTooltip"] = "Ongeza maandishi yanayoonyeshwa kwa 5% (Ctrl++). Inasimama kwenye ukubwa mkubwa zaidi unaotosha skrini.",
+        ["Toolbar_DecreaseTextTooltip"] = "Slaidi inayofuata ndogo kwa 5% (Ctrl+-). Iliyo kwenye skrini haibadiliki.",
+        ["Toolbar_FitTextTooltip"] = "Slaidi inayofuata kwa ukubwa wa kiotomatiki unaojaza skrini (Ctrl+0)",
+        ["Toolbar_IncreaseTextTooltip"] = "Slaidi inayofuata kubwa kwa 5% (Ctrl++). Iliyo kwenye skrini haibadiliki.",
         ["Toolbar_Fit"] = "Auto",
 
         // ---- Navigation / library ----
@@ -235,10 +234,6 @@ public static class UiStringsSwahili
         ["ContentType_Meeting"] = "Mkutano",
         ["ContentType_Book"] = "Kitabu",
         ["Status_NoResultsInLibrary"] = "Hakuna hati za {0} zilizopatikana kwa utafutaji huu.",
-        ["Font_Small"] = "Ndogo",
-        ["Font_Medium"] = "Wastani",
-        ["Font_Large"] = "Kubwa",
-        ["Font_ExtraLarge"] = "Kubwa sana",
         ["Confirm_ClearHistory"] = "Ungependa kufuta historia yote ya onyesho? Hii haitafuta mahubiri, aya za Biblia, vipendwa, wala vyanzo.",
         ["Confirm_ClearHistoryTitle"] = "Futa historia",
         ["ImportBible_SuggestedFile"] = "Folda inayopendekezwa: Documents\\Bible",

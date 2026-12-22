@@ -87,6 +87,7 @@ internal sealed partial class Runner
         Check(language, "open-long", () => OpenByCode(data.LongCode, "open-long"));
         Check(language, "open-longest", () => OpenByCode(data.LongestCode, "longest-sermon-open"));
         Check(language, "this-sermon-find", () => ThisSermonFind(data.FindWord));
+        Check(language, "printed-number", () => PrintedNumber(language.Code));
         Check(language, "project-arrows-30", () => ProjectAndStep(30));
         Check(language, "favorite-paragraph", AddFavorite);
 
@@ -235,6 +236,73 @@ internal sealed partial class Runner
             TimeSpan.FromSeconds(5), "the find box did not keep the word or the sermon closed");
         Thread.Sleep(500);
         Log($"this sermon: chip lit={IsChecked("ThisSermonChip")}, status '{Shorten(TryFind("StatusBarText")?.Name ?? "")}'");
+        Keyboard.Type(VirtualKeyShort.ESCAPE);
+    }
+
+    /// <summary>1.0.14: the number typed is the one printed in the PDF; printed twice, both places are offered.</summary>
+    private void PrintedNumber(string language)
+    {
+        var (code, typed, label, places) = language switch
+        {
+            "sw" => ("SWA62-0318", "17", "17", 2),
+            "fr" => ("FRN57-1002", "500", "499-500", 1),
+            _ => ("64-0823M", "33", "33", 1)
+        };
+        OpenByCode(code, "open-printed-number");
+        Foreground();
+        Find("ParagraphResultsList").Focus();
+        Keyboard.TypeSimultaneously(VirtualKeyShort.CONTROL, VirtualKeyShort.KEY_F);
+        WaitUntil(() => TryFind("SermonWithinSearchBox")?.Properties.HasKeyboardFocus.ValueOrDefault == true,
+            TimeSpan.FromSeconds(5), "Ctrl+F did not open 'This sermon'");
+        Keyboard.Type(typed);
+        string Selected() => Find("ParagraphResultsList").Patterns.Selection.Pattern.Selection.Value
+            .SelectMany(item => item.FindAllDescendants(cf => cf.ByControlType(ControlType.Text))).FirstOrDefault()?.Name ?? "";
+        WaitUntil(() => Selected().EndsWith(" " + label, StringComparison.Ordinal), TimeSpan.FromSeconds(10), $"paragraph {label} was not selected: '{Selected()}'");
+        AutomationElement[] Choices() => window!.FindAllDescendants(cf => cf.ByAutomationId("PrintedNumberChoice"));
+        var choices = Choices();
+        if (choices.Length != (places > 1 ? places : 0))
+        {
+            throw new StepFailure($"{choices.Length} places offered for {typed}, expected {(places > 1 ? places : 0)}");
+        }
+
+        Screenshot($"printed-number-{language}");
+        if (places > 1)
+        {
+            var secondStart = choices[1].Name[(choices[1].Name.IndexOf(": ", StringComparison.Ordinal) + 2)..];
+            choices[1].AsButton().Invoke();
+            Thread.Sleep(700);
+            var second = Selected();
+            if (!second.EndsWith(" " + label, StringComparison.Ordinal))
+            {
+                throw new StepFailure($"the second place selected '{second}'");
+            }
+
+            Screenshot($"printed-number-{language}-second");
+
+            // The keyboard is back in the find box: Enter projects the chosen place, Escape only
+            // closes the find and the sermon stays open.
+            WaitUntil(() => TryFind("SermonWithinSearchBox")?.Properties.HasKeyboardFocus.ValueOrDefault == true,
+                TimeSpan.FromSeconds(5), "after the choice the keyboard is not in the find box");
+            Keyboard.Type(VirtualKeyShort.ENTER);
+            WaitUntil(() => TopLevelWindowCount() >= 2, TimeSpan.FromSeconds(10), "Enter after the choice did not project");
+            projectionExpected = true;
+            var expected = secondStart[..Math.Min(25, secondStart.Length)];
+            WaitUntil(() => ProjectionText().Contains(expected, StringComparison.Ordinal), TimeSpan.FromSeconds(5),
+                $"Enter projected '{Shorten(ProjectionText())}' instead of the chosen place '{expected}'");
+            Foreground();
+            TryFind("SermonWithinSearchBox")?.Focus();
+            Keyboard.Type(VirtualKeyShort.ESCAPE);
+            Thread.Sleep(500);
+            if (TryFind("SermonWithinSearchBox") is not { IsOffscreen: false })
+            {
+                throw new StepFailure("Escape after the choice left the sermon");
+            }
+
+            Log($"printed number: {code} {typed} -> chosen place projected with Enter, Escape kept the sermon open");
+            return;
+        }
+
+        Log($"printed number: {code} {typed} -> '{Selected()}', {places} place(s)");
         Keyboard.Type(VirtualKeyShort.ESCAPE);
     }
 

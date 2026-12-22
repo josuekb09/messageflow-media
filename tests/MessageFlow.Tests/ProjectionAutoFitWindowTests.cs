@@ -31,6 +31,9 @@ public sealed class ProjectionAutoFitWindowTests : IDisposable
     private const double VerticalCentrePixels = 1.0;
     private const double HorizontalCentreFraction = 0.02;
 
+    // A last line without a descender leaves about a quarter of the size empty under its letters.
+    private const double GlyphCentreFraction = 0.25;
+
     private readonly string databasePath = Path.Combine(Path.GetTempPath(), $"mf-tests-{Guid.NewGuid():N}.db");
     private readonly ServiceProvider provider;
 
@@ -140,11 +143,18 @@ public sealed class ProjectionAutoFitWindowTests : IDisposable
                 var stageHeight = stage.ActualHeight;
                 var left = ink.Left;
                 var right = stageWidth - ink.Right;
-                var top = ink.Top;
-                var bottom = stageHeight - ink.Bottom;
+                // Vertically, a caret rectangle is the font's natural cell (about 1.33 x the size), taller than
+                // the 1.2 line really drawn, so it says nothing about what the room sees. The line boxes give
+                // the centring and the drawn glyphs give the edges.
+                var toStage = body.TransformToAncestor(stage);
+                var lines = toStage.TransformBounds(new Rect(0, 0, body.ActualWidth, body.ActualHeight));
+                var glyphs = toStage.TransformBounds(DrawnGlyphBounds(body));
+                var top = glyphs.Top;
+                var bottom = stageHeight - glyphs.Bottom;
 
                 var inside = left >= -InsidePixels && right >= -InsidePixels && top >= -InsidePixels && bottom >= -InsidePixels;
-                var verticalCentred = Math.Abs(top - bottom) <= VerticalCentrePixels;
+                var lineBoxOffset = Math.Abs(lines.Top - (stageHeight - lines.Bottom));
+                var verticalCentred = lineBoxOffset <= VerticalCentrePixels && Math.Abs(top - bottom) <= GlyphCentreFraction * body.FontSize;
                 var horizontalCentred = Math.Abs(left - right) <= HorizontalCentreFraction * stageWidth;
 
                 if (!inside || !verticalCentred || !horizontalCentred)
@@ -153,7 +163,7 @@ public sealed class ProjectionAutoFitWindowTests : IDisposable
                         $"[{kind} {windowWidth:0}x{windowHeight:0}] page {page + 1}/{pageCount}: " +
                         $"text {ink.Width:0.#} x {ink.Height:0.#} in stage {stageWidth:0.#} x {stageHeight:0.#}; " +
                         $"margins left {left:0.#}, right {right:0.#}, top {top:0.#}, bottom {bottom:0.#}; " +
-                        $"inside={inside}, vertical centred={verticalCentred} (|top-bottom|={Math.Abs(top - bottom):0.#} px, max {VerticalCentrePixels}), " +
+                        $"inside={inside}, vertical centred={verticalCentred} (lines {lineBoxOffset:0.#} px, max {VerticalCentrePixels}; glyphs {Math.Abs(top - bottom):0.#} px, max {GlyphCentreFraction * body.FontSize:0.#}), " +
                         $"horizontal centred={horizontalCentred} (|left-right|={Math.Abs(left - right):0.#} px, max {HorizontalCentreFraction * stageWidth:0.#}); " +
                         $"font {body.FontSize:0.#} px, align {body.TextAlignment}");
                 }
@@ -173,6 +183,26 @@ public sealed class ProjectionAutoFitWindowTests : IDisposable
         root.InvalidateArrange();
         root.Arrange(new Rect(0, 0, width, height));
         root.UpdateLayout();
+    }
+
+    /// <summary>Bounding box, in the text block's coordinates, of the glyphs WPF really draws.</summary>
+    private static Rect DrawnGlyphBounds(TextBlock body)
+    {
+        var bounds = Rect.Empty;
+        void Visit(System.Windows.Media.DrawingGroup group)
+        {
+            foreach (var drawing in group.Children)
+            {
+                if (drawing is System.Windows.Media.DrawingGroup child) Visit(child);
+                else if (drawing is System.Windows.Media.GlyphRunDrawing run && !run.Bounds.IsEmpty) bounds.Union(run.Bounds);
+            }
+        }
+
+        var drawn = System.Windows.Media.VisualTreeHelper.GetDrawing(body);
+        Assert.NotNull(drawn);
+        Visit(drawn);
+        Assert.False(bounds.IsEmpty, "The text block drew no glyphs.");
+        return bounds;
     }
 
     /// <summary>Bounding box, in stage coordinates, of every non-blank character WPF drew in the text block.</summary>

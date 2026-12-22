@@ -109,7 +109,7 @@ public sealed class ChurchSongEditorTests
         const string Words = "Glory to the Lamb\nfor ever and ever";
         ProjectionLayoutResult Layout(double size = 1, bool bold = true, bool italic = false, string words = Words) =>
             ProjectionAutoFitEngine.CalculateLayout(ProjectionContentType.Song, "Song", "", words, 1920, 1080,
-                sizePresetFactor: size, weight: SongSlideLook.Weight(new ChurchSlideStyle { Bold = bold }), italic: italic);
+                slideSizeFactor: size, weight: SongSlideLook.Weight(new ChurchSlideStyle { Bold = bold }), italic: italic);
 
         var normal = ProjectionAutoFitEngine.CalculateLayout(ProjectionContentType.Song, "Song", "", Words, 1920, 1080);
         Assert.Equal(normal, Layout());

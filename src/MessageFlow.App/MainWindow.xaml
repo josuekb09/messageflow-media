@@ -13,8 +13,8 @@
         Icon="pack://application:,,,/Assets/MessageFlow.ico"
         Height="720"
         Width="1180"
-        MinHeight="600"
-        MinWidth="1000"
+        MinHeight="380"
+        MinWidth="640"
         WindowStartupLocation="CenterScreen"
         ShowInTaskbar="True"
         ShowActivated="True"
@@ -170,7 +170,10 @@
         <KeyBinding Key="C" Modifiers="Control" Command="{Binding CopyCommand}" />
     </Window.InputBindings>
 
-    <Grid>
+    <!-- WorkspaceHost is the room the window really has; WorkspaceRoot is shrunk as a whole when that
+         room is smaller than the layout needs (a small screen enlarged to 125 or 150 %). -->
+    <Grid x:Name="WorkspaceHost" SizeChanged="WorkspaceHost_SizeChanged">
+    <Grid x:Name="WorkspaceRoot">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
@@ -198,6 +201,7 @@
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
 
                 <StackPanel Grid.Column="0"
@@ -258,7 +262,7 @@
                      binds the same SelectedSourceFilter and SelectedYear state. Two controls for
                      one filter left the operator unsure which one was in effect. -->
 
-                <!-- 1.0.13: the S / M / L / XL default size is in Settings; A- / Fit / A+ stay here. -->
+                <!-- 1.0.14: automatic size fills the screen; A- / Auto / A+ are for the next slide only. -->
 
                 <Button Content="A-"
                         Style="{StaticResource GhostButtonStyle}"
@@ -290,9 +294,22 @@
                         FontSize="14"
                         ToolTip="{loc:Tr Toolbar_IncreaseTextTooltip}" />
 
-                <!-- 1.0.13: one language, the theme and the other settings are in Settings (bottom right),
-                     out of reach of the arrow keys used during the service. -->
                 </WrapPanel>
+
+                <!-- 1.0.14: Settings in the top bar, in a column of its own: never wrapped, never below
+                     the bottom of the screen. Not focusable: out of reach of the service's arrow keys. -->
+                <Button Grid.Column="2"
+                        Style="{StaticResource GhostButtonStyle}"
+                        Content="{loc:Tr Settings_Button}"
+                        AutomationProperties.AutomationId="SettingsButton"
+                        VerticalAlignment="Top"
+                        MinHeight="48"
+                        Margin="0,0,0,6"
+                        Padding="14,0"
+                        FontSize="13"
+                        Focusable="False"
+                        Click="Settings_Click"
+                        ToolTip="{loc:Tr Settings_ButtonTooltip}" />
             </Grid>
         </Border>
 
@@ -2055,6 +2072,7 @@
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
                             <!-- Author, library and document type of the open document. -->
                             <TextBlock x:Name="RightPanelReadingMeta"
@@ -2101,6 +2119,30 @@
                                        Foreground="{DynamicResource MutedTextBrush}"
                                        FontSize="12"
                                        TextWrapping="Wrap" />
+                            <!-- 1.0.14: the PDF prints this number more than once; the operator picks the place. -->
+                            <ItemsControl Grid.Row="4"
+                                          x:Name="PrintedNumberChoicesList"
+                                          ItemsSource="{Binding PrintedNumberChoices}"
+                                          Focusable="False"
+                                          Visibility="{Binding HasPrintedNumberChoices, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Button Margin="0,5,0,0"
+                                                HorizontalContentAlignment="Left"
+                                                Command="{Binding DataContext.ChoosePrintedNumberCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                CommandParameter="{Binding}"
+                                                Click="PrintedNumberChoice_Click"
+                                                AutomationProperties.AutomationId="PrintedNumberChoice"
+                                                AutomationProperties.Name="{Binding AccessibleName}"
+                                                Style="{StaticResource RightPanelButtonStyle}">
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Place, Mode=OneWay}" FontWeight="SemiBold" />
+                                                <TextBlock Text="{Binding Start, Mode=OneWay}" TextWrapping="Wrap" />
+                                            </StackPanel>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
                         </Grid>
                     </StackPanel>
 
@@ -2732,19 +2774,8 @@
                            Foreground="{DynamicResource AccentBrush}"
                            FontSize="13"
                            FontWeight="SemiBold" />
-
-                <Button Grid.Column="2"
-                        Style="{StaticResource GhostButtonStyle}"
-                        Content="{loc:Tr Settings_Button}"
-                        AutomationProperties.AutomationId="SettingsButton"
-                        Margin="16,0,0,0"
-                        MinHeight="32"
-                        Padding="14,5"
-                        FontSize="12"
-                        Focusable="False"
-                        Click="Settings_Click"
-                        ToolTip="{loc:Tr Settings_ButtonTooltip}" />
             </Grid>
         </Border>
+    </Grid>
     </Grid>
 </Window>

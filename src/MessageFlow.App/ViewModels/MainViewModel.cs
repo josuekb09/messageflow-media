@@ -89,15 +89,11 @@ public sealed partial class MainViewModel : ObservableObject
     private BibleVerseResultViewModel? selectedBibleVerse;
     private BibleNavigationItemViewModel? selectedBibleNavigationItem;
     private SourceDiagnosticsViewModel selectedSourceDetails = SourceDiagnosticsViewModel.None;
-    private ProjectionFontSizeOption? selectedProjectionFontSize;
+    /// <summary>A- / A+ steps of the text on the projector now.</summary>
     private int projectionFontScaleStep;
-    private bool projectionAtLargestFit;
-    private bool projectionAtSmallestReadable;
 
-    /// <summary>Size on the screen divided by the size asked for: below 1 when a long text was reduced to fit.</summary>
-    private double projectionShownFraction = 1;
-    private double projectionFontSizeAdjustment;
-    private bool projectionFontSizeUsesSafeFit = true;
+    /// <summary>A- / A+ steps asked for the next slide; null = nothing asked (automatic size).</summary>
+    private int? nextProjectionFontScaleStep;
     private int projectionPageIndex;
     private int projectionPageCount;
     private ProjectedContentSnapshot? activeProjectionContent;
@@ -129,6 +125,7 @@ public sealed partial class MainViewModel : ObservableObject
     private List<ParagraphResultViewModel> allParagraphResults = [];
     private List<ParagraphResultViewModel> focusedSermonParagraphs = [];
     private List<ParagraphResultViewModel> sermonWithinMatches = [];
+    private IReadOnlyList<PrintedNumberChoice> printedNumberChoices = [];
     private string sermonWithinSearchAppliedText = string.Empty;
     private int? sermonWithinSearchAppliedSermonId;
     private int sermonWithinMatchIndex = -1;
@@ -222,10 +219,10 @@ public sealed partial class MainViewModel : ObservableObject
         RefreshProjectionDisplaysCommand = new RelayCommand(RefreshProjectionDisplayOptions);
         DecreaseProjectionTextSizeCommand = new RelayCommand(
             DecreaseProjectionTextSize,
-            () => projectionFontScaleStep > MinProjectionFontScaleStep && !projectionAtSmallestReadable);
+            () => NextProjectionFontScaleStep > MinProjectionFontScaleStep);
         IncreaseProjectionTextSizeCommand = new RelayCommand(
             IncreaseProjectionTextSize,
-            () => projectionFontScaleStep < MaxProjectionFontScaleStep && !projectionAtLargestFit);
+            () => NextProjectionFontScaleStep < MaxProjectionFontScaleStep);
         ResetProjectionTextSizeCommand = new RelayCommand(ResetProjectionTextSize);
         PreviousProjectionPageCommand = new RelayCommand(
             RequestPreviousProjectionPage,
@@ -236,6 +233,7 @@ public sealed partial class MainViewModel : ObservableObject
         PreviousSermonWithinMatchCommand = new RelayCommand(
             () => _ = SelectPreviousSermonWithinMatchAsync(),
             CanNavigateSermonWithinMatches);
+        ChoosePrintedNumberCommand = new RelayCommand<PrintedNumberChoice>(ChoosePrintedNumber);
         NextSermonWithinMatchCommand = new RelayCommand(
             () => _ = SelectNextSermonWithinMatchAsync(),
             CanNavigateSermonWithinMatches);
@@ -349,7 +347,6 @@ public sealed partial class MainViewModel : ObservableObject
 
     public ObservableCollection<SongSectionViewModel> SongSections { get; } = [];
 
-    public ObservableCollection<ProjectionFontSizeOption> ProjectionFontSizes { get; } = [];
 
     public RelayCommand PreviousParagraphCommand { get; }
 
@@ -425,6 +422,8 @@ public sealed partial class MainViewModel : ObservableObject
     public RelayCommand PreviousSermonWithinMatchCommand { get; }
 
     public RelayCommand NextSermonWithinMatchCommand { get; }
+
+    public RelayCommand<PrintedNumberChoice> ChoosePrintedNumberCommand { get; }
 
     public RelayCommand ClearSermonWithinSearchCommand { get; }
 
@@ -873,35 +872,6 @@ public sealed partial class MainViewModel : ObservableObject
         private set => SetProperty(ref selectedSourceDetails, value);
     }
 
-    public ProjectionFontSizeOption? SelectedProjectionFontSize
-    {
-        get => selectedProjectionFontSize;
-        set
-        {
-            if (SetProperty(ref selectedProjectionFontSize, value))
-            {
-                if (value is not null && !loadingProjectionSizes)
-                {
-                    ProjectionSizePreference.Save(value.Key);
-                }
-
-                OnPropertyChanged(nameof(ProjectionSizePresetFactor));
-                projectionFontScaleStep = 0;
-                projectionFontSizeAdjustment = 0;
-                projectionFontSizeUsesSafeFit = true;
-                OnPropertyChanged(nameof(ProjectionFontScaleStep));
-                OnPropertyChanged(nameof(ProjectionFontScaleMultiplier));
-                OnPropertyChanged(nameof(IsProjectionFontAuto));
-                OnPropertyChanged(nameof(ProjectionFontSize));
-                OnPropertyChanged(nameof(ProjectionLineHeight));
-                OnPropertyChanged(nameof(ProjectionFontSizeOffset));
-                OnPropertyChanged(nameof(SermonProjectionFontSize));
-                OnPropertyChanged(nameof(IsProjectionFontSizeUsingSafeFit));
-                RaiseProjectionTextSizeCommandStates();
-            }
-        }
-    }
-
     public string StatusText
     {
         get => statusText;
@@ -1152,6 +1122,33 @@ public sealed partial class MainViewModel : ObservableObject
 
     public int FocusedSermonMatchCount => sermonWithinMatches.Count;
 
+    /// <summary>1.0.14: the places to choose from when the PDF prints the typed number more than once.</summary>
+    public IReadOnlyList<PrintedNumberChoice> PrintedNumberChoices
+    {
+        get => printedNumberChoices;
+        private set
+        {
+            if (printedNumberChoices.Count + value.Count > 0 && SetProperty(ref printedNumberChoices, value))
+            {
+                OnPropertyChanged(nameof(HasPrintedNumberChoices));
+            }
+        }
+    }
+
+    public bool HasPrintedNumberChoices => printedNumberChoices.Count > 0;
+
+    private void ChoosePrintedNumber(PrintedNumberChoice? choice)
+    {
+        if (choice is null || choice.Paragraph.SermonId != focusedSermonId)
+        {
+            return;
+        }
+
+        sermonWithinMatchIndex = choice.Position - 1;
+        SelectedParagraph = choice.Paragraph;
+        SermonWithinSearchStatus = Loc.F("SermonFind_GoTo", $"{choice.Paragraph.NumberText} ({choice.Place})");
+    }
+
     public bool CanShowSelectionNavigation => IsBibleMode || IsSongsMode || IsSermonReadingMode;
 
     public string SermonReadingHeader => focusedSermon is null
@@ -1262,7 +1259,7 @@ public sealed partial class MainViewModel : ObservableObject
                         : $"{SelectedSongSection.SectionLabel} | {SelectedSong?.FileName ?? Loc.T("Song_Source")}"
             : SelectedParagraph is null
                 ? Loc.T("Sermon_SearchHintShort")
-                : $"{SelectedParagraph.MetadataLine} | {Loc.F("Sermon_ParagraphLabel", SelectedParagraph.ParagraphNumber)}";
+                : $"{SelectedParagraph.MetadataLine} | {SelectedParagraph.ParagraphLabel}";
 
     public string PreviewText =>
         IsBibleMode
@@ -1296,7 +1293,7 @@ public sealed partial class MainViewModel : ObservableObject
                 text = text[..(cut > 80 ? cut : 160)] + " …";
             }
 
-            return Loc.F("Preview_NextParagraph", next.ParagraphNumber, text);
+            return Loc.F("Preview_NextParagraph", next.NumberText, text);
         }
     }
 
@@ -1322,7 +1319,7 @@ public sealed partial class MainViewModel : ObservableObject
             ? $"{SelectedSongSection.SectionLabel} | {SelectedSong?.FileName ?? Loc.T("Song_Source")}"
             : SelectedParagraph is null
             ? Loc.T("Sermon_SearchHintShort")
-            : $"{SelectedParagraph.MetadataLine} | {Loc.F("Sermon_ParagraphLabel", SelectedParagraph.ParagraphNumber)}";
+            : $"{SelectedParagraph.MetadataLine} | {SelectedParagraph.ParagraphLabel}";
 
     public string ProjectionParagraphTitle =>
         ActiveProjectionContent?.Title ?? "MessageFlow";
@@ -1338,25 +1335,29 @@ public sealed partial class MainViewModel : ObservableObject
         get => activeProjectionContent;
         private set
         {
+            // 1.0.14: the size is decided before the slide is shown. A- and A+ pressed since the last
+            // slide are for this one only; the one after is automatic again.
+            var sameSlide = Equals(activeProjectionContent, value);
+            var sizeChanged = false;
+            if (value is not null)
+            {
+                var step = nextProjectionFontScaleStep ?? (sameSlide ? projectionFontScaleStep : 0);
+                sizeChanged = step != projectionFontScaleStep;
+                projectionFontScaleStep = step;
+                nextProjectionFontScaleStep = null;
+            }
+
+            if (sameSlide && sizeChanged)
+            {
+                // Projected again with another size.
+                RaiseProjectionTextSizeProperties();
+                OnPropertyChanged(nameof(ActiveProjectionContent));
+                return;
+            }
+
             if (SetProperty(ref activeProjectionContent, value))
             {
-                // Every new screen starts at its own auto-fit size: an A- or A+ made for the
-                // previous section, verse or paragraph never carries over to the next one.
-                if (projectionFontScaleStep != 0)
-                {
-                    projectionFontScaleStep = 0;
-                    projectionFontSizeAdjustment = 0;
-                    projectionFontSizeUsesSafeFit = true;
-                    OnPropertyChanged(nameof(ProjectionFontScaleStep));
-                    OnPropertyChanged(nameof(ProjectionFontScaleMultiplier));
-                    OnPropertyChanged(nameof(IsProjectionFontAuto));
-                    OnPropertyChanged(nameof(ProjectionFontSize));
-                    OnPropertyChanged(nameof(ProjectionLineHeight));
-                    OnPropertyChanged(nameof(ProjectionFontSizeOffset));
-                    OnPropertyChanged(nameof(SermonProjectionFontSize));
-                    OnPropertyChanged(nameof(IsProjectionFontSizeUsingSafeFit));
-                }
-
+                RaiseProjectionTextSizeProperties();
                 OnPropertyChanged(nameof(ProjectionParagraphTitle));
                 OnPropertyChanged(nameof(ProjectionParagraphNumber));
                 OnPropertyChanged(nameof(SelectedParagraphText));
@@ -1378,28 +1379,16 @@ public sealed partial class MainViewModel : ObservableObject
 
     public int ProjectionFontScaleStep => projectionFontScaleStep;
 
-    /// <summary>S / M / L / XL as a factor of the base projection size (ProjectionSizeRule).</summary>
-    public double ProjectionSizePresetFactor => SelectedProjectionFontSize?.Factor ?? 1.0;
+    /// <summary>Size of the text on the projector as a share of the automatic size.</summary>
+    public double ProjectionFontScaleMultiplier => 1.0 + (projectionFontScaleStep * ProjectionFontScaleStepRatio);
 
-    private bool loadingProjectionSizes;
+    /// <summary>Steps the next slide will have: what A- / A+ asked for, else the automatic size.</summary>
+    public int NextProjectionFontScaleStep => nextProjectionFontScaleStep ?? 0;
 
-    public double ProjectionFontScaleMultiplier => Math.Max(0.5, 1.0 + (projectionFontScaleStep * ProjectionFontScaleStepRatio));
+    public double NextProjectionFontScaleMultiplier => 1.0 + (NextProjectionFontScaleStep * ProjectionFontScaleStepRatio);
 
-    public bool IsProjectionFontAuto => projectionFontScaleStep == 0;
-
-    public double ProjectionFontSize =>
-        Math.Max(24, (SelectedProjectionFontSize?.FontSize ?? 62) * ProjectionFontScaleMultiplier);
-
-    public double ProjectionLineHeight =>
-        ProjectionFontSize * ((SelectedProjectionFontSize?.LineHeight ?? 76) / (SelectedProjectionFontSize?.FontSize ?? 62));
-
-    // Fit is zero offset. Manual controls move in 5% increments relative to the measured safe auto-fit.
-    public double ProjectionFontSizeOffset => projectionFontScaleStep;
-
-    public bool IsProjectionFontSizeUsingSafeFit => projectionFontScaleStep == 0;
-
-    public double SermonProjectionFontSize =>
-        Math.Clamp(Math.Clamp(60 + ((SelectedProjectionFontSize?.FontSize ?? 62) - 62), 48, 108) * ProjectionFontScaleMultiplier, 32, 120);
+    /// <summary>The next slide is shown at the automatic size (it fills the screen).</summary>
+    public bool IsProjectionFontAuto => NextProjectionFontScaleStep == 0;
 
     public string FavoriteButtonText =>
         IsBibleMode
@@ -2267,7 +2256,7 @@ public sealed partial class MainViewModel : ObservableObject
 
         StatusText = SelectedParagraph is null
             ? Loc.T("Sermon_SearchHintShort")
-            : Loc.F("Status_SelectedParagraph", SelectedParagraph.ParagraphNumber);
+            : Loc.F("Status_SelectedParagraph", SelectedParagraph.NumberText);
     }
 
     public void SetSermonWorkspaceActive(bool active)
@@ -2341,7 +2330,7 @@ public sealed partial class MainViewModel : ObservableObject
 
         StatusText = SelectedParagraph is null
             ? Loc.T("Sermon_SearchHintShort")
-            : Loc.F("Status_SelectedParagraph", SelectedParagraph.ParagraphNumber);
+            : Loc.F("Status_SelectedParagraph", SelectedParagraph.NumberText);
     }
 
     public async Task BackupDatabaseAsync()
@@ -4139,6 +4128,7 @@ public sealed partial class MainViewModel : ObservableObject
         sermonWithinSearchDebounce?.Cancel();
         Interlocked.Increment(ref sermonWithinSearchRequestVersion);
         sermonWithinMatches = [];
+        PrintedNumberChoices = [];
         sermonWithinSearchAppliedText = string.Empty;
         sermonWithinSearchAppliedSermonId = null;
         sermonWithinMatchIndex = -1;
@@ -4648,6 +4638,7 @@ public sealed partial class MainViewModel : ObservableObject
         cancellationToken.ThrowIfCancellationRequested();
 
         sermonWithinMatches = [];
+        PrintedNumberChoices = [];
         sermonWithinMatchIndex = -1;
         OnPropertyChanged(nameof(FocusedSermonMatchCount));
 
@@ -4684,10 +4675,10 @@ public sealed partial class MainViewModel : ObservableObject
         var typedNumber = queryText.Trim().TrimStart('§', '#').Trim();
         if (typedNumber.Length is > 0 and <= 4 && typedNumber.All(char.IsDigit))
         {
-            var target = found.GoToParagraph is { } number
-                ? inSermon.FirstOrDefault(paragraph => paragraph.ParagraphNumber == number)
-                : null;
-            sermonWithinMatches = target is null ? [] : [target];
+            // 1.0.14: the number printed in the PDF. Two places when the PDF prints it twice.
+            var targets = FindByPrintedNumber(inSermon, int.Parse(typedNumber, CultureInfo.InvariantCulture));
+            var target = targets.FirstOrDefault();
+            sermonWithinMatches = targets;
             sermonWithinMatchIndex = target is null ? -1 : 0;
             OnPropertyChanged(nameof(FocusedSermonMatchCount));
             if (target is null)
@@ -4697,7 +4688,12 @@ public sealed partial class MainViewModel : ObservableObject
             else
             {
                 SelectedParagraph = target;
-                SermonWithinSearchStatus = Loc.F("SermonFind_GoTo", target.ParagraphNumber);
+                PrintedNumberChoices = targets.Count > 1
+                    ? targets.Select((paragraph, index) => new PrintedNumberChoice(paragraph, index + 1, targets.Count)).ToList()
+                    : [];
+                SermonWithinSearchStatus = targets.Count > 1
+                    ? Loc.F("SermonFind_NumberTwice", typedNumber, targets.Count)
+                    : Loc.F("SermonFind_GoTo", target.NumberText);
             }
 
             RaiseSermonWithinSearchCommandStates();
@@ -4725,9 +4721,27 @@ public sealed partial class MainViewModel : ObservableObject
         RaiseSermonWithinSearchCommandStates();
     }
 
+    /// <summary>
+    /// The paragraphs carrying this printed number. The PDF never prints "1" on an opening
+    /// paragraph; "1" then goes to the opening, which is shown as having no printed number.
+    /// </summary>
+    internal static List<ParagraphResultViewModel> FindByPrintedNumber(IReadOnlyList<ParagraphResultViewModel> inSermon, int typed)
+    {
+        var found = inSermon.Where(paragraph => PrintedParagraphNumbers.Answers(paragraph.ParagraphId, paragraph.ParagraphNumber, typed)).ToList();
+        if (found.Count == 0 && typed == 1 &&
+            inSermon.FirstOrDefault() is { } opening &&
+            PrintedParagraphNumbers.For(opening.ParagraphId) is { Numbers.Count: 0 })
+        {
+            found.Add(opening);
+        }
+
+        return found;
+    }
+
     private void InvalidateSermonWithinSearchResults(string queryText)
     {
         sermonWithinMatches = [];
+        PrintedNumberChoices = [];
         sermonWithinSearchAppliedText = string.Empty;
         sermonWithinSearchAppliedSermonId = null;
         sermonWithinMatchIndex = -1;
@@ -4839,9 +4853,9 @@ public sealed partial class MainViewModel : ObservableObject
             ? Loc.T("Msg_OneMatch")
             : Loc.F("Msg_ManyMatches", sermonWithinMatches.Count);
         // "3 results: §12, §45, §88 - paragraph 45 selected. Enter: project"
-        var numbers = string.Join(", ", sermonWithinMatches.Take(15).Select(match => "§" + match.ParagraphNumber)) +
+        var numbers = string.Join(", ", sermonWithinMatches.Take(15).Select(match => "§" + match.NumberText)) +
                       (sermonWithinMatches.Count > 15 ? ", …" : string.Empty);
-        return Loc.F("SermonFind_Status", matchCountText, numbers, paragraph.ParagraphNumber);
+        return Loc.F("SermonFind_Status", matchCountText, numbers, paragraph.NumberText);
     }
 
     private static string BuildSermonIdentity(SermonResultViewModel sermon)
@@ -4918,6 +4932,7 @@ public sealed partial class MainViewModel : ObservableObject
         sermonWithinSearchDebounce?.Cancel();
         Interlocked.Increment(ref sermonWithinSearchRequestVersion);
         sermonWithinMatches = [];
+        PrintedNumberChoices = [];
         sermonWithinSearchAppliedText = string.Empty;
         sermonWithinSearchAppliedSermonId = null;
         sermonWithinMatchIndex = -1;
@@ -5094,12 +5109,12 @@ public sealed partial class MainViewModel : ObservableObject
         {
             if (TrySetLiveProjection(CreateSermonSnapshot(SelectedParagraph)))
             {
-                StatusText = Loc.F("Msg_ProjectingParagraph", SelectedParagraph.ParagraphNumber);
+                StatusText = Loc.F("Msg_ProjectingParagraph", SelectedParagraph.NumberText);
             }
         }
         else
         {
-            StatusText = Loc.F("Msg_SelectedParagraph", SelectedParagraph.ParagraphNumber);
+            StatusText = Loc.F("Msg_SelectedParagraph", SelectedParagraph.NumberText);
         }
 
         return Task.CompletedTask;
@@ -5381,52 +5396,26 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Called before the projection window shows another continuation page of the same text, so
-    /// that page also starts at the auto-fit size. Returns true when an A- or A+ was undone.
+    /// Called before the projection window shows another page of the same text: a page is a new
+    /// slide, so an A-, A+ or Auto pressed meanwhile applies to it. True when the size changes.
     /// </summary>
-    public bool ResetProjectionTextSizeForNewScreen()
+    public bool TakeTextSizeForNextPage()
     {
-        if (projectionFontScaleStep == 0)
+        if (nextProjectionFontScaleStep is not { } step)
         {
             return false;
         }
 
-        projectionFontScaleStep = 0;
-        ApplyFontScaleChange();
-        return true;
+        nextProjectionFontScaleStep = null;
+        var changed = step != projectionFontScaleStep;
+        projectionFontScaleStep = step;
+        RaiseProjectionTextSizeProperties();
+        return changed;
     }
 
     public void ClearProjectionPageState()
     {
         ReportProjectionPageState(0, 0);
-        ReportProjectionFitState(isPaginated: false, atLargestFit: false, atSmallestReadable: false);
-    }
-
-    /// <summary>
-    /// Called by the projection window after each layout so A+ and A- are only enabled while
-    /// they can still change what the congregation sees.
-    /// </summary>
-    public void ReportProjectionFitState(bool isPaginated, bool atLargestFit, bool atSmallestReadable, double shownFraction = 1)
-    {
-        projectionShownFraction = shownFraction is > 0 and < 1 ? shownFraction : 1;
-
-        // On a single screen the size is already capped at the largest fit, so a positive step
-        // does nothing; keeping it would make the next A- presses look dead.
-        if (!isPaginated && atLargestFit && projectionFontScaleStep > 0)
-        {
-            projectionFontScaleStep = 0;
-            ApplyFontScaleChange();
-        }
-
-        if (projectionAtLargestFit == atLargestFit && projectionAtSmallestReadable == atSmallestReadable)
-        {
-            return;
-        }
-
-        projectionAtLargestFit = atLargestFit;
-        projectionAtSmallestReadable = atSmallestReadable;
-        DecreaseProjectionTextSizeCommand.RaiseCanExecuteChanged();
-        IncreaseProjectionTextSizeCommand.RaiseCanExecuteChanged();
     }
 
     public ProjectionDisplayTarget ResolveProjectionDisplayTarget()
@@ -5634,7 +5623,7 @@ public sealed partial class MainViewModel : ObservableObject
 
         if (!recordHistory)
         {
-            StatusText = Loc.F("Msg_ProjectingParagraph", paragraph.ParagraphNumber);
+            StatusText = Loc.F("Msg_ProjectingParagraph", paragraph.NumberText);
         }
 
         ProjectRequested?.Invoke();
@@ -5688,7 +5677,7 @@ public sealed partial class MainViewModel : ObservableObject
         return new ProjectedContentSnapshot(
             ProjectionContentType.Sermon,
             paragraph.SermonTitle,
-            Loc.F("Sermon_ParagraphLabel", paragraph.ParagraphNumber),
+            paragraph.ParagraphLabel,
             paragraph.FullParagraphText)
         {
             SourceId = paragraph.SermonId,
@@ -5873,7 +5862,7 @@ public sealed partial class MainViewModel : ObservableObject
             }
 
             ShowSavedParagraph(paragraph);
-            StatusText = Loc.F("Msg_SelectedParagraph", paragraph.ParagraphNumber);
+            StatusText = Loc.F("Msg_SelectedParagraph", paragraph.NumberText);
             return true;
         }
         catch (Exception ex)
@@ -6882,73 +6871,30 @@ public sealed partial class MainViewModel : ObservableObject
         ProjectionPreviewRequested?.Invoke();
     }
 
-    private void DecreaseProjectionTextSize()
+    // A- / A+ / Auto never touch the slide on the projector (the congregation saw the text change
+    // size during the service): they set the size of the next slide.
+    private void DecreaseProjectionTextSize() => AskForNextSlide(NextProjectionFontScaleStep - 1);
+
+    private void IncreaseProjectionTextSize() => AskForNextSlide(NextProjectionFontScaleStep + 1);
+
+    private void ResetProjectionTextSize() => AskForNextSlide(0);
+
+    private void AskForNextSlide(int step)
     {
-        if (projectionAtSmallestReadable)
-        {
-            StatusText = Loc.T("Msg_ProjectionTextAlreadyAtSmallest");
-            return;
-        }
-
-        if (projectionFontScaleStep > MinProjectionFontScaleStep)
-        {
-            // A long text is already shown smaller than the chosen size so that it fits. Go at once
-            // to the first step below what is on the screen, or A- seems to do nothing.
-            var shown = ProjectionFontScaleMultiplier * projectionShownFraction;
-            var before = projectionFontScaleStep;
-            do
-            {
-                projectionFontScaleStep--;
-            }
-            while (projectionFontScaleStep > MinProjectionFontScaleStep && ProjectionFontScaleMultiplier > shown - 0.01);
-
-            if (ProjectionFontScaleMultiplier > shown - 0.01)
-            {
-                projectionFontScaleStep = before;
-                StatusText = Loc.T("Msg_ProjectionTextAlreadyAtSmallest");
-                return;
-            }
-
-            ApplyFontScaleChange();
-            StatusText = Loc.F("Msg_ProjectionTextDecreased", projectionFontScaleStep * 5);
-        }
+        nextProjectionFontScaleStep = Math.Clamp(step, MinProjectionFontScaleStep, MaxProjectionFontScaleStep);
+        RaiseProjectionTextSizeProperties();
+        StatusText = IsProjectionFontAuto
+            ? Loc.T("Msg_NextSlideAutoSize")
+            : Loc.F("Msg_NextSlideSize", Math.Round(NextProjectionFontScaleMultiplier * 100));
     }
 
-    private void IncreaseProjectionTextSize()
+    private void RaiseProjectionTextSizeProperties()
     {
-        if (projectionAtLargestFit)
-        {
-            StatusText = Loc.T("Msg_ProjectionTextAlreadyAtLargest");
-            return;
-        }
-
-        if (projectionFontScaleStep < MaxProjectionFontScaleStep)
-        {
-            projectionFontScaleStep++;
-            ApplyFontScaleChange();
-            StatusText = Loc.F("Msg_ProjectionTextIncreased", projectionFontScaleStep * 5);
-        }
-    }
-
-    private void ResetProjectionTextSize()
-    {
-        projectionFontScaleStep = 0;
-        ApplyFontScaleChange();
-        StatusText = Loc.T("Msg_ProjectionTextRestoredAutoFit");
-    }
-
-    private void ApplyFontScaleChange()
-    {
-        projectionFontSizeAdjustment = projectionFontScaleStep * 2;
-        projectionFontSizeUsesSafeFit = (projectionFontScaleStep == 0);
         OnPropertyChanged(nameof(ProjectionFontScaleStep));
         OnPropertyChanged(nameof(ProjectionFontScaleMultiplier));
+        OnPropertyChanged(nameof(NextProjectionFontScaleStep));
+        OnPropertyChanged(nameof(NextProjectionFontScaleMultiplier));
         OnPropertyChanged(nameof(IsProjectionFontAuto));
-        OnPropertyChanged(nameof(ProjectionFontSize));
-        OnPropertyChanged(nameof(ProjectionLineHeight));
-        OnPropertyChanged(nameof(ProjectionFontSizeOffset));
-        OnPropertyChanged(nameof(SermonProjectionFontSize));
-        OnPropertyChanged(nameof(IsProjectionFontSizeUsingSafeFit));
         RaiseProjectionTextSizeCommandStates();
     }
 
@@ -6960,15 +6906,6 @@ public sealed partial class MainViewModel : ObservableObject
     private void RequestNextProjectionPage()
     {
         NextProjectionPageRequested?.Invoke();
-    }
-
-    private void ApplyProjectionTextSizeAdjustment(double requestedAdjustment)
-    {
-        projectionFontScaleStep = Math.Clamp(
-            (int)Math.Round(requestedAdjustment / 2.0),
-            MinProjectionFontScaleStep,
-            MaxProjectionFontScaleStep);
-        ApplyFontScaleChange();
     }
 
     private async Task LoadSelectedSourceDiagnosticsAsync(ContentSourceViewModel? source)

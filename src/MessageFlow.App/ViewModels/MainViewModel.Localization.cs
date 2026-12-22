@@ -102,7 +102,6 @@ public sealed partial class MainViewModel
     {
         try
         {
-            RebuildProjectionFontSizes();
             RefreshProjectionDisplayOptions();
             RefreshLocalizedProperties();
             await RefreshFilterOptionsPreservingSelectionAsync();
@@ -204,7 +203,6 @@ public sealed partial class MainViewModel
         OnPropertyChanged(nameof(SelectedContentLanguage));
         OnPropertyChanged(nameof(ContentLanguageCode));
 
-        RebuildProjectionFontSizes();
         Localizer.Instance.LanguageChanged += (_, _) => RefreshLocalizedProperties();
     }
 
@@ -375,7 +373,6 @@ public sealed partial class MainViewModel
         SetResults([], isSermonBrowseMode: false);
         SongResults.Clear();
         SongSections.Clear();
-        RebuildProjectionFontSizes();
         RefreshProjectionDisplayOptions();
         RefreshLocalizedProperties();
     }
@@ -401,42 +398,6 @@ public sealed partial class MainViewModel
         HasSongContentForCurrentLanguage = await dbContext.Songs
             .AsNoTracking()
             .AnyAsync(song => song.IsActive && song.Language == language);
-    }
-
-    private void RebuildProjectionFontSizes()
-    {
-        // 1.0.13: S / M / L / XL scale the base size of ProjectionSizeRule; the sizes shown are
-        // those of a 1080-line screen. The choice is kept between sessions.
-        var selectedKey = SelectedProjectionFontSize?.Key ?? ProjectionSizePreference.Load();
-        var medium = ProjectionSizeRule.BaseFontSize(1080);
-        var labels = new Dictionary<string, string>
-        {
-            ["S"] = Loc.T("Font_Small"),
-            ["M"] = Loc.T("Font_Medium"),
-            ["L"] = Loc.T("Font_Large"),
-            ["XL"] = Loc.T("Font_ExtraLarge")
-        };
-        loadingProjectionSizes = true;
-        try
-        {
-            ProjectionFontSizes.Clear();
-            foreach (var (key, factor) in ProjectionSizeRule.Presets)
-            {
-                var size = Math.Round(medium * factor);
-                ProjectionFontSizes.Add(new ProjectionFontSizeOption(labels[key], size, Math.Round(size * ProjectionSizeRule.LineHeightFactor))
-                {
-                    Key = key,
-                    Factor = factor
-                });
-            }
-
-            SelectedProjectionFontSize = ProjectionFontSizes.FirstOrDefault(option => option.Key == selectedKey) ??
-                                         ProjectionFontSizes.First(option => option.Key == "M");
-        }
-        finally
-        {
-            loadingProjectionSizes = false;
-        }
     }
 
     private void RefreshLocalizedProperties()

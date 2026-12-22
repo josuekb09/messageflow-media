@@ -30,7 +30,7 @@ internal sealed partial class Runner
         Localizer.Instance.SetLanguage(language.Code);
         var data = Acceptance[language.Code];
         Log($"--- button audit {language.Code}");
-        foreach (var file in new[] { "admin-pin.txt", "right-panel.json", "church-logo.txt", "projection-size.txt", "ui-theme.txt", "projection-display.txt", "projection-theme.json" })
+        foreach (var file in new[] { "admin-pin.txt", "right-panel.json", "church-logo.txt", "ui-theme.txt", "projection-display.txt", "projection-theme.json" })
         {
             File.Delete(Path.Combine(AppDirectory, "settings", file));
         }
@@ -1045,15 +1045,6 @@ internal sealed partial class Runner
             return string.Join(" / ", names);
         });
         Audit("Test the projector", "shows a test picture, again closes nothing else", () => TestScreen(dialog));
-        Audit("Default size list", "changes the projector's text, choice saved", () =>
-        {
-            var combo = Box("SettingsSizeBox").AsComboBox();
-            var names = ComboTexts(combo);
-            var result = ChangesPicture(() => PickCombo(combo, (_, index) => index == 0));
-            Need(ReadSetting("projection-size.txt").Length > 0, "the choice was not saved");
-            PickCombo(combo, (_, index) => index == names.Count - 1);
-            return $"{string.Join(" / ", names)}; {result}; saved '{ReadSetting("projection-size.txt").Trim()}'";
-        });
         Audit("Choose the logo", "opens the file window, logo saved", () =>
         {
             PressIn(dialog, Ctl(dialog, "Logo_Choose"));

@@ -15,5 +15,6 @@ If a church has a concern about a text, it can use its own authorised content in
 
 ## Third-party components
 
-- **LibVLC 3.0** and **LibVLCSharp** (VideoLAN, LGPL 2.1 or later) play videos on the projector. The unmodified libraries are in the `libvlc` folder. Source: https://www.videolan.org/vlc/download-sources.html and https://code.videolan.org/videolan/LibVLCSharp
-- **FFmpeg** (`ffmpeg\ffmpeg.exe`, GPL) is a separate program that MessageFlow starts only to prepare an easy copy of a video. Its license is in `ffmpeg\LICENSE.txt`. Source: https://ffmpeg.org/download.html
+- **LibVLC 3.0** and **LibVLCSharp** (VideoLAN, LGPL 2.1 or later) play videos on the projector. The unmodified libraries are in the `libvlc` folder; the license text is `licenses\LGPL-2.1.txt`. Source: https://www.videolan.org/vlc/download-sources.html and https://code.videolan.org/videolan/LibVLCSharp
+- **FFmpeg** (`ffmpeg\ffmpeg.exe`, GPL version 3) is a separate program that MessageFlow starts only to prepare an easy copy of a video. Its license is in `ffmpeg\LICENSE.txt`, and its exact version and source code are named in `ffmpeg\README.txt`. Source: https://ffmpeg.org/download.html
+- **Microsoft .NET libraries** (Microsoft.EntityFrameworkCore, Microsoft.Data.Sqlite, Microsoft.Extensions.*; MIT), **SQLitePCLRaw** (Apache 2.0, with SQLite, public domain) and **PdfPig** (Apache 2.0) are used by the app. Their licenses are in the `licenses` folder, listed in `licenses\README.txt`.

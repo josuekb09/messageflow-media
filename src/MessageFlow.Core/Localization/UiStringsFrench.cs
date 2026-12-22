@@ -44,10 +44,9 @@ public static class UiStringsFrench
 
         // ---- Barre d'outils ----
         ["Toolbar_SearchSermonsTooltip"] = "Rechercher des prédications par titre, code, expression ou numéro de paragraphe",
-        ["Toolbar_FontSizeTooltip"] = "Taille du texte de projection",
-        ["Toolbar_DecreaseTextTooltip"] = "Réduire le texte projeté de 5 % (Ctrl+-). S'arrête à la plus petite taille lisible.",
-        ["Toolbar_FitTextTooltip"] = "Revenir à l'ajustement automatique à l'écran de projection (Ctrl+0)",
-        ["Toolbar_IncreaseTextTooltip"] = "Agrandir le texte projeté de 5 % (Ctrl++). S'arrête à la plus grande taille qui tient à l'écran.",
+        ["Toolbar_DecreaseTextTooltip"] = "Prochaine diapositive 5 % plus petite (Ctrl+-). Celle à l'écran ne change pas.",
+        ["Toolbar_FitTextTooltip"] = "Prochaine diapositive à la taille automatique, qui remplit l'écran (Ctrl+0)",
+        ["Toolbar_IncreaseTextTooltip"] = "Prochaine diapositive 5 % plus grande (Ctrl++). Celle à l'écran ne change pas.",
         ["Toolbar_Fit"] = "Auto",
 
         // ---- Navigation / bibliothèque ----
@@ -449,10 +448,6 @@ public static class UiStringsFrench
         ["ContentType_Meeting"] = "Réunion",
         ["ContentType_Book"] = "Livre",
         ["Status_NoResultsInLibrary"] = "Aucun document {0} trouvé pour cette recherche.",
-        ["Font_Small"] = "Petit",
-        ["Font_Medium"] = "Moyen",
-        ["Font_Large"] = "Grand",
-        ["Font_ExtraLarge"] = "Très grand",
         ["Panel_CircularLetterResults"] = "Résultats des lettres circulaires",
         ["Panel_SermonResults"] = "Résultats des prédications",
         ["Count_BibleBook_One"] = "livre biblique",

@@ -35,7 +35,7 @@
 
     <!-- Projection window tokens in light theme -->
     <SolidColorBrush x:Key="ProjectionBackgroundBrush" Color="#FFFFFF" />
-    <SolidColorBrush x:Key="ProjectionTextBrush" Color="#111827" />
-    <SolidColorBrush x:Key="ProjectionTitleBrush" Color="#1E3A8A" />
-    <SolidColorBrush x:Key="ProjectionIndicatorBrush" Color="#4B5563" />
+    <SolidColorBrush x:Key="ProjectionTextBrush" Color="#000000" />
+    <SolidColorBrush x:Key="ProjectionTitleBrush" Color="#000000" />
+    <SolidColorBrush x:Key="ProjectionIndicatorBrush" Color="#000000" />
 </ResourceDictionary>

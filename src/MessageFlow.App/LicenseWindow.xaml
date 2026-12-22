@@ -1,0 +1,27 @@
+<Window x:Class="MessageFlow.App.LicenseWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="clr-namespace:MessageFlow.App.Localization"
+        Title="{loc:Tr License_Title}"
+        Background="{DynamicResource WindowBackgroundBrush}">
+    <!-- 1.0.14: the license, NOTICE.md and the third-party licenses, built into the program so they
+         open without internet and without the installation folder. Shown exactly as written. -->
+    <Grid Margin="24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <StackPanel Margin="0,0,0,12">
+            <TextBlock Text="{loc:Tr License_Title}" FontSize="24" FontWeight="SemiBold" />
+            <TextBlock Text="{loc:Tr License_Note}" Margin="0,6,0,0" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="13" TextWrapping="Wrap" />
+        </StackPanel>
+        <TextBox x:Name="LicenseText" Grid.Row="1" IsReadOnly="True" TextWrapping="Wrap" FontFamily="Consolas" FontSize="13"
+                 VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                 AutomationProperties.AutomationId="LicenseText" />
+        <Border Grid.Row="2" Margin="0,12,0,0" Padding="0,14,0,0" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0">
+            <Button HorizontalAlignment="Right" MinWidth="110" Content="{loc:Tr Common_Close}" IsCancel="True" IsDefault="True"
+                    AutomationProperties.AutomationId="LicenseCloseButton" Click="Close_Click" />
+        </Border>
+    </Grid>
+</Window>

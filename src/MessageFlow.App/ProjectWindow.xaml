@@ -35,15 +35,16 @@
         </Grid.RowDefinitions>
 
         <!-- 1.0.13: one layout for sermons, Bible and songs (ProjectionSizeRule): the reference or
-             title line on top, the text block centred, a footer band of the header's height. -->
+             title line on top, the text block centred; a page line at the bottom when there are pages. -->
         <TextBlock x:Name="TitleTextBlock"
                    Grid.Row="0"
                    Foreground="{DynamicResource ProjectionTitleBrush}"
                    FontFamily="Segoe UI"
                    FontSize="30"
-                   FontWeight="SemiBold"
+                   FontWeight="Bold"
                    TextAlignment="Center"
                    TextWrapping="Wrap"
+                   LineStackingStrategy="BlockLineHeight"
                    VerticalAlignment="Top"
                    HorizontalAlignment="Stretch" />
 
@@ -52,7 +53,7 @@
                    Margin="0,4,0,12"
                    Foreground="{DynamicResource ProjectionTitleBrush}"
                    FontSize="22"
-                   FontWeight="SemiBold"
+                   FontWeight="Bold"
                    TextAlignment="Center"
                    HorizontalAlignment="Stretch" />
 
@@ -62,9 +63,10 @@
             <TextBlock x:Name="ParagraphTextBlock"
                        FontFamily="Segoe UI"
                        Foreground="{DynamicResource ProjectionTextBrush}"
-                       FontWeight="SemiBold"
+                       FontWeight="Bold"
                        TextAlignment="Center"
                        TextWrapping="Wrap"
+                       LineStackingStrategy="BlockLineHeight"
                        HorizontalAlignment="Stretch"
                        VerticalAlignment="Center" />
         </Grid>
@@ -75,9 +77,9 @@
                    FontFamily="Segoe UI"
                    VerticalAlignment="Bottom"
                    FontSize="16"
-                   FontWeight="SemiBold"
-                   HorizontalAlignment="Right"
-                   TextAlignment="Right" />
+                   FontWeight="Bold"
+                   HorizontalAlignment="Stretch"
+                   TextAlignment="Center" />
     </Grid>
 
         <!-- 1.0.12: free page (own text, picture or video), drawn edge to edge. -->

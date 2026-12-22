@@ -35,6 +35,14 @@ public class FrenchTypographyTests
     }
 
     [Theory]
+    [InlineData("The sign »open« sits next to »closed« or »away«, then")]
+    [InlineData("er sagte »ja« und")]
+    public void German_style_guillemets_written_against_the_word_leave_every_space_breakable(string source)
+    {
+        Assert.Equal(source, FrenchTypography.KeepWithNeighbour(source));
+    }
+
+    [Theory]
     [InlineData("Dieu!")]
     [InlineData("«Dieu»")]
     [InlineData("Il dit:oui;non")]

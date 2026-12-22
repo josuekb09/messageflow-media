@@ -48,6 +48,8 @@ public partial class MainWindow : Window
             box.Focus();
             box.CaretIndex = box.Text.Length;
         });
+        SourceInitialized += (_, _) => KeepWholeOnScreen();
+        StateChanged += (_, _) => Dispatcher.BeginInvoke(DispatcherPriority.Loaded, KeepWholeOnScreen);
         InitializeFreePage();
         viewModel.ChurchSongEditorRequested += OpenChurchSongEditor;
         SystemEvents.DisplaySettingsChanged += SystemEvents_DisplaySettingsChanged;
@@ -98,6 +100,7 @@ public partial class MainWindow : Window
             if (version == displayChangeVersion)
             {
                 HandleDisplayLayoutChanged();
+                KeepWholeOnScreen();
             }
         });
     }
@@ -127,6 +130,7 @@ public partial class MainWindow : Window
                 return;
             }
 
+            projectWindow.HideWhileMoving();
             if (useFullscreen)
             {
                 ProjectionDisplayService.PrepareFullscreenWindow(projectWindow, displayTarget);
@@ -141,6 +145,7 @@ public partial class MainWindow : Window
                     savedWindowedBounds: savedLiveProjectionWindowedBounds);
             }
 
+            projectWindow.ShowInPlace();
             liveProjectionIsFullscreen = useFullscreen;
             liveProjectionTargetKey = targetSignature;
             Activate();
@@ -160,6 +165,27 @@ public partial class MainWindow : Window
         backgroundDatabaseTask = task;
     }
 
+    /// <summary>Room (in WPF units) the workspace needs to show every button.</summary>
+    internal const double WorkspaceWidth = 1000;
+    internal const double WorkspaceHeight = 600;
+
+    /// <summary>
+    /// 1.0.14: a 1366x768 screen at 150 % has 911x512 units, less than the window's old minimum of
+    /// 1000x600: even maximized, its bottom (with Settings) was below the screen. The whole
+    /// workspace is now shrunk just enough to fit, instead of being cut.
+    /// </summary>
+    internal static double WorkspaceScale(double width, double height) =>
+        Math.Clamp(Math.Min(width / WorkspaceWidth, height / WorkspaceHeight), 0.4, 1);
+
+    private void WorkspaceHost_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        var scale = WorkspaceScale(e.NewSize.Width, e.NewSize.Height);
+        if ((WorkspaceRoot.LayoutTransform as System.Windows.Media.ScaleTransform)?.ScaleX != scale)
+        {
+            WorkspaceRoot.LayoutTransform = new System.Windows.Media.ScaleTransform(scale, scale);
+        }
+    }
+
     private void ApplySavedWindowPlacement()
     {
         var placement = MainWindowPlacementPreference.Load();
@@ -177,12 +203,64 @@ public partial class MainWindow : Window
         }
 
         // 1.0.13: on a screen scaled to 150 % the window is taller than the room above the
-        // taskbar, which hid the Settings button (bottom right): open full screen instead.
+        // taskbar: open full screen instead.
         if (Height > SystemParameters.WorkArea.Height || Width > SystemParameters.WorkArea.Width)
         {
+            // 1.0.14: and the size the window goes back to when it is no longer maximized fits too.
+            Width = Math.Min(Width, SystemParameters.WorkArea.Width);
+            Height = Math.Min(Height, SystemParameters.WorkArea.Height);
             WindowState = WindowState.Maximized;
         }
     }
+
+    /// <summary>
+    /// 1.0.14: a window that is not maximized stays whole inside its screen when it opens, when it is
+    /// restored and when the screens change, so no button (Settings included) is ever outside. In
+    /// physical pixels, so it is right on screens with different scaling. A window the operator drags
+    /// is left where it is put.
+    /// </summary>
+    private void KeepWholeOnScreen()
+    {
+        var handle = new System.Windows.Interop.WindowInteropHelper(this).Handle;
+        if (WindowState != WindowState.Normal || handle == IntPtr.Zero || !GetWindowRect(handle, out var rect))
+        {
+            return;
+        }
+
+        var current = System.Drawing.Rectangle.FromLTRB(rect.Left, rect.Top, rect.Right, rect.Bottom);
+        var target = FitInside(current, System.Windows.Forms.Screen.FromHandle(handle).WorkingArea);
+        if (target != current)
+        {
+            const uint noZOrderNoActivate = 0x0004 | 0x0010;
+            SetWindowPos(handle, IntPtr.Zero, target.X, target.Y, target.Width, target.Height, noZOrderNoActivate);
+        }
+    }
+
+    internal static System.Drawing.Rectangle FitInside(System.Drawing.Rectangle window, System.Drawing.Rectangle area)
+    {
+        var width = Math.Min(window.Width, area.Width);
+        var height = Math.Min(window.Height, area.Height);
+        return new System.Drawing.Rectangle(
+            Math.Clamp(window.X, area.X, area.Right - width),
+            Math.Clamp(window.Y, area.Y, area.Bottom - height),
+            width,
+            height);
+    }
+
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+    private struct WindowRect
+    {
+        public int Left;
+        public int Top;
+        public int Right;
+        public int Bottom;
+    }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern bool GetWindowRect(IntPtr window, out WindowRect rect);
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern bool SetWindowPos(IntPtr window, IntPtr after, int x, int y, int width, int height, uint flags);
 
     protected override void OnClosing(CancelEventArgs e)
     {
@@ -353,8 +431,10 @@ public partial class MainWindow : Window
                 targetSignature,
                 StringComparison.OrdinalIgnoreCase);
             var modeChanged = liveProjectionIsFullscreen != useFullscreen;
-            if (isNewWindow || targetChanged || modeChanged)
+            var moves = isNewWindow || targetChanged || modeChanged;
+            if (moves)
             {
+                projectWindow.HideWhileMoving();
                 if (useFullscreen)
                 {
                     ProjectionDisplayService.PrepareFullscreenWindow(projectWindow, displayTarget);
@@ -377,6 +457,7 @@ public partial class MainWindow : Window
                 projectWindow.Show();
                 if (useFullscreen)
                 {
+                    ProjectionDisplayService.MaximizeOnTarget(projectWindow, displayTarget);
                     Activate();
                     Focus();
                 }
@@ -392,6 +473,11 @@ public partial class MainWindow : Window
             else if (!useFullscreen)
             {
                 ProjectionDisplayService.BringWindowedProjectionToFront(projectWindow);
+            }
+
+            if (moves)
+            {
+                projectWindow.ShowInPlace();
             }
 
             viewModel.ReportProjectionOpened(
@@ -721,6 +807,14 @@ public partial class MainWindow : Window
     /// when there is nothing to move to.
     /// </summary>
     private void ThisSermonChip_Click(object sender, RoutedEventArgs e) => FocusThisSermonFind();
+
+    /// <summary>
+    /// 1.0.14: after picking one of the places a printed number has, the keyboard goes back to the
+    /// find box, as when the number has one place: Enter projects the chosen paragraph and Escape
+    /// only closes the find (on the button, Enter would pick again and Escape left the sermon).
+    /// </summary>
+    private void PrintedNumberChoice_Click(object sender, RoutedEventArgs e) =>
+        _ = Dispatcher.BeginInvoke(DispatcherPriority.Input, () => SermonWithinSearchBox.Focus());
 
     /// <summary>"This sermon": open the selected sermon if needed and put the cursor in its find box.</summary>
     private void FocusThisSermonFind()

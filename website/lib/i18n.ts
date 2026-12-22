@@ -122,6 +122,13 @@ export type Dictionary = {
     blurb: string;
     github: string;
     contact: string;
+    sources: string;
+    sourceVoiceOfGod: string;
+    sourceKrefeld: string;
+    sourceBroadcasts: string;
+    resources: string;
+    download: string;
+    license: string;
     copyright: string;
     legal: string[];
   };
@@ -393,11 +400,20 @@ export const dictionaries: Record<Locale, Dictionary> = {
         "Free Windows software for church media teams: sermons, the Bible, and songs, fully offline.",
       github: "GitHub",
       contact: "Contact",
-      copyright: "© 2026 MessageFlow Media. All rights reserved.",
+      sources: "Original sources",
+      sourceVoiceOfGod: "Voice of God Recordings",
+      sourceKrefeld: "Freie Volksmission Krefeld",
+      sourceBroadcasts: "Weekly sermon transmissions",
+      resources: "Resources",
+      download: "Download",
+      license: "License",
+      copyright: "© 2026 Josué Kabuya. All rights reserved.",
       legal: [
-        "MessageFlow Media is free for church use. It is not for sale and must not be used for fundraising.",
+        "MessageFlow Media is an independent project, free for church use. It is not for sale and must not be used for fundraising.",
+        "Sermons, Bible verses and songs are reproduced as they appear in their original sources. MessageFlow Media does not rewrite, summarize or translate them.",
         "Bundled sermon, Bible, and song content is included only under permission or allowed free-use conditions. Churches should respect Voice of God Recordings and all original content owners.",
         "MessageFlow Media is not affiliated with or endorsed by Voice of God Recordings unless explicitly stated in writing.",
+        "MessageFlow Media is not affiliated with or endorsed by Freie Volksmission. The links to its pages are given only as original sources.",
       ],
     },
     feedback: {
@@ -672,11 +688,20 @@ export const dictionaries: Record<Locale, Dictionary> = {
         "Logiciel Windows gratuit pour les équipes média des églises : prédications, Bible et cantiques, entièrement hors ligne.",
       github: "GitHub",
       contact: "Contact",
-      copyright: "© 2026 MessageFlow Media. Tous droits réservés.",
+      sources: "Sources originales",
+      sourceVoiceOfGod: "Voice of God Recordings",
+      sourceKrefeld: "Freie Volksmission Krefeld",
+      sourceBroadcasts: "Retransmissions hebdomadaires des prédications",
+      resources: "Ressources",
+      download: "Télécharger",
+      license: "Licence",
+      copyright: "© 2026 Josué Kabuya. Tous droits réservés.",
       legal: [
-        "MessageFlow Media est gratuit pour l'usage des églises. Il n'est pas à vendre et ne doit pas servir à des collectes de fonds.",
+        "MessageFlow Media est un projet indépendant, gratuit pour l'usage des églises. Il n'est pas à vendre et ne doit pas servir à des collectes de fonds.",
+        "Les prédications, les versets bibliques et les cantiques sont reproduits tels qu'ils figurent dans leurs sources originales. MessageFlow Media ne les réécrit pas, ne les résume pas et ne les traduit pas.",
         "Les prédications, la Bible et les cantiques fournis avec l'application n'y sont inclus qu'avec autorisation ou dans des conditions d'utilisation libre permises. Les églises devraient respecter Voice of God Recordings et tous les détenteurs des contenus originaux.",
         "MessageFlow Media n'est ni affilié à Voice of God Recordings ni approuvé par lui, sauf mention écrite explicite.",
+        "MessageFlow Media n'est ni affilié à la Freie Volksmission ni approuvé par elle. Les liens vers ses pages sont donnés seulement comme sources originales.",
       ],
     },
     feedback: {
@@ -951,11 +976,20 @@ export const dictionaries: Record<Locale, Dictionary> = {
         "Programu ya Windows ya bure kwa timu za media za kanisa: mahubiri, Biblia na nyimbo, bila intaneti.",
       github: "GitHub",
       contact: "Wasiliana nasi",
-      copyright: "© 2026 MessageFlow Media. Haki zote zimehifadhiwa.",
+      sources: "Vyanzo asilia",
+      sourceVoiceOfGod: "Voice of God Recordings",
+      sourceKrefeld: "Freie Volksmission Krefeld",
+      sourceBroadcasts: "Matangazo ya mahubiri ya kila wiki",
+      resources: "Rasilimali",
+      download: "Pakua",
+      license: "Leseni",
+      copyright: "© 2026 Josué Kabuya. Haki zote zimehifadhiwa.",
       legal: [
-        "MessageFlow Media ni bure kwa matumizi ya makanisa. Haiuzwi, na haipaswi kutumika kuchangisha fedha.",
+        "MessageFlow Media ni mradi huru, wa bure kwa matumizi ya makanisa. Haiuzwi, na haipaswi kutumika kuchangisha fedha.",
+        "Mahubiri, mistari ya Biblia na nyimbo zimewekwa kama zilivyo katika vyanzo vyake asilia. MessageFlow Media haiyaandiki upya, haiyafupishi wala haiyatafsiri.",
         "Mahubiri, Biblia na nyimbo zilizomo kwenye programu zimewekwa kwa ruhusa tu au kwa masharti ya matumizi huru yanayoruhusiwa. Makanisa yanapaswa kuheshimu Voice of God Recordings na wamiliki wote wa maudhui asilia.",
         "MessageFlow Media haihusiani na Voice of God Recordings wala haijaidhinishwa nayo, isipokuwa ikielezwa wazi kwa maandishi.",
+        "MessageFlow Media haihusiani na Freie Volksmission wala haijaidhinishwa nayo. Viungo vya kurasa zake vimewekwa kama vyanzo asilia tu.",
       ],
     },
     feedback: {

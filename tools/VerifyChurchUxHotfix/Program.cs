@@ -29,7 +29,6 @@ var checks = new List<(string Name, Func<Task<string>> Run)>
     ("song title slide fit rules", SongTitleSlideFitRules),
     ("live navigation identity rules", LiveNavigationRules),
     ("projection display window rules", ProjectionDisplayRules),
-    ("sermon projection typography and pagination", SermonProjectionTypography),
     ("Brother Frank broadcast transcriptions: search, language scope, full open", FrankTranscriptionsSearchAndScope)
 };
 
@@ -847,106 +846,6 @@ static Task<string> ProjectionDisplayRules()
     }
 
     return Task.FromResult(detail ?? "projection display rules verified.");
-}
-
-static Task<string> SermonProjectionTypography()
-{
-    Exception? failure = null;
-    string? detail = null;
-    var thread = new Thread(() =>
-    {
-        try
-        {
-            var provider = CreateProvider();
-            var vm = new MainViewModel(provider.GetRequiredService<IServiceScopeFactory>());
-            var snapshot = new ProjectedContentSnapshot(
-                ProjectionContentType.Sermon,
-                "Stable Sermon Title",
-                "Paragraph 27",
-                "A short paragraph for stable projection sizing.")
-            {
-                SourceId = 42,
-                ItemId = 42027,
-                ItemNumber = 27,
-                ItemOrder = 27,
-                SourceKey = "TEST-42"
-            };
-            SetField(vm, "activeProjectionContent", snapshot);
-            Assert(Math.Abs(vm.SermonProjectionFontSize - 60) < 0.1, "Sermon Fit should restore the 60-DIP default");
-
-            vm.SelectedProjectionFontSize = vm.ProjectionFontSizes.Single(option => option.Label == "Small");
-            Assert(Math.Abs(vm.SermonProjectionFontSize - 48) < 0.1, "Small preset should reduce Sermon typography");
-            vm.SelectedProjectionFontSize = vm.ProjectionFontSizes.Single(option => option.Label == "Large");
-            Assert(Math.Abs(vm.SermonProjectionFontSize - 74) < 0.1, "Large preset should increase Sermon typography");
-            vm.SelectedProjectionFontSize = vm.ProjectionFontSizes.Single(option => option.Label == "Extra Large");
-            Assert(Math.Abs(vm.SermonProjectionFontSize - 88) < 0.1, "Extra Large preset should increase Sermon typography");
-            vm.SelectedProjectionFontSize = vm.ProjectionFontSizes.Single(option => option.Label == "Medium");
-
-            vm.IncreaseProjectionTextSizeCommand.Execute(null);
-            Assert(Math.Abs(vm.SermonProjectionFontSize - 63) < 0.1, "Sermon A+ should scale by 5%");
-            vm.DecreaseProjectionTextSizeCommand.Execute(null);
-            Assert(Math.Abs(vm.SermonProjectionFontSize - 60) < 0.1, "Sermon A- should scale back by 5%");
-            vm.ResetProjectionTextSizeCommand.Execute(null);
-
-            var window = new ProjectWindow(vm);
-            InvokeVoid(window, "ConfigureContentLayout", Type.EmptyTypes);
-            var paragraph = GetField<TextBlock>(window, "ParagraphTextBlock");
-            var title = GetField<TextBlock>(window, "TitleTextBlock");
-            var number = GetField<TextBlock>(window, "ParagraphNumberTextBlock");
-            var available = new Size(1500, 700);
-
-            Assert(Math.Abs(title.FontSize - 38) < 0.1, "Sermon title should remain compact at 38 DIPs");
-            Assert(Math.Abs(number.FontSize - 28) < 0.1, "Sermon paragraph label should remain compact at 28 DIPs");
-            Assert(Math.Abs(InvokeInstance<double>(window, "CalculateLineHeight", [typeof(double)], 60d) - 68.4) < 0.1, "Sermon body line height should be 1.14");
-            Assert(InvokeInstance<bool>(window, "DoesTextFit", [typeof(string), typeof(Size), typeof(double)], snapshot.BodyText, available, 60d), "short Sermon paragraph should fit at the stable default without enlargement");
-
-            var longText = string.Join(' ', Enumerable.Repeat("This sentence verifies safe projection pagination without changing the chosen body size.", 90));
-            var pages = InvokeInstance<IReadOnlyList<string>>(window, "SplitIntoProjectionPages", [typeof(string), typeof(Size), typeof(double)], longText, available, 60d);
-            Assert(pages.Count > 1, "long Sermon paragraph should paginate");
-            Assert(pages.All(page => InvokeInstance<bool>(window, "DoesTextFit", [typeof(string), typeof(Size), typeof(double)], page, available, 60d)), "every Sermon page should fit at the same 60-DIP size");
-            Assert(paragraph.LayoutTransform == Transform.Identity && paragraph.RenderTransform == Transform.Identity, "projection should not use scale transforms");
-
-            SetField(vm, "activeProjectionContent", new ProjectedContentSnapshot(ProjectionContentType.Bible, "John 4:5", string.Empty, "Then cometh he to a city of Samaria, which is called Sychar."));
-            vm.ResetProjectionTextSizeCommand.Execute(null);
-            Assert(InvokeInstance<double>(window, "GetSafeSingleScreenFontSize", [typeof(double)], 78d) == 78d, "Bible Fit should use the safe fit ceiling");
-            vm.DecreaseProjectionTextSizeCommand.Execute(null);
-            Assert(Math.Abs(InvokeInstance<double>(window, "GetSafeSingleScreenFontSize", [typeof(double)], 78d) - (78d * 0.95)) < 0.2, "Bible A- should decrease by 5%");
-            vm.ResetProjectionTextSizeCommand.Execute(null);
-            Assert(InvokeInstance<double>(window, "GetSafeSingleScreenFontSize", [typeof(double)], 78d) == 78d, "Bible Auto should restore safe fit ceiling");
-
-            SetField(vm, "activeProjectionContent", new ProjectedContentSnapshot(ProjectionContentType.Song, "Song", "Verse 1", "A short lyric line"));
-            vm.ResetProjectionTextSizeCommand.Execute(null);
-            Assert(InvokeInstance<double>(window, "GetSafeSingleScreenFontSize", [typeof(double)], 80d) == 80d, "Song Auto should use the safe fit ceiling");
-            vm.DecreaseProjectionTextSizeCommand.Execute(null);
-            Assert(Math.Abs(InvokeInstance<double>(window, "GetSafeSingleScreenFontSize", [typeof(double)], 80d) - (80d * 0.95)) < 0.2, "Song A- should decrease by 5%");
-            vm.ResetProjectionTextSizeCommand.Execute(null);
-            Assert(InvokeInstance<double>(window, "GetSafeSingleScreenFontSize", [typeof(double)], 80d) == 80d, "Song Auto should restore safe fit ceiling");
-
-            var bibleReference = InvokeStatic<double>(typeof(ProjectWindow), "GetBibleReferenceFontSize", [typeof(Size)], new Size(1600, 900));
-            Assert(bibleReference >= 38 && bibleReference <= 78, "Bible reference should remain within the compact header band");
-
-            detail = $"default=60 DIP; A-/A+=5% scaling; title=38; label=28; long paragraph={pages.Count} pages at one font size; Bible reference={bibleReference:0.#}.";
-        }
-        catch (Exception ex)
-        {
-            failure = ex;
-        }
-        finally
-        {
-            System.Windows.Threading.Dispatcher.CurrentDispatcher.InvokeShutdown();
-        }
-    });
-
-    thread.SetApartmentState(ApartmentState.STA);
-    thread.Start();
-    thread.Join();
-
-    if (failure is not null)
-    {
-        throw new InvalidOperationException(failure.Message, failure);
-    }
-
-    return Task.FromResult(detail ?? "Sermon projection typography verified.");
 }
 
 static async Task<Row> FindParagraphContaining(MessageFlowDbContext db, string normalizedPhrase)

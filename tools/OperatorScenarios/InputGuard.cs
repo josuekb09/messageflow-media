@@ -67,7 +67,21 @@ internal static class InputGuard
         {
             AttachThreadInput(here, front, false);
         }
+
+        // Windows can refuse the front to a program started in the background. Folding and
+        // reopening our own window activates it; no other program's window is touched.
+        Thread.Sleep(150);
+        if (Owner(NativeMethods.GetForegroundWindow()) != ProcessId && Owner(handle) == ProcessId)
+        {
+            ShowWindow(handle, 6);
+            Thread.Sleep(300);
+            ShowWindow(handle, 9);
+            Thread.Sleep(500);
+        }
     }
+
+    [DllImport("user32.dll")]
+    private static extern bool ShowWindow(IntPtr handle, int command);
 
     [DllImport("user32.dll")]
     private static extern bool SetForegroundWindow(IntPtr handle);

@@ -63,7 +63,7 @@ paragraphes qui contiennent vos mots.
 | Écran noir | **B** |
 | Logo de l'église | **L** |
 | Revenir au texte | **Échap** (ou appuyer encore sur B ou L) |
-| Texte plus petit / automatique / plus grand | « A- », « Auto », « A+ » (ou **Ctrl+moins**, **Ctrl+0**, **Ctrl+plus**) |
+| Diapositive suivante : texte plus petit / automatique / plus grand | « A- », « Auto », « A+ » (ou **Ctrl+moins**, **Ctrl+0**, **Ctrl+plus**) |
 
 - Ces touches font avancer le texte même juste après avoir utilisé une liste en haut de la fenêtre :
   elles ne changent **jamais** la langue ni la taille du texte.

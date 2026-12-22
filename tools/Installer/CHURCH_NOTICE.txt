@@ -1,4 +1,4 @@
-Copyright (c) 2026 MessageFlow Media project author.
+﻿Copyright (c) 2026 Josué Kabuya. All rights reserved. The full terms are in LICENSE.txt in the installation folder.
 
 MessageFlow Media is distributed free of charge for church use. It is not for sale.
 

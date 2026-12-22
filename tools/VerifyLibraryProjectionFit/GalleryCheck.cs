@@ -56,7 +56,6 @@ internal static class GalleryCheck
     {
         Directory.CreateDirectory(folder);
         var temp = Path.Combine(Path.GetTempPath(), $"mf-gallery-{Guid.NewGuid():N}");
-        ProjectionSizePreference.SettingsPath = Path.Combine(temp, "projection-size.txt");
         var themes = new ProjectionThemeService(Path.Combine(temp, "themes"), Path.Combine(temp, "projection-theme.json"));
         ProjectionThemeService.UseInstance(themes);
 
@@ -181,14 +180,6 @@ internal static class GalleryCheck
         Shoot(Name("FR-frank-paragraph"), Paragraph(connection, "fr", 3, 500, 700));
 
         var sizeItem = Paragraph(connection, "en", 1, 110, 150);
-        foreach (var option in viewModel.ProjectionFontSizes.ToList())
-        {
-            viewModel.SelectedProjectionFontSize = option;
-            Pump();
-            Shoot(Name($"EN-size-{option.Key}"), sizeItem);
-        }
-
-        viewModel.SelectedProjectionFontSize = viewModel.ProjectionFontSizes.First(option => option.Key == "M");
         var verse = Verse(connection, "en", "John", 3, 16);
         var song = LongestSongSection(connection, "fr");
         foreach (var themeId in new[] { "solid-white", "gradient-parchment", "motif-dove" })

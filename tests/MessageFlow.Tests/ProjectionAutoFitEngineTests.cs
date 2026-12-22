@@ -52,66 +52,91 @@ public class ProjectionAutoFitEngineTests
         });
     }
 
-    [Fact]
-    public void A_plus_grows_a_short_text_but_never_past_what_fits_on_one_screen()
+    [Theory]
+    [InlineData(1920, 1080)]
+    [InlineData(1024, 768)]
+    public void A_plus_makes_a_full_screen_larger_on_more_pages_and_A_minus_smaller(double width, double height)
     {
         Sta.Run(() =>
         {
-            const string verse = "For God so loved the world, that he gave his only begotten Son.";
-            var auto = ProjectionAutoFitEngine.CalculateLayout(ProjectionContentType.Bible, "John 3:16", string.Empty, verse, 1920, 1080);
-            var larger = ProjectionAutoFitEngine.CalculateLayout(ProjectionContentType.Bible, "John 3:16", string.Empty, verse, 1920, 1080, operatorScaleMultiplier: 1.3);
-            var smaller = ProjectionAutoFitEngine.CalculateLayout(ProjectionContentType.Bible, "John 3:16", string.Empty, verse, 1920, 1080, operatorScaleMultiplier: 0.95);
+            ProjectionLayoutResult Esther(double scale) => ProjectionAutoFitEngine.CalculateLayout(
+                ProjectionContentType.Bible, "Esther 8:9", string.Empty, EstherEightNine, width, height, operatorScaleMultiplier: scale);
+            var auto = Esther(1);
+            var larger = Esther(1.3);
+            var smaller = Esther(0.95);
 
-            Assert.Equal(ProjectionFitKind.Base, auto.FitKind);
             Assert.True(larger.FontSize > auto.FontSize);
-            Assert.InRange(smaller.FontSize, auto.FontSize * 0.95 - 0.6, auto.FontSize * 0.95 + 0.6);
+            Assert.True(larger.Pages.Count > auto.Pages.Count);
+            Assert.Equal(Words([EstherEightNine]), Words(larger.Pages));
+            Assert.True(larger.FontSize <= ProjectionSizeRule.CapFontSize(height));
+            Assert.Equal(Math.Max(auto.MinimumReadableFontSize, Math.Floor(auto.FontSize * 0.95 * 2) / 2), smaller.FontSize);
 
-            var reduced = ProjectionAutoFitEngine.CalculateLayout(ProjectionContentType.Bible, "Esther 8:9", string.Empty, EstherEightNine, 1920, 1080);
-            var reducedLarger = ProjectionAutoFitEngine.CalculateLayout(ProjectionContentType.Bible, "Esther 8:9", string.Empty, EstherEightNine, 1920, 1080, operatorScaleMultiplier: 1.3);
-            Assert.True(reduced.IsAtLargestFit);
-            Assert.Equal(reduced.FontSize, reducedLarger.FontSize);
+            // Already at the largest size allowed: A+ changes nothing.
+            var shortest = ProjectionAutoFitEngine.CalculateLayout(ProjectionContentType.Bible, "John 11:35", string.Empty, "Jesus wept.", width, height, operatorScaleMultiplier: 1.3);
+            Assert.Equal(ProjectionSizeRule.CapFontSize(height), shortest.FontSize);
+            Assert.True(shortest.IsAtLargestFit);
         });
     }
 
     [Theory]
+    [InlineData(1024, 768)]
     [InlineData(1280, 720)]
     [InlineData(1366, 768)]
     [InlineData(1920, 1080)]
-    public void Short_text_is_shown_at_the_base_size_and_not_blown_up(double width, double height)
+    [InlineData(3840, 2160)]
+    [InlineData(682.7, 512)] // 1024x768 at 150 %
+    public void A_line_is_never_smaller_than_a_14th_nor_larger_than_a_6th_of_the_screen(double width, double height)
     {
         Sta.Run(() =>
         {
-            var expected = Math.Floor(ProjectionSizeRule.BaseFontSize(height) / 0.5) * 0.5;
-            // Songs fill the screen instead (see ProjectionSongFillTests).
-            foreach (var type in new[] { ProjectionContentType.Sermon, ProjectionContentType.Bible })
+            foreach (var type in Enum.GetValues<ProjectionContentType>())
             {
-                var layout = ProjectionAutoFitEngine.CalculateLayout(type, "John 11:35", string.Empty, "Jesus wept.", width, height);
-                Assert.Equal(ProjectionFitKind.Base, layout.FitKind);
-                Assert.Equal(expected, layout.FontSize);
+                foreach (var text in new[] { "Jesus wept.", EstherEightNine, LongParagraph })
+                {
+                    var layout = ProjectionAutoFitEngine.CalculateLayout(type, "Title", "Paragraph 1", text, width, height);
+                    Assert.True(layout.LineHeight >= height / 14 - 0.001, $"{type}: {layout.LineHeight} < {height / 14}");
+                    Assert.True(layout.LineHeight <= height / 6 + 0.001, $"{type}: {layout.LineHeight} > {height / 6}");
+                }
             }
 
-            // 1/12 of the height per line: 78 px text, 90 px lines at 1080.
-            Assert.Equal(90, ProjectionSizeRule.BaseFontSize(1080) * ProjectionSizeRule.LineHeightFactor, 3);
+            Assert.Equal(ProjectionFitKind.AtCap, ProjectionAutoFitEngine.CalculateLayout(ProjectionContentType.Bible, "John 11:35", string.Empty, "Jesus wept.", width, height).FitKind);
         });
     }
 
-    [Fact]
-    public void Small_medium_large_and_extra_large_really_change_the_size()
+    [Theory]
+    [InlineData(1920, 1080)]
+    [InlineData(1366, 768)]
+    [InlineData(1024, 768)]
+    public void A_text_on_one_screen_fills_it_whatever_its_kind(double width, double height)
     {
         Sta.Run(() =>
         {
-            var sizes = ProjectionSizeRule.Presets
-                .Select(preset => ProjectionAutoFitEngine.CalculateLayout(ProjectionContentType.Sermon, "Title", "Paragraph 1", "Jesus wept.", 1920, 1080, sizePresetFactor: preset.Factor).FontSize)
-                .ToArray();
-
-            Assert.Equal(sizes.OrderBy(size => size).ToArray(), sizes);
-            Assert.Equal(4, sizes.Distinct().Count());
-            Assert.InRange(sizes[3] / sizes[1], 1.28, 1.31);
+            const string verse = "For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life.";
+            foreach (var type in Enum.GetValues<ProjectionContentType>())
+            {
+                var layout = ProjectionAutoFitEngine.CalculateLayout(type, "John 3:16", string.Empty, verse, width, height);
+                var block = new System.Windows.Controls.TextBlock
+                {
+                    Text = layout.Pages.Single(),
+                    FontFamily = new System.Windows.Media.FontFamily("Segoe UI"),
+                    FontWeight = ProjectionAutoFitEngine.BodyWeight,
+                    FontSize = layout.FontSize,
+                    LineHeight = layout.LineHeight,
+                    LineStackingStrategy = System.Windows.LineStackingStrategy.BlockLineHeight,
+                    TextWrapping = System.Windows.TextWrapping.Wrap
+                };
+                block.Measure(new System.Windows.Size(layout.StageWidth, double.PositiveInfinity));
+                Assert.True(block.DesiredSize.Height <= layout.StageHeight);
+                Assert.True(block.DesiredSize.Width >= layout.StageWidth * 0.9 || block.DesiredSize.Height >= layout.StageHeight * 0.9,
+                    $"{type}: {block.DesiredSize} in {layout.StageWidth}x{layout.StageHeight}");
+                // The line height asked for is the one drawn (it was 1.33 instead of 1.15 until 1.0.13).
+                Assert.Equal(0, block.DesiredSize.Height % layout.LineHeight, 1);
+            }
         });
     }
 
     [Fact]
-    public void Sermons_and_Bible_share_one_frame_and_songs_keep_the_same_header()
+    public void Sermons_Bible_and_songs_share_one_frame()
     {
         Sta.Run(() =>
         {
@@ -122,12 +147,14 @@ public class ProjectionAutoFitEngineTests
             Assert.Equal(sermon.RootMargin, verse.RootMargin);
             Assert.Equal(sermon.HeaderBandHeight, verse.HeaderBandHeight);
             Assert.Equal(sermon.StageHeight, verse.StageHeight);
+            Assert.Equal(sermon.RootMargin, song.RootMargin);
+            Assert.Equal(sermon.StageHeight, song.StageHeight);
             Assert.Equal(sermon.TitleFontSize, song.TitleFontSize);
             Assert.Equal(sermon.TitleFontSize, verse.TitleFontSize);
 
-            Assert.Equal("The Seventh Seal  \u00B7  Paragraph 12", sermon.HeaderText);
+            Assert.Equal("The Seventh Seal  \u00B7  Paragraph 12", sermon.HeaderText.Replace('\u00A0', ' '));
             Assert.Equal("John 3:16 (KJV)", verse.HeaderText);
-            Assert.Equal("AMAZING GRACE  \u00B7  Verse 1", song.HeaderText);
+            Assert.Equal("AMAZING GRACE  \u00B7  Verse 1", song.HeaderText.Replace('\u00A0', ' '));
         });
     }
 
@@ -151,7 +178,7 @@ public class ProjectionAutoFitEngineTests
             var section = string.Join("\r\n", lines);
             var layout = ProjectionAutoFitEngine.CalculateLayout(ProjectionContentType.Song, "YESU RAFIKI", "Couplet - Slide 1", section, 1280, 720, isTitleSlide: true);
 
-            Assert.Equal("YESU RAFIKI  \u00B7  Couplet - Slide 1", layout.HeaderText);
+            Assert.Equal("YESU RAFIKI  \u00B7  Couplet - Slide 1", layout.HeaderText.Replace('\u00A0', ' '));
             Assert.Equal(lines, layout.Pages.SelectMany(page => page.Split('\n')).ToArray());
         });
     }
@@ -203,7 +230,7 @@ public class ProjectionAutoFitEngineTests
             const string section = "O Lord Jesus, how long, how longEre we shout the glad song—Christreturneth!Hallelujah!Hallelujah!Amen.Hallelujah! Amen.";
             var layout = ProjectionAutoFitEngine.CalculateLayout(ProjectionContentType.Song, "Christ Returneth", "Slide 3", section, width, height);
 
-            var minimum = Math.Floor(ProjectionSizeRule.MinimumFontSize(height) / 0.5) * 0.5;
+            var minimum = ProjectionSizeRule.MinimumFontSize(height);
             Assert.True(layout.FontSize >= minimum, $"{layout.FontSize} < {minimum} at {width}x{height}");
             foreach (var page in layout.Pages)
             {
@@ -213,6 +240,24 @@ public class ProjectionAutoFitEngineTests
             // Not one character added, removed or changed: only invisible break opportunities.
             var shown = ProjectionAutoFitEngine.WithoutBreakOpportunities(string.Join("\n", layout.Pages));
             Assert.Equal(section, shown);
+        });
+    }
+
+    /// <summary>
+    /// Like 54-0301 paragraph 10 (invented words here): names joined by ellipses are wider than a 1024 screen at the readable
+    /// minimum. The line ends after an ellipsis; the size stays above the floor, the text unchanged.
+    /// </summary>
+    [Theory]
+    [InlineData("to walk with us into the field of the Alphanites…Betanites…Gammanites…Deltanites… and Epsites")]
+    [InlineData("their great-great-great-great-great-great-great-great-grandfathers lived there")]
+    public void JoinedWordsNeverPushTheTextBelowTheReadableMinimum(string words)
+    {
+        Sta.Run(() =>
+        {
+            var text = string.Join(" ", Enumerable.Repeat(words + ".", 9));
+            var layout = ProjectionAutoFitEngine.CalculateLayout(ProjectionContentType.Sermon, "Title", "", text, 1024, 768);
+            Assert.True(layout.FontSize >= ProjectionSizeRule.MinimumFontSize(768), $"{layout.FontSize}");
+            Assert.Equal(text, ProjectionAutoFitEngine.WithoutBreakOpportunities(string.Join(" ", layout.Pages)));
         });
     }
 
@@ -233,28 +278,16 @@ public class ProjectionAutoFitEngineTests
     [InlineData(1280, 720)]
     [InlineData(1920, 1080)]
     [InlineData(853.3, 480)] // 1280x720 at 150%
-    public void A_paragraph_too_long_for_the_base_size_is_reduced_just_enough_before_any_page_cut(double width, double height)
+    public void The_automatic_size_is_the_largest_that_fits(double width, double height)
     {
         Sta.Run(() =>
         {
-            // The shape of "The Children Of Israel", paragraph 1.
-            const string paragraph =
-                "...?...Thousands and thousands of people have been attending. And each night, we've had to turn some away. " +
-                "The armory and building...Anywhere from three to five thousand people away from the-from the services...And the " +
-                "Lord has been opening the eyes of blind, and deaf, and the dumb, and the lame. And it's glorious to see the Lord " +
-                "come into the meetings and to do these things. And so we're happy to be here tonight, and to see the people. " +
-                "I started Friday or Saturday morning. I was supposed to be here last night, and I just got in about a little bit ago. " +
-                "And so, eighteen hours layover. And I didn't get through till just a few moments ago.";
-            var layout = ProjectionAutoFitEngine.CalculateLayout(ProjectionContentType.Sermon, "The Children Of Israel", "Paragraph 1", paragraph, width, height);
-
-            Assert.Equal(ProjectionFitKind.Reduced, layout.FitKind);
+            var layout = ProjectionAutoFitEngine.CalculateLayout(ProjectionContentType.Bible, "Esther 8:9", string.Empty, EstherEightNine, width, height);
             Assert.Single(layout.Pages);
-            Assert.Equal(ProjectionAutoFitEngine.NormalizeProseText(paragraph), layout.Pages[0]);
-            Assert.InRange(layout.FontSize, layout.MinimumReadableFontSize, layout.BaseFontSize - 0.5);
-            // Reduced just enough: half a point larger no longer fits.
-            Assert.False(ProjectionAutoFitEngine.CalculateLayout(ProjectionContentType.Sermon, "The Children Of Israel", "Paragraph 1", paragraph, width, height,
-                operatorScaleMultiplier: (layout.FontSize + 0.5) / layout.BaseFontSize).FitKind == ProjectionFitKind.Base);
-            Assert.True(layout.MinimumReadableFontSize >= Math.Floor(ProjectionSizeRule.MinimumFontSize(height) / 0.5) * 0.5 - 0.01);
+            Assert.Equal(ProjectionFitKind.Fill, layout.FitKind);
+            // One point more (the engine keeps a hair of the area free) no longer fits.
+            Assert.False(ProjectionAutoFitEngine.DoesTextFit(layout.Pages[0], layout.StageWidth - 2, layout.StageHeight - 2, layout.FontSize + 1,
+                ProjectionAutoFitEngine.BodyWeight, System.Windows.TextAlignment.Center, ProjectionContentType.Bible));
         });
     }
 

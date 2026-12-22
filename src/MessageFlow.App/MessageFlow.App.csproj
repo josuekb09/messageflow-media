@@ -27,9 +27,9 @@
     <UseWPF>true</UseWPF>
     <UseWindowsForms>true</UseWindowsForms>
     <ApplicationIcon>..\..\assets\logo\MessageFlow.ico</ApplicationIcon>
-    <Version>1.0.13</Version>
-    <AssemblyVersion>1.0.13.0</AssemblyVersion>
-    <FileVersion>1.0.13.0</FileVersion>
+    <Version>1.0.14</Version>
+    <AssemblyVersion>1.0.14.0</AssemblyVersion>
+    <FileVersion>1.0.14.0</FileVersion>
     <PublishReadyToRun>true</PublishReadyToRun>
     <TieredCompilation>true</TieredCompilation>
     <ApplicationManifest>app.manifest</ApplicationManifest>
@@ -45,6 +45,10 @@
 
   <ItemGroup>
     <Resource Include="..\..\assets\logo\MessageFlow.ico" Link="Assets\MessageFlow.ico" />
+    <!-- 1.0.14: the license and notices, readable from Settings without the installation folder. -->
+    <EmbeddedResource Include="..\..\LICENSE" LogicalName="MessageFlow.LICENSE" />
+    <EmbeddedResource Include="..\..\NOTICE.md" LogicalName="MessageFlow.NOTICE.md" />
+    <EmbeddedResource Include="..\..\third-party-licenses\README.txt" LogicalName="MessageFlow.ThirdPartyLicenses.txt" />
   </ItemGroup>
 
 </Project>

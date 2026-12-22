@@ -1,5 +1,5 @@
-; MessageFlow Media installer
-; Copyright (c) 2026 MessageFlow Media project author.
+﻿; MessageFlow Media installer
+; Copyright (c) 2026 Josué Kabuya. All rights reserved.
 ; Distributed free of charge for church use. Not for sale.
 ;
 ; Compile from the repository root after publishing the app:
@@ -9,7 +9,7 @@
 
 ; /DBeta builds the TEST installer: it installs beside the normal MessageFlow (own name, folder,
 ; shortcut and uninstaller), so the version used in church stays untouched and can be reopened.
-#define MyAppVersion "1.0.13"
+#define MyAppVersion "1.0.14"
 #ifdef Beta
   #define MyAppName "MessageFlow TEST"
   #define MyAppId "{{5F0C2B7E-6C1D-4E0E-9A53-1013BE7A0001}"
@@ -37,6 +37,10 @@
 #ifndef NoticeFile
   #define NoticeFile RepoRoot + "tools\Installer\CHURCH_NOTICE.txt"
 #endif
+; The license the user accepts during setup (build-installer.ps1 passes a copy saved as UTF-8 with BOM).
+#ifndef LicenseFile
+  #define LicenseFile RepoRoot + "LICENSE"
+#endif
 #ifndef SetupIconFile
   #define SetupIconFile RepoRoot + "assets\logo\MessageFlow.ico"
 #endif
@@ -50,12 +54,12 @@ AppPublisher={#MyAppPublisher}
 AppPublisherURL=https://www.messageflow.tech
 AppSupportURL=https://www.messageflow.tech/feedback
 AppUpdatesURL=https://www.messageflow.tech/download
-AppCopyright=Copyright (c) 2026 MessageFlow Media project author. Distributed free of charge. Not for sale.
+AppCopyright=Copyright (c) 2026 Josué Kabuya. Free for church use. Not for sale.
 VersionInfoVersion={#MyAppVersion}
 VersionInfoCompany={#MyAppPublisher}
 VersionInfoProductName={#MyAppName}
 VersionInfoDescription=MessageFlow Media installer
-VersionInfoCopyright=Copyright (c) 2026 MessageFlow Media project author. Distributed free of charge. Not for sale.
+VersionInfoCopyright=Copyright (c) 2026 Josué Kabuya. Free for church use. Not for sale.
 ; The library is over 2 GB, so the suggested folder is on the local data drive with the most
 ; free space (often E: on church PCs whose C: is nearly full), never in Documents: Documents is
 ; often redirected into OneDrive, which can keep the database cloud-only or lock it while syncing
@@ -74,6 +78,7 @@ OutputBaseFilename=MessageFlowMediaSetup
 SetupIconFile={#SetupIconFile}
 UninstallDisplayIcon={app}\{#MyAppExeName}
 UninstallDisplayName={#MyAppName}
+LicenseFile={#LicenseFile}
 InfoBeforeFile={#NoticeFile}
 Compression=lzma2/fast
 SolidCompression=no

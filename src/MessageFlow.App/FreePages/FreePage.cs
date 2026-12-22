@@ -98,6 +98,19 @@ public sealed record FreePage
         };
 
     /// <summary>
+    /// 1.0.14: the media file a page of this kind may show. A picture kept from an image page is not
+    /// played as a video once the page becomes a video page (the operator saw "could not be
+    /// played"), nor a video shown as a picture; the editor keeps the file for a switch back.
+    /// </summary>
+    public static string? MediaFor(FreePageKind kind, string? mediaFileName) =>
+        string.IsNullOrWhiteSpace(mediaFileName) ? null : kind switch
+        {
+            FreePageKind.Image when FreePageStore.IsImageFile(mediaFileName) => mediaFileName,
+            FreePageKind.Video when FreePageStore.IsVideoFile(mediaFileName) => mediaFileName,
+            _ => null
+        };
+
+    /// <summary>
     /// True when the projector plays the video of the page being edited: same page and same file.
     /// A new video pasted into the page on the projector stays in the preview (and the controls
     /// drive the preview) until the operator projects it.

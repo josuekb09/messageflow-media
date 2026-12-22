@@ -40,6 +40,7 @@ public class ProjectionSongFillTests
             FontWeight = ProjectionAutoFitEngine.BodyWeight,
             FontSize = layout.FontSize,
             LineHeight = layout.LineHeight,
+            LineStackingStrategy = LineStackingStrategy.BlockLineHeight,
             TextWrapping = TextWrapping.Wrap
         };
         block.Measure(new Size(layout.StageWidth, double.PositiveInfinity));
@@ -56,14 +57,13 @@ public class ProjectionSongFillTests
         Sta.Run(() =>
         {
             var layout = Song(ShortChorus, width, height);
-            var cap = Math.Floor(ProjectionSizeRule.SongCapFontSize(height) / 0.5) * 0.5;
+            var cap = ProjectionSizeRule.CapFontSize(height);
             var used = Used(layout, layout.Pages[0]);
 
             Assert.Single(layout.Pages);
             Assert.True(layout.LineHeight <= height / 6 + 0.01, $"{layout.LineHeight} > {height / 6}");
             Assert.True(layout.FontSize >= cap - 0.01 || used.Width >= layout.StageWidth * 0.9 || used.Height >= layout.StageHeight * 0.9,
                 $"{layout.FontSize} px leaves the screen empty ({used.Width:0}x{used.Height:0} in {layout.StageWidth:0}x{layout.StageHeight:0})");
-            Assert.True(layout.FontSize > ProjectionSizeRule.BaseFontSize(height), "a short chorus is larger than a sermon line");
         });
     }
 
@@ -82,14 +82,14 @@ public class ProjectionSongFillTests
             Assert.True(used.Width >= layout.StageWidth * 0.9 || used.Height >= layout.StageHeight * 0.9, $"small: {used} in {layout.StageWidth}x{layout.StageHeight}");
 
             // The song's own lines are kept: none of them is broken in two.
-            var whole = new TextBlock { Text = layout.Pages[0], FontFamily = new FontFamily("Segoe UI"), FontWeight = ProjectionAutoFitEngine.BodyWeight, FontSize = layout.FontSize, LineHeight = layout.LineHeight };
+            var whole = new TextBlock { Text = layout.Pages[0], FontFamily = new FontFamily("Segoe UI"), FontWeight = ProjectionAutoFitEngine.BodyWeight, FontSize = layout.FontSize, LineHeight = layout.LineHeight, LineStackingStrategy = LineStackingStrategy.BlockLineHeight };
             whole.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
             Assert.Equal(whole.DesiredSize.Height, used.Height, 1);
 
             // The margins are 3 % of the screen, the title line stays at the top.
             Assert.Equal(Math.Round(width * 0.03), layout.RootMargin.Left);
             Assert.Equal(Math.Round(height * 0.03), layout.RootMargin.Top);
-            Assert.Equal("25. I SURRENDER ALL  ·  Verse 1", layout.HeaderText);
+            Assert.Equal("25. I SURRENDER ALL  ·  Verse 1", layout.HeaderText.Replace('\u00A0', ' '));
         });
     }
 
@@ -129,7 +129,7 @@ public class ProjectionSongFillTests
     }
 
     [Fact]
-    public void Auto_fills_A_minus_goes_below_and_A_plus_never_goes_past_the_fill()
+    public void Auto_fills_A_minus_goes_below_and_A_plus_cuts_between_lines()
     {
         Sta.Run(() =>
         {
@@ -137,24 +137,10 @@ public class ProjectionSongFillTests
             var smaller = Song(LongVerse, 1920, 1080, scale: 0.9);
             var larger = Song(LongVerse, 1920, 1080, scale: 1.3);
 
-            Assert.True(auto.IsAtLargestFit);
             Assert.True(smaller.FontSize < auto.FontSize);
-            Assert.False(smaller.IsAtLargestFit);
-            Assert.Equal(auto.FontSize, larger.FontSize);
-            Assert.True(larger.IsAtLargestFit);
-        });
-    }
-
-    [Fact]
-    public void Sermons_and_Bible_keep_their_size_rule()
-    {
-        Sta.Run(() =>
-        {
-            var expected = Math.Floor(ProjectionSizeRule.BaseFontSize(1080) / 0.5) * 0.5;
-            var verse = ProjectionAutoFitEngine.CalculateLayout(ProjectionContentType.Bible, "John 11:35", string.Empty, "Jesus wept.", 1920, 1080);
-
-            Assert.Equal(expected, verse.FontSize);
-            Assert.Equal(verse.HeaderBandHeight, verse.FooterBandHeight);
+            Assert.True(larger.FontSize > auto.FontSize);
+            Assert.True(larger.Pages.Count > 1);
+            Assert.Equal(LongVerse.Split('\n'), larger.Pages.SelectMany(page => page.Split('\n')));
         });
     }
 

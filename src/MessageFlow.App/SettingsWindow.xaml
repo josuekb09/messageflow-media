@@ -11,63 +11,8 @@
         Background="{DynamicResource WindowBackgroundBrush}">
     <!-- 1.0.13 phase 5: the few safe settings an operator may change. Everything else is in the
          administration, behind the PIN. -->
-    <StackPanel Margin="24">
-        <TextBlock Text="{loc:Tr Settings_Title}" FontSize="24" FontWeight="SemiBold" />
-
-        <TextBlock Text="{loc:Tr Settings_Language}" Margin="0,18,0,4" FontWeight="SemiBold" />
-        <ComboBox ItemsSource="{Binding AvailableUiLanguages}"
-                  SelectedItem="{Binding SelectedLanguage}"
-                  DisplayMemberPath="NativeName"
-                  AutomationProperties.AutomationId="SettingsLanguageBox"
-                  ToolTip="{loc:Tr Settings_LanguageTooltip}"
-                  MinHeight="36"
-                  VerticalContentAlignment="Center" />
-
-        <TextBlock Text="{loc:Tr Settings_Projector}" Margin="0,18,0,4" FontWeight="SemiBold" />
-        <DockPanel>
-            <Button DockPanel.Dock="Right"
-                    Margin="10,0,0,0"
-                    Content="{loc:Tr Admin_TestProjection}"
-                    Command="{Binding TestProjectionDisplayCommand}"
-                    ToolTip="{loc:Tr Admin_TestProjectionTooltip}" />
-            <ComboBox ItemsSource="{Binding ProjectionDisplayOptions}"
-                      SelectedItem="{Binding SelectedProjectionDisplayOption}"
-                      DisplayMemberPath="Label"
-                      AutomationProperties.AutomationId="SettingsProjectorBox"
-                      ToolTip="{loc:Tr Admin_DisplaySelectorTooltip}"
-                      MinHeight="36"
-                      VerticalContentAlignment="Center" />
-        </DockPanel>
-
-        <TextBlock Text="{loc:Tr Logo_Section}" Margin="0,18,0,4" FontWeight="SemiBold" />
-        <DockPanel>
-            <Button DockPanel.Dock="Right" Margin="10,0,0,0" Content="{loc:Tr Logo_Remove}" Command="{Binding RemoveChurchLogoCommand}" />
-            <Button DockPanel.Dock="Right" Margin="10,0,0,0" Content="{loc:Tr Logo_Choose}" Command="{Binding ChooseChurchLogoCommand}" />
-            <TextBlock Text="{Binding ChurchLogoName}"
-                       VerticalAlignment="Center"
-                       Foreground="{DynamicResource SecondaryTextBrush}"
-                       TextTrimming="CharacterEllipsis" />
-        </DockPanel>
-
-        <TextBlock Text="{loc:Tr Settings_DefaultSize}" Margin="0,18,0,4" FontWeight="SemiBold" />
-        <ComboBox ItemsSource="{Binding ProjectionFontSizes}"
-                  SelectedItem="{Binding SelectedProjectionFontSize}"
-                  DisplayMemberPath="Label"
-                  AutomationProperties.AutomationId="SettingsSizeBox"
-                  ToolTip="{loc:Tr Toolbar_FontSizeTooltip}"
-                  MinHeight="36"
-                  VerticalContentAlignment="Center" />
-
-        <TextBlock Text="{loc:Tr Settings_Theme}" Margin="0,18,0,4" FontWeight="SemiBold" />
-        <DockPanel>
-            <Button DockPanel.Dock="Right" Content="{loc:Tr Admin_Themes}" Click="OpenThemes_Click" ToolTip="{loc:Tr Tip_ThemeManage}" />
-            <CheckBox Content="{loc:Tr Theme_Light}"
-                      IsChecked="{Binding IsLightTheme}"
-                      VerticalAlignment="Center"
-                      ToolTip="{loc:Tr Theme_LightTooltip}" />
-        </DockPanel>
-
-        <Border Margin="0,24,0,0" Padding="0,16,0,0" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0">
+    <DockPanel>
+        <Border DockPanel.Dock="Bottom" Margin="24,0,24,24" Padding="0,16,0,0" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0">
             <DockPanel>
                 <Button DockPanel.Dock="Right" MinWidth="110" Content="{loc:Tr Common_Close}" AutomationProperties.AutomationId="SettingsCloseButton" IsCancel="True" Click="Close_Click" />
                 <Button DockPanel.Dock="Right"
@@ -85,5 +30,81 @@
                         Click="Administration_Click" />
             </DockPanel>
         </Border>
-    </StackPanel>
+        <!-- On a small screen the settings scroll and the buttons below stay visible. -->
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="24,24,24,16">
+                <TextBlock Text="{loc:Tr Settings_Title}" FontSize="24" FontWeight="SemiBold" />
+
+                <TextBlock Text="{loc:Tr Settings_Language}" Margin="0,18,0,4" FontWeight="SemiBold" />
+                <ComboBox ItemsSource="{Binding AvailableUiLanguages}"
+                          SelectedItem="{Binding SelectedLanguage}"
+                          DisplayMemberPath="NativeName"
+                          AutomationProperties.AutomationId="SettingsLanguageBox"
+                          ToolTip="{loc:Tr Settings_LanguageTooltip}"
+                          MinHeight="36"
+                          VerticalContentAlignment="Center" />
+
+                <TextBlock Text="{loc:Tr Settings_Projector}" Margin="0,18,0,4" FontWeight="SemiBold" />
+                <DockPanel>
+                    <Button DockPanel.Dock="Right"
+                            Margin="10,0,0,0"
+                            Content="{loc:Tr Admin_TestProjection}"
+                            Command="{Binding TestProjectionDisplayCommand}"
+                            ToolTip="{loc:Tr Admin_TestProjectionTooltip}" />
+                    <ComboBox ItemsSource="{Binding ProjectionDisplayOptions}"
+                              SelectedItem="{Binding SelectedProjectionDisplayOption}"
+                              DisplayMemberPath="Label"
+                              AutomationProperties.AutomationId="SettingsProjectorBox"
+                              ToolTip="{loc:Tr Admin_DisplaySelectorTooltip}"
+                              MinHeight="36"
+                              VerticalContentAlignment="Center" />
+                </DockPanel>
+
+                <TextBlock Text="{loc:Tr Logo_Section}" Margin="0,18,0,4" FontWeight="SemiBold" />
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Margin="10,0,0,0" Content="{loc:Tr Logo_Remove}" Command="{Binding RemoveChurchLogoCommand}" />
+                    <Button DockPanel.Dock="Right" Margin="10,0,0,0" Content="{loc:Tr Logo_Choose}" Command="{Binding ChooseChurchLogoCommand}" />
+                    <TextBlock Text="{Binding ChurchLogoName}"
+                               VerticalAlignment="Center"
+                               Foreground="{DynamicResource SecondaryTextBrush}"
+                               TextTrimming="CharacterEllipsis" />
+                </DockPanel>
+
+                <TextBlock Text="{loc:Tr Settings_Theme}" Margin="0,18,0,4" FontWeight="SemiBold" />
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="{loc:Tr Admin_Themes}" Click="OpenThemes_Click" ToolTip="{loc:Tr Tip_ThemeManage}" />
+                    <CheckBox Content="{loc:Tr Theme_Light}"
+                              IsChecked="{Binding IsLightTheme}"
+                              VerticalAlignment="Center"
+                              ToolTip="{loc:Tr Theme_LightTooltip}" />
+                </DockPanel>
+
+                <!-- 1.0.14: where Brother Frank's documents come from. Links only; nothing is downloaded. -->
+                <TextBlock Text="{loc:Tr Sources_Section}" Margin="0,18,0,4" FontWeight="SemiBold" />
+                <WrapPanel>
+                    <Button Margin="0,0,10,6"
+                            Content="{loc:Tr Sources_Website}"
+                            Tag="https://www.freie-volksmission.de/"
+                            ToolTip="{Binding Tag, RelativeSource={RelativeSource Self}}"
+                            AutomationProperties.AutomationId="SettingsKrefeldWebsiteButton"
+                            Click="OpenSource_Click" />
+                    <Button Margin="0,0,0,6"
+                            Content="{loc:Tr Sources_Broadcasts}"
+                            Tag="https://hub.freie-volksmission.de/transmissions/"
+                            ToolTip="{Binding Tag, RelativeSource={RelativeSource Self}}"
+                            AutomationProperties.AutomationId="SettingsKrefeldBroadcastsButton"
+                            Click="OpenSource_Click" />
+                </WrapPanel>
+                <TextBlock Text="{loc:Tr Sources_Note}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource SecondaryTextBrush}" />
+
+                <!-- 1.0.14: version, copyright holder, and the license and notices. -->
+                <TextBlock Text="{loc:Tr About_Section}" Margin="0,18,0,4" FontWeight="SemiBold" />
+                <TextBlock x:Name="AboutVersionText" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource SecondaryTextBrush}" />
+                <Button HorizontalAlignment="Left" Margin="0,8,0,0"
+                        Content="{loc:Tr About_License}"
+                        AutomationProperties.AutomationId="SettingsLicenseButton"
+                        Click="License_Click" />
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
 </Window>

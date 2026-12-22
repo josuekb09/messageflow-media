@@ -52,3 +52,7 @@ scratch/
 /src/*.js
 .env
 .env.*
+
+# Source comparison reports hold sermon excerpts. They stay private, outside the public repository.
+/docs/SOURCE_CORRECTIONS*
+/docs/source-corrections*/

@@ -1,3 +1,4 @@
+using MessageFlow.App.Services;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
@@ -227,13 +228,13 @@ public sealed class ProjectionThemeTests : IDisposable
     }
 
     /// <summary>
-    /// Josué's review of the 1.0.12 screenshots: the reference stands apart from the verse (above
-    /// it, smaller, with space between, as on the black Bible projection) and the verse is unchanged.
+    /// 1.0.14: the reference of a free page is its title: top of the screen, centred, at the size
+    /// every projected title has; the verse is unchanged and centred in the height that is left.
     /// </summary>
     [Theory]
     [InlineData(1280, 720)]
     [InlineData(1920, 1080)]
-    public void The_reference_is_above_the_verse_smaller_and_apart(int width, int height)
+    public void The_reference_is_a_title_at_the_top_and_the_verse_is_unchanged(int width, int height)
     {
         Sta.Run(() =>
         {
@@ -242,10 +243,9 @@ public sealed class ProjectionThemeTests : IDisposable
                 var stage = Stage(theme, width, height, new FreePage { Text = SampleVerse, Reference = SampleReference, ThemeId = theme?.Id });
                 var layout = stage.TextLayout!;
                 Assert.Equal(SampleVerse, layout.Pages.Single());
-                Assert.True(layout.ReferenceFontSize > 0);
-                Assert.True(layout.ReferenceFontSize <= layout.FontSize * FreeTextFitter.MaxReferenceShare + 0.01,
-                    $"{theme?.Id}: reference {layout.ReferenceFontSize} vs verse {layout.FontSize}");
-                Assert.True(layout.ReferenceGap >= layout.ReferenceFontSize * 0.5, $"{theme?.Id}: gap {layout.ReferenceGap}");
+                Assert.Equal(height * ProjectionTitle.LargestFraction, layout.ReferenceFontSize, 1);
+                Assert.True(layout.ReferenceHeight + layout.ReferenceGap + layout.AvailableHeight <= height - layout.Margin.Top - layout.Margin.Bottom);
+                Assert.Equal(layout.Margin.Top + 4, stage.WordsArea!.Value.Top, 1);
 
                 // Without a reference, the verse alone: never smaller than with one.
                 var alone = Stage(theme, width, height, new FreePage { Text = SampleVerse, ThemeId = theme?.Id });
@@ -255,7 +255,7 @@ public sealed class ProjectionThemeTests : IDisposable
         });
     }
 
-    /// <summary>The reference, the space and the verse form one block centred down the screen.</summary>
+    /// <summary>Without a reference, the words are centred down the screen.</summary>
     [Theory]
     [InlineData(1280, 720)]
     [InlineData(1920, 1080)]
@@ -265,7 +265,7 @@ public sealed class ProjectionThemeTests : IDisposable
         {
             foreach (var theme in ProjectionThemeService.BuiltIn.Prepend(null))
             {
-                foreach (var reference in new[] { SampleReference, string.Empty })
+                foreach (var reference in new[] { string.Empty })
                 {
                     var stage = Stage(theme, width, height, new FreePage { Text = SampleVerse, Reference = reference, ThemeId = theme?.Id });
                     var area = stage.WordsArea!.Value;

@@ -1,3 +1,42 @@
+# MessageFlow Media 1.0.14 (December 2026)
+
+Free for church use. Windows 10 and 11. Works offline.
+
+This version fixes what went wrong during the service of Sunday 20 December.
+
+## Fixed
+
+- **Large text for everything.** Bible verses, Brother Branham, Brother Frank, songs, hymns, church songs and free pages now follow one rule: the largest size at which the whole text fits the projector, with 3 % margins. Before, only songs did.
+- **Never too small.** A text too long for one screen at a readable size is cut into pages, at the end of a sentence (between lines for songs). A line is never lower than 1/14 of the screen height, nor higher than 1/6.
+- **No size change in front of the congregation.** The size is final before the slide appears. **A-** and **A+** now act on the next slide only; **Auto** goes back to the rule.
+- **Bolder text**: solid white on dark, solid black on light.
+- **Titles twice as large.** "John 3:16" can be read from the back. A long title takes two even lines and is never cut.
+- **One layout everywhere**: title at the top centre, text centred below it, for the Bible, sermons, books, songs and free pages.
+- **Settings is always visible.** It is in the top bar, next to A- / Auto / A+, whether the window is maximized or not, also on small screens at 125 % and 150 %.
+- The projection window is placed correctly when the computer and the projector use different Windows scaling.
+
+## New in the library
+
+- **45 Brother Frank documents in English**: 12 books and brochures ("Traditional Christianity" and "God and His Plan with Humanity" among them), 2 circular letters (October 2007, end of 2018) and 31 meetings.
+- Every source file was compared with the library: [docs/LIBRARY_INVENTORY_1.0.14.md](docs/LIBRARY_INVENTORY_1.0.14.md).
+- No existing sermon, Bible or song text was changed.
+
+## Changed
+
+- Settings has two links to the original publisher of Brother Frank's documents (Freie Volksmission, Krefeld). MessageFlow Media is not affiliated with or endorsed by Freie Volksmission.
+- The default text size (S/M/L/XL) is gone from Settings: the text always takes the largest size that fits.
+
+## Known limitations
+
+- "Traditional Christianity" comes from a scan. Two readings were compared and the differences checked on the page images; a small reading error may remain.
+- The circular letter of April 2009 stays hidden (damaged font in the PDF), and no complete PDF of the April 1998 letter was found.
+- No Brother Frank text in Kiswahili was found in the source folders.
+- Free page themes keep their own margins, wider than 3 %.
+
+French notes: [docs/RELEASE_NOTES_1.0.14.md](docs/RELEASE_NOTES_1.0.14.md).
+
+---
+
 # MessageFlow Media 1.0.13 (December 2026)
 
 Free for church use. Windows 10 and 11. Works offline.

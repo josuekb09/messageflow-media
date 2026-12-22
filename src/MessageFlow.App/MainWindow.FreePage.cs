@@ -158,7 +158,7 @@ public partial class MainWindow
             if (target.Width > 100 && target.Height > 100)
             {
                 // The display bounds are in pixels; WPF lays out in 1/96-inch units.
-                var scale = System.Windows.Media.VisualTreeHelper.GetDpi(this).DpiScaleX;
+                var scale = Math.Max(96, target.DpiX) / 96;
                 return (target.Width / scale, target.Height / scale);
             }
         }

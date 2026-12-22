@@ -73,7 +73,11 @@ public sealed class ParagraphResultViewModel : ObservableObject
 
     public int Year { get; }
 
+    /// <summary>The place of the paragraph in the stored sermon. Shown to nobody: see <see cref="NumberText"/>.</summary>
     public int ParagraphNumber { get; }
+
+    /// <summary>1.0.14: the number printed in the PDF.</summary>
+    public string NumberText => ParagraphNumberText.Of(ParagraphId, ParagraphNumber);
 
     public string ParagraphTextPreview { get; }
 
@@ -84,7 +88,7 @@ public sealed class ParagraphResultViewModel : ObservableObject
     public int? PageNumber { get; }
 
     /// <summary>"Paragraph 12" in the menu language (it was always English before 1.0.12).</summary>
-    public string ParagraphLabel => Loc.F("Sermon_ParagraphLabel", ParagraphNumber);
+    public string ParagraphLabel => Loc.F("Sermon_ParagraphLabel", NumberText);
 
     /// <summary>"Page 3" in the menu language; empty when the page is not known.</summary>
     public string PageLabel => PageNumber is { } page ? Loc.F("Card_Page", page) : string.Empty;

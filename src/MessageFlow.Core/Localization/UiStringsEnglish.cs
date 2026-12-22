@@ -44,10 +44,9 @@ public static class UiStringsEnglish
 
         // ---- Top toolbar ----
         ["Toolbar_SearchSermonsTooltip"] = "Search sermons by title, code, phrase, or paragraph number",
-        ["Toolbar_FontSizeTooltip"] = "Projection font size",
-        ["Toolbar_DecreaseTextTooltip"] = "Make the projected text 5% smaller (Ctrl+-). Stops at the smallest readable size.",
-        ["Toolbar_FitTextTooltip"] = "Return to the automatic best fit for the projection screen (Ctrl+0)",
-        ["Toolbar_IncreaseTextTooltip"] = "Make the projected text 5% larger (Ctrl++). Stops at the largest size that fits the screen.",
+        ["Toolbar_DecreaseTextTooltip"] = "Next slide 5% smaller (Ctrl+-). The slide on the projector does not change.",
+        ["Toolbar_FitTextTooltip"] = "Next slide at the automatic size, which fills the screen (Ctrl+0)",
+        ["Toolbar_IncreaseTextTooltip"] = "Next slide 5% larger (Ctrl++). The slide on the projector does not change.",
         ["Toolbar_Fit"] = "Auto",
 
         // ---- Navigation / library ----
@@ -449,10 +448,6 @@ public static class UiStringsEnglish
         ["ContentType_Meeting"] = "Meeting",
         ["ContentType_Book"] = "Book",
         ["Status_NoResultsInLibrary"] = "No {0} documents found for this search.",
-        ["Font_Small"] = "Small",
-        ["Font_Medium"] = "Medium",
-        ["Font_Large"] = "Large",
-        ["Font_ExtraLarge"] = "Extra Large",
         ["Panel_CircularLetterResults"] = "Circular Letter Results",
         ["Panel_SermonResults"] = "Sermon Results",
         ["Count_BibleBook_One"] = "Bible book",

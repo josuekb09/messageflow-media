@@ -125,14 +125,38 @@ $ffmpegDir = Join-Path $publishDir "ffmpeg"
 New-Item -ItemType Directory -Force -Path $ffmpegDir | Out-Null
 Copy-Item -LiteralPath $FfmpegExe -Destination (Join-Path $ffmpegDir "ffmpeg.exe") -Force
 $ffmpegLicense = Join-Path (Split-Path -Parent (Split-Path -Parent $FfmpegExe)) "LICENSE"
-if (Test-Path -LiteralPath $ffmpegLicense) {
-    Copy-Item -LiteralPath $ffmpegLicense -Destination (Join-Path $ffmpegDir "LICENSE.txt") -Force
+# 1.0.14: the GPL text must ship with ffmpeg.exe; no installer without it.
+if (-not (Test-Path -LiteralPath $ffmpegLicense)) {
+    throw "The FFmpeg license (LICENSE next to the bin folder of $FfmpegExe) was not found."
 }
-Set-Content -LiteralPath (Join-Path $ffmpegDir "README.txt") -Encoding UTF8 -Value @(
-    "ffmpeg.exe is a separate program (FFmpeg, https://ffmpeg.org, GPL; build from $FfmpegExe).",
+Copy-Item -LiteralPath $ffmpegLicense -Destination (Join-Path $ffmpegDir "LICENSE.txt") -Force
+# The exact version and its source code, from the build's own README (gyan.dev builds name both).
+$ffmpegBuildReadme = Join-Path (Split-Path -Parent (Split-Path -Parent $FfmpegExe)) "README.txt"
+$ffmpegFacts = @()
+if (Test-Path -LiteralPath $ffmpegBuildReadme) {
+    $ffmpegFacts = @(Get-Content -LiteralPath $ffmpegBuildReadme -TotalCount 12 |
+        Where-Object { $_ -match '^(FFmpeg .*build from|Version:|License:|Source Code:)' })
+}
+if (-not ($ffmpegFacts -match '^Source Code:')) {
+    throw "The FFmpeg build does not name its exact source code (README.txt 'Source Code:' line); use a build that does."
+}
+Set-Content -LiteralPath (Join-Path $ffmpegDir "README.txt") -Encoding UTF8 -Value (@(
+    "ffmpeg.exe is a separate, unmodified program (FFmpeg, https://ffmpeg.org).",
     "MessageFlow runs it only for 'Optimise the video', to make an H.264 1080p 30 fps copy.",
-    "Source code: https://ffmpeg.org/download.html"
-)
+    "Its license is in LICENSE.txt in this folder. This build:"
+) + $ffmpegFacts + @("All FFmpeg source releases: https://ffmpeg.org/download.html"))
+
+# 1.0.14: MessageFlow's own license and notice, and the third-party licenses, in the app folder.
+$utf8Bom = New-Object System.Text.UTF8Encoding($true)
+[System.IO.File]::WriteAllText((Join-Path $publishDir "LICENSE.txt"),
+    [System.IO.File]::ReadAllText((Join-Path $RepoRoot "LICENSE")), $utf8Bom)
+Copy-Item -LiteralPath (Join-Path $RepoRoot "NOTICE.md") -Destination (Join-Path $publishDir "NOTICE.md") -Force
+$licensesDir = Join-Path $publishDir "licenses"
+New-Item -ItemType Directory -Force -Path $licensesDir | Out-Null
+Copy-Item -Path (Join-Path $RepoRoot "third-party-licenses\*") -Destination $licensesDir -Force
+foreach ($required in @("LICENSE.txt", "NOTICE.md", "licenses\LGPL-2.1.txt", "licenses\README.txt", "licenses\Apache-2.0.txt", "licenses\PdfPig-LICENSE.txt", "licenses\MIT-dotnet.txt", "licenses\dotnet-THIRD-PARTY-NOTICES.txt", "ffmpeg\LICENSE.txt", "ffmpeg\README.txt")) {
+    if (-not (Test-Path -LiteralPath (Join-Path $publishDir $required))) { throw "$required is missing from the publish folder." }
+}
 
 $publishDatabaseDir = Join-Path $publishDir "database"
 New-Item -ItemType Directory -Force -Path $publishDatabaseDir | Out-Null
@@ -149,7 +173,8 @@ if (-not $iscc) {
 }
 
 Write-Host "Compiling installer with $iscc..."
-$isccArguments = @("/DDatabaseFile=$snapshotDb", "/DPublishDir=$publishDir", "/DOutputDir=$outputDir")
+# The license page of the wizard reads the UTF-8 copy with BOM, so "Josué" shows correctly.
+$isccArguments = @("/DDatabaseFile=$snapshotDb", "/DPublishDir=$publishDir", "/DOutputDir=$outputDir", "/DLicenseFile=$(Join-Path $publishDir "LICENSE.txt")")
 if ($Beta) { $isccArguments += "/DBeta" }
 & $iscc @isccArguments $issFile
 if ($LASTEXITCODE -ne 0) {

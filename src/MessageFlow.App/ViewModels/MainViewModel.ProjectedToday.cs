@@ -214,7 +214,7 @@ public sealed partial class MainViewModel
                 var author = SelectedParagraph?.ParagraphId == snapshot.ItemId
                     ? CardLabels.Person(SelectedParagraph.AuthorDisplayName)
                     : string.Empty;
-                var title = $"{snapshot.Title} §{snapshot.ItemNumber}";
+                var title = $"{snapshot.Title} §{ParagraphNumberText.Of(snapshot.ItemId ?? 0, snapshot.ItemNumber ?? 0)}";
                 return new ProjectedTodayEntry
                 {
                     Kind = snapshot.ContentType,

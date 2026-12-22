@@ -67,6 +67,7 @@ internal sealed class Options
     public int SoakMinutes { get; private set; }
     public int MinAvailableMb { get; private set; } = 500;
     public bool Acceptance { get; private set; }
+    public bool Church { get; set; }
     public bool Buttons { get; private set; }
     public string[] Only { get; private set; } = [];
 
@@ -87,6 +88,7 @@ internal sealed class Options
                 case "--min-ram": options.MinAvailableMb = int.Parse(value, CultureInfo.InvariantCulture); break;
                 case "--buttons": options.Buttons = value == "1"; break;
                 case "--acceptance": options.Acceptance = value == "1"; break;
+                case "--church": options.Church = value == "1"; break;
                 case "--only": options.Only = value.Split(',', StringSplitOptions.RemoveEmptyEntries); break;
             }
         }
@@ -153,6 +155,12 @@ internal sealed partial class Runner : IDisposable
             if (options.Buttons)
             {
                 RunButtonAudit(language);
+                continue;
+            }
+
+            if (options.Church)
+            {
+                RunChurch(language);
                 continue;
             }
 
@@ -763,7 +771,11 @@ internal sealed partial class Runner : IDisposable
 
     private void Foreground()
     {
-        MoveProjectionToSecondScreen();
+        if (!options.Church)
+        {
+            MoveProjectionToSecondScreen();
+        }
+
         if (window is null || app is null)
         {
             return;

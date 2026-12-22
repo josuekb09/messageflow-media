@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using MessageFlow.App.Services;
 
 namespace MessageFlow.App.FreePages;
 
@@ -22,28 +23,30 @@ public sealed record FreeTextLayout(
 
     /// <summary>Height of the reference (all its lines) at <see cref="ReferenceFontSize"/>.</summary>
     public double ReferenceHeight { get; init; }
+
+    /// <summary>Widest a reference line may be, centred (see <see cref="ProjectionTitle"/>).</summary>
+    public double ReferenceWidth { get; init; }
 }
 
 /// <summary>
-/// Fits free-page text on the projection stage with the same rules as the library auto-fit:
-/// the largest size at which the whole text and every whole word fit inside safe margins; text
-/// too long for one screen at a readable size is cut into pages at line breaks (then words), so
-/// nothing is ever cut off. The text itself is never changed: line breaks, blank lines and
+/// Fits free-page text on the projection stage with the one projection rule (ProjectionSizeRule):
+/// the largest size at which the whole text and every whole word fit inside the margins, between
+/// 1/14 and 1/6 of the screen height per line; text too long at the smallest size is cut into
+/// pages at line breaks (then sentences, then words), so nothing is ever cut off. The text itself is never changed: line breaks, blank lines and
 /// spaces are kept as pasted (only Windows line endings are read as line breaks).
 /// </summary>
 public static class FreeTextFitter
 {
-    private const double SafetyBuffer = 8;
     private const double Step = 0.5;
 
-    public static double LineHeightFactor => 1.14;
+    public static double LineHeightFactor => ProjectionSizeRule.LineHeightFactor;
 
     public static Thickness DefaultMargin(double stageWidth, double stageHeight) =>
         new(
-            Math.Clamp(stageWidth * 0.032, 24, 58),
-            Math.Clamp(stageHeight * 0.030, 20, 52),
-            Math.Clamp(stageWidth * 0.032, 24, 58),
-            Math.Clamp(stageHeight * 0.030, 20, 52));
+            stageWidth * ProjectionSizeRule.MarginFraction,
+            stageHeight * ProjectionSizeRule.MarginFraction,
+            stageWidth * ProjectionSizeRule.MarginFraction,
+            stageHeight * ProjectionSizeRule.MarginFraction);
 
     public static string NormalizeLineEndings(string text) =>
         text.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n');
@@ -60,82 +63,71 @@ public static class FreeTextFitter
         string? reference = null)
     {
         var appliedMargin = margin ?? DefaultMargin(stageWidth, stageHeight);
-        var width = Math.Max(50, stageWidth - appliedMargin.Left - appliedMargin.Right - SafetyBuffer);
-        var fullHeight = Math.Max(50, stageHeight - appliedMargin.Top - appliedMargin.Bottom - SafetyBuffer);
+        // The stage draws the words 4 units inside the margins on every side.
+        var width = Math.Max(50, stageWidth - appliedMargin.Left - appliedMargin.Right - 8);
+        var fullHeight = Math.Max(50, stageHeight - appliedMargin.Top - appliedMargin.Bottom - 8);
         var body = NormalizeLineEndings(text ?? string.Empty);
         var factor = Math.Clamp(sizeFactor, 0.3, 1.0);
 
-        // The reference sits above the words, smaller, with clear space below it (as the Bible
-        // projection shows a verse's reference); the words get the height that is left.
-        var hasReference = !string.IsNullOrWhiteSpace(reference);
-        var referenceSize = hasReference ? ReferenceFontSize(stageHeight) : 0;
-        var referenceHeight = hasReference ? MeasureHeight(reference!, width, fontFamily, fontWeight, alignment, referenceSize) : 0;
-        var referenceGap = hasReference ? ReferenceGapFor(referenceSize) : 0;
-        var height = Math.Max(50, fullHeight - referenceHeight - referenceGap);
+        // The reference is the page's title: at the top, centred, at the size every projected title
+        // has (ProjectionTitle); the words get the height that is left.
+        var title = ProjectionTitle.Fit(NormalizeLineEndings(reference ?? string.Empty), width, stageHeight, fontFamily, FontWeights.Bold);
+        var referenceGap = title.Lines == 0 ? 0 : Math.Round(stageHeight * ProjectionTitle.GapFraction);
+        var height = Math.Max(50, fullHeight - title.Height - referenceGap);
 
-        FreeTextLayout Result(IReadOnlyList<string> pages, double size)
-        {
-            if (hasReference && referenceSize > size * MaxReferenceShare)
+        FreeTextLayout Result(IReadOnlyList<string> pages, double size) =>
+            new(pages, size, size * LineHeightFactor, appliedMargin, width, height)
             {
-                // Never as large as the words: a short reference above long text shrinks with it.
-                referenceSize = Math.Max(12, Math.Floor(size * MaxReferenceShare / Step) * Step);
-                referenceHeight = MeasureHeight(reference!, width, fontFamily, fontWeight, alignment, referenceSize);
-                referenceGap = ReferenceGapFor(referenceSize);
-            }
-
-            return new FreeTextLayout(pages, size, size * LineHeightFactor, appliedMargin, width, height)
-            {
-                ReferenceFontSize = referenceSize,
+                ReferenceFontSize = title.Lines == 0 ? 0 : title.FontSize,
                 ReferenceGap = referenceGap,
-                ReferenceHeight = referenceHeight
+                ReferenceHeight = title.Height,
+                ReferenceWidth = title.Width
             };
-        }
 
         if (string.IsNullOrWhiteSpace(body))
         {
             return Result([body], 40);
         }
 
-        var minimum = Math.Max(14, stageHeight * 0.022);
-        var maximum = Math.Clamp(stageHeight * 0.16, 40, 240);
+        var minimum = ProjectionSizeRule.MinimumFontSize(stageHeight);
+        var maximum = ProjectionSizeRule.CapFontSize(stageHeight);
         var single = LargestFit([body], width, height, fontFamily, fontWeight, alignment, 6, maximum);
         if (single >= minimum)
         {
-            var size = Math.Max(Math.Min(single, minimum), Math.Floor(single * factor / Step) * Step);
+            var size = Math.Max(minimum, Math.Floor(single * factor / Step) * Step);
             return Result([body], size);
         }
 
-        // Too long for one screen at a readable size: pages at line breaks, then at words.
-        var pageSize = Math.Max(minimum, stageHeight * 0.045) * factor;
-        pageSize = Math.Max(minimum, pageSize);
-        var pages = Paginate(body, width, height, fontFamily, fontWeight, alignment, pageSize);
-        var fitted = LargestFit(pages, width, height, fontFamily, fontWeight, alignment, 6, pageSize);
-        return Result(pages, fitted);
-    }
-
-    /// <summary>The reference is at most this share of the words' size.</summary>
-    public const double MaxReferenceShare = 0.8;
-
-    /// <summary>Reference size before it is compared with the words: about 7% of the screen height.</summary>
-    public static double ReferenceFontSize(double stageHeight) => Math.Clamp(stageHeight * 0.068, 18, 72);
-
-    public static double ReferenceGapFor(double referenceSize) => Math.Round(referenceSize * 0.8);
-
-    private static double MeasureHeight(string text, double width, FontFamily fontFamily, FontWeight fontWeight, TextAlignment alignment, double fontSize)
-    {
-        var block = new TextBlock
+        // Too long for one screen at the smallest size: as few pages as at that size, each at the
+        // largest size that needs no more pages.
+        var pages = Paginate(body, width, height, fontFamily, fontWeight, alignment, minimum);
+        var pageSize = LargestFit(pages, width, height, fontFamily, fontWeight, alignment, 6, minimum);
+        if (pageSize >= minimum)
         {
-            Text = NormalizeLineEndings(text),
-            FontFamily = fontFamily,
-            FontWeight = fontWeight,
-            FontSize = fontSize,
-            LineHeight = fontSize * LineHeightFactor,
-            LineStackingStrategy = LineStackingStrategy.BlockLineHeight,
-            TextAlignment = alignment,
-            TextWrapping = TextWrapping.Wrap
-        };
-        block.Measure(new Size(width, double.PositiveInfinity));
-        return block.DesiredSize.Height;
+            var high = maximum;
+            while (high - pageSize > 1)
+            {
+                var middle = Math.Floor((pageSize + high) / 2 / Step) * Step;
+                var candidate = Paginate(body, width, height, fontFamily, fontWeight, alignment, middle);
+                if (candidate.Count <= pages.Count &&
+                    candidate.All(page => Fits(page.TrimEnd('\n'), width, height, fontFamily, fontWeight, alignment, middle)))
+                {
+                    (pageSize, pages) = (middle, candidate);
+                }
+                else
+                {
+                    high = middle;
+                }
+            }
+
+            var asked = Math.Max(minimum, Math.Floor(pageSize * factor / Step) * Step);
+            if (asked < pageSize)
+            {
+                (pageSize, pages) = (asked, Paginate(body, width, height, fontFamily, fontWeight, alignment, asked));
+            }
+        }
+
+        return Result(pages, pageSize);
     }
 
     /// <summary>True when the text and each of its words fit whole inside the area.</summary>
@@ -155,6 +147,7 @@ public static class FreeTextFitter
             FontWeight = fontWeight,
             FontSize = fontSize,
             LineHeight = fontSize * LineHeightFactor,
+            LineStackingStrategy = LineStackingStrategy.BlockLineHeight,
             TextAlignment = alignment,
             TextWrapping = TextWrapping.Wrap
         };
@@ -174,7 +167,7 @@ public static class FreeTextFitter
         double low,
         double high)
     {
-        bool AllFit(double size) => pages.All(page => Fits(page, width, height, fontFamily, fontWeight, alignment, size));
+        bool AllFit(double size) => pages.All(page => Fits(page.TrimEnd('\n'), width, height, fontFamily, fontWeight, alignment, size));
         if (AllFit(high))
         {
             return high;
@@ -227,20 +220,18 @@ public static class FreeTextFitter
                 continue;
             }
 
-            // A single line longer than a screen: cut between words, spaces kept.
-            var start = 0;
-            for (var j = 0; j < unit.Length; j++)
+            // A single line longer than a screen: cut between sentences, spaces kept; a sentence
+            // longer than a screen is cut between words.
+            foreach (var sentence in Pieces(unit, afterSentence: true))
             {
-                if (unit[j] == ' ' && j > start)
+                if (Fits(sentence.TrimEnd('\n'), width, height, fontFamily, fontWeight, alignment, fontSize))
                 {
-                    units.Add(unit[start..(j + 1)]);
-                    start = j + 1;
+                    units.Add(sentence);
                 }
-            }
-
-            if (start < unit.Length)
-            {
-                units.Add(unit[start..]);
+                else
+                {
+                    units.AddRange(Pieces(sentence, afterSentence: false));
+                }
             }
         }
 
@@ -266,6 +257,40 @@ public static class FreeTextFitter
         }
 
         return pages;
+    }
+
+    /// <summary>The line cut after the spaces that follow a sentence, or after every space.</summary>
+    private static List<string> Pieces(string line, bool afterSentence)
+    {
+        var pieces = new List<string>();
+        var start = 0;
+        for (var i = 1; i < line.Length; i++)
+        {
+            if (line[i] != ' ' && line[i - 1] == ' ' &&
+                (!afterSentence || EndsSentence(line, i - 1)))
+            {
+                pieces.Add(line[start..i]);
+                start = i;
+            }
+        }
+
+        pieces.Add(line[start..]);
+        return pieces;
+    }
+
+    private static bool EndsSentence(string line, int at)
+    {
+        while (at >= 0 && line[at] == ' ')
+        {
+            at--;
+        }
+
+        while (at >= 0 && "\"')]}»”’\u00A0\u202F".Contains(line[at]))
+        {
+            at--;
+        }
+
+        return at >= 0 && ".!?…".Contains(line[at]);
     }
 
     private static double WidestWord(string text, FontFamily fontFamily, FontWeight fontWeight, double fontSize)

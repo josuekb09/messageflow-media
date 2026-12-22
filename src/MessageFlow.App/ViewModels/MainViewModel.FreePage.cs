@@ -317,7 +317,7 @@ public sealed partial class MainViewModel
         SizeFactor = SelectedFreePageSize?.Factor ?? 1.0,
         IsBold = FreePageIsBold,
         Alignment = freePageAlignment,
-        MediaFileName = FreePageKind == FreePageKind.Text ? null : freePageMediaFileName,
+        MediaFileName = FreePage.MediaFor(FreePageKind, freePageMediaFileName),
         ImageMode = freePageImageMode,
         VideoLoop = FreePageVideoLoop,
         VideoVolume = FreePageVideoVolume,

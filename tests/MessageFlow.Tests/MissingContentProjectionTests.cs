@@ -152,20 +152,62 @@ public sealed class MissingContentProjectionTests : IDisposable
             .Invoke(viewModel, null)!;
 
     [Fact]
-    public void A_minus_on_one_section_does_not_carry_over_to_the_next_section()
+    public void A_minus_waits_for_the_next_slide_and_only_that_one()
     {
         Sta.Run(() =>
         {
             var viewModel = CreateViewModel();
-            SetLive(viewModel, new ProjectedContentSnapshot(ProjectionContentType.Song, "144. O HAPPY DAY", "Slide 1", "144. O HAPPY DAY") { ItemId = 1 });
+            var first = new ProjectedContentSnapshot(ProjectionContentType.Song, "144. O HAPPY DAY", "Slide 1", "144. O HAPPY DAY") { ItemId = 1 };
+            SetLive(viewModel, first);
             viewModel.DecreaseProjectionTextSizeCommand.Execute(null);
             viewModel.DecreaseProjectionTextSizeCommand.Execute(null);
-            Assert.True(viewModel.ProjectionFontScaleMultiplier < 1.0);
+
+            // Nothing moves on the projector.
+            Assert.Equal(1.0, viewModel.ProjectionFontScaleMultiplier);
+            Assert.Equal(0.9, viewModel.NextProjectionFontScaleMultiplier, 3);
 
             SetLive(viewModel, new ProjectedContentSnapshot(ProjectionContentType.Song, "144. O HAPPY DAY", "Slide 2", "O happy day that fixed my choice") { ItemId = 2 });
-
-            Assert.Equal(1.0, viewModel.ProjectionFontScaleMultiplier);
+            Assert.Equal(0.9, viewModel.ProjectionFontScaleMultiplier, 3);
             Assert.True(viewModel.IsProjectionFontAuto);
+
+            SetLive(viewModel, first);
+            Assert.Equal(1.0, viewModel.ProjectionFontScaleMultiplier);
+        });
+    }
+
+    [Fact]
+    public void Projecting_the_same_slide_again_applies_the_size_asked_for()
+    {
+        Sta.Run(() =>
+        {
+            var viewModel = CreateViewModel();
+            SetLive(viewModel, LiveVerse());
+            viewModel.IncreaseProjectionTextSizeCommand.Execute(null);
+            var changes = 0;
+            viewModel.PropertyChanged += (_, e) => changes += e.PropertyName == nameof(MainViewModel.ActiveProjectionContent) ? 1 : 0;
+
+            SetLive(viewModel, LiveVerse());
+
+            Assert.Equal(1, changes);
+            Assert.Equal(1.05, viewModel.ProjectionFontScaleMultiplier, 3);
+        });
+    }
+
+    [Fact]
+    public void The_next_page_of_the_same_text_takes_the_size_asked_for()
+    {
+        Sta.Run(() =>
+        {
+            var viewModel = CreateViewModel();
+            SetLive(viewModel, LiveVerse());
+            Assert.False(viewModel.TakeTextSizeForNextPage());
+            viewModel.IncreaseProjectionTextSizeCommand.Execute(null);
+            Assert.True(viewModel.TakeTextSizeForNextPage());
+            Assert.Equal(1.05, viewModel.ProjectionFontScaleMultiplier, 3);
+
+            // The pages after it keep that size.
+            Assert.False(viewModel.TakeTextSizeForNextPage());
+            Assert.Equal(1.05, viewModel.ProjectionFontScaleMultiplier, 3);
         });
     }
 
@@ -190,26 +232,6 @@ public sealed class MissingContentProjectionTests : IDisposable
                 Assert.True(viewModel.IsSermonReadingMode);
                 Assert.True(shownEnabled);
             }
-        });
-    }
-
-    [Fact]
-    public void One_minus_makes_a_long_text_visibly_smaller_even_at_the_largest_size()
-    {
-        Sta.Run(() =>
-        {
-            var viewModel = CreateViewModel();
-            SetLive(viewModel, LiveVerse());
-            // Shown at 80 % of the chosen size to fit the screen.
-            viewModel.ReportProjectionFitState(isPaginated: false, atLargestFit: true, atSmallestReadable: false, shownFraction: 0.8);
-            viewModel.DecreaseProjectionTextSizeCommand.Execute(null);
-            Assert.InRange(viewModel.ProjectionFontScaleMultiplier, 0.74, 0.79);
-
-            // Nothing smaller is possible: the size asked for does not move.
-            viewModel.ResetProjectionTextSizeCommand.Execute(null);
-            viewModel.ReportProjectionFitState(isPaginated: false, atLargestFit: true, atSmallestReadable: false, shownFraction: 0.6);
-            viewModel.DecreaseProjectionTextSizeCommand.Execute(null);
-            Assert.Equal(1.0, viewModel.ProjectionFontScaleMultiplier);
         });
     }
 }

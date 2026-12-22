@@ -74,6 +74,12 @@ if (GetOption(args, "--fill") is { } fillFolder)
     return FillGallery.Run(new SqliteConnectionStringBuilder { DataSource = dbPath, Mode = SqliteOpenMode.ReadOnly }.ToString(), fillFolder);
 }
 
+// 1.0.14: the one projection rule on five screens at 100 % and 150 %.
+if (GetOption(args, "--gallery-1014") is { } gallery1014Folder)
+{
+    return FillGallery.Run(new SqliteConnectionStringBuilder { DataSource = dbPath, Mode = SqliteOpenMode.ReadOnly }.ToString(), gallery1014Folder, gallery1014: true);
+}
+
 // 1.0.13 phase 2: real projection screens at 1920x1080 as PNG files.
 if (GetOption(args, "--gallery") is { } galleryFolder)
 {
@@ -496,7 +502,7 @@ var staThread = new Thread(() =>
                 var smaller = ProjectionAutoFitEngine.CalculateLayout(contentType, title, windowSubtitle, text, screen.Width, screen.Height, screen.Dpi, screen.Dpi, operatorScales[1], isTitleSlide);
                 var expectedSmaller = Math.Max(autoLayout.MinimumReadableFontSize, autoLayout.FontSize * operatorScales[1]);
                 // 1.0.13: A+ may grow a short text while it still fits; it never grows reduced text.
-                if (autoLayout.FitKind != ProjectionFitKind.Base && larger.FontSize > autoLayout.FontSize + 0.01)
+                if (larger.FontSize > ProjectionSizeRule.CapFontSize(screen.Height) + 0.01)
                 {
                     Fail(ref operatorFailures, $"FAIL [{label}] A+ grew past the auto-fit size on {screen.Name}: {larger.FontSize:0.#} > {autoLayout.FontSize:0.#}.");
                 }

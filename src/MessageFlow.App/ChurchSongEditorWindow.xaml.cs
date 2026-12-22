@@ -30,7 +30,7 @@ public partial class ChurchSongEditorWindow : Window
         WindowPlacement.ConfigureDialog(this, 1280, 800, 980, 560, canResize: true);
         PreviewStage.Width = projector.Width;
         PreviewStage.Height = projector.Height;
-        PreviewStage.OperatorScale = main.ProjectionFontScaleMultiplier * main.ProjectionSizePresetFactor;
+        PreviewStage.OperatorScale = main.NextProjectionFontScaleMultiplier;
         editor.PreviewChanged += UpdatePreview;
         DataContext = editor;
         Loaded += (_, _) =>

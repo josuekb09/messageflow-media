@@ -15,13 +15,13 @@ using Microsoft.Extensions.DependencyInjection;
 /// <summary>
 /// 1.0.13 phase 2, "--whole-library": every projectable item of the library (sermon paragraphs of
 /// Brother Branham and Brother Frank, every Bible verse, every song section, EN/FR/SW) laid out at
-/// 1920x1080, 1366x768 and 1024x768 (4:3) with the projection rule (Medium size), and checked:
+/// 1920x1080, 1366x768 and 1024x768 (4:3) with the projection rule (automatic size), and checked:
 ///   * overflow: every page fits the stage, measured again independently of the engine's choice;
 ///   * cut word: no word wider than the stage at the size shown;
 ///   * text change: the pages hold exactly the stored text (only line breaks of prose and
 ///     the no-break spaces of French typography differ);
-///   * below minimum: no text under the readable minimum (65 % of the base size).
-/// Counts per group how many items fit at the base size, were reduced, or were cut into pages.
+///   * below minimum: no line under 1/14 of the screen height.
+/// Counts per group how many items are at the 1/6 cap, fill one screen, or were cut into pages.
 /// The longest item of each group is also shown in the real projection window at each size.
 /// Read-only: the database is opened read-only and no setting is written.
 /// </summary>
@@ -92,8 +92,6 @@ internal static class WholeLibraryCheck
 
     private static int RunOnSta(string connectionString, string[] args)
     {
-        // The operator's saved S/M/L/XL must not change the check: Medium, read from nowhere.
-        ProjectionSizePreference.SettingsPath = Path.Combine(Path.GetTempPath(), $"mf-verify-size-{Guid.NewGuid():N}.txt");
         var groups = new SortedDictionary<string, Group>(StringComparer.Ordinal);
         var failures = new List<string>();
         var watch = Stopwatch.StartNew();
@@ -218,13 +216,13 @@ internal static class WholeLibraryCheck
                 kinds.Add((screenIndex, (int)layout.FitKind));
                 switch (layout.FitKind)
                 {
-                    case ProjectionFitKind.Base: local.Base++; break;
-                    case ProjectionFitKind.Reduced: local.Reduced++; break;
+                    case ProjectionFitKind.AtCap: local.Base++; break;
+                    case ProjectionFitKind.Fill: local.Reduced++; break;
                     default: local.Paged++; local.Pages += layout.Pages.Count; break;
                 }
 
                 local.SmallestFont = Math.Min(local.SmallestFont, layout.FontSize / screen.Height * 1080);
-                var minimum = Math.Floor(ProjectionSizeRule.MinimumFontSize(screen.Height) / 0.5) * 0.5;
+                var minimum = ProjectionSizeRule.MinimumFontSize(screen.Height);
                 if (layout.FontSize < minimum - 0.01)
                 {
                     local.BelowMinimum++;
@@ -479,7 +477,7 @@ internal static class WholeLibraryCheck
         var windowFailures = RealWindowCheck(connectionString, groups.Values.Select(group => group.Longest).ToList(), failures);
 
         Console.WriteLine();
-        Console.WriteLine($"{"Group",-12} {"items",8} {"screens",9} {"base",9} {"reduced",9} {"pages",9} {"overflow",9} {"cut word",9} {"text chg",9} {"< min",6} {"smallest@1080",14}");
+        Console.WriteLine($"{"Group",-12} {"items",8} {"screens",9} {"at cap",9} {"fill",9} {"pages",9} {"overflow",9} {"cut word",9} {"text chg",9} {"< min",6} {"smallest@1080",14}");
         var total = new Group();
         foreach (var (name, group) in groups)
         {
@@ -498,7 +496,7 @@ internal static class WholeLibraryCheck
         Console.WriteLine($"{"TOTAL",-12} {total.Items,8:N0} {total.Base + total.Reduced + total.Paged,9:N0} {total.Base,9:N0} {total.Reduced,9:N0} {total.Paged,9:N0} {total.Overflow,9:N0} {total.CutWord,9:N0} {total.TextChanged,9:N0} {total.BelowMinimum,6:N0}");
         for (var screenIndex = 0; screenIndex < Screens.Length; screenIndex++)
         {
-            Console.WriteLine($"{Screens[screenIndex].Name,-10} items {ScreenItems[screenIndex],9:N0}  base {PerScreen[screenIndex, 0],9:N0}  reduced {PerScreen[screenIndex, 1],9:N0}  pages {PerScreen[screenIndex, 2],9:N0}");
+            Console.WriteLine($"{Screens[screenIndex].Name,-10} items {ScreenItems[screenIndex],9:N0}  at cap {PerScreen[screenIndex, 0],9:N0}  fill {PerScreen[screenIndex, 1],9:N0}  pages {PerScreen[screenIndex, 2],9:N0}");
         }
 
         Console.WriteLine($"Pages shown for the paged items: {total.Pages:N0}. Real window failures: {windowFailures}. Time: {watch.Elapsed:hh\\:mm\\:ss}.");

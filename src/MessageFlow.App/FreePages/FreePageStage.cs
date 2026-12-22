@@ -25,10 +25,11 @@ public sealed class FreePageStage : Grid
     private readonly TextBlock text = new()
     {
         TextWrapping = TextWrapping.Wrap,
-        HorizontalAlignment = HorizontalAlignment.Stretch
+        HorizontalAlignment = HorizontalAlignment.Stretch,
+        VerticalAlignment = VerticalAlignment.Center
     };
 
-    /// <summary>The optional reference, above the words, smaller, with space below it.</summary>
+    /// <summary>The optional reference: the page's title, top centre like every projected title.</summary>
     private readonly TextBlock reference = new()
     {
         TextWrapping = TextWrapping.Wrap,
@@ -36,12 +37,8 @@ public sealed class FreePageStage : Grid
         Visibility = Visibility.Collapsed
     };
 
-    /// <summary>Reference and words as one block, centred vertically on the stage.</summary>
-    private readonly StackPanel words = new()
-    {
-        VerticalAlignment = VerticalAlignment.Center,
-        HorizontalAlignment = HorizontalAlignment.Stretch
-    };
+    /// <summary>The reference at the top, the words centred in the height that is left.</summary>
+    private readonly Grid words = new();
 
     private FreePage? page;
     private string? loadedVideoPath;
@@ -56,6 +53,9 @@ public sealed class FreePageStage : Grid
         Children.Add(backdrop);
         Children.Add(image);
         Children.Add(video);
+        words.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        words.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+        SetRow(text, 1);
         words.Children.Add(reference);
         words.Children.Add(text);
         Children.Add(words);
@@ -164,7 +164,7 @@ public sealed class FreePageStage : Grid
                     : ReferenceEquals(look, ThemeLook.Default)
                         ? (Thickness?)null
                         : new Thickness(look.MarginPercent / 100 * ActualWidth, look.MarginPercent / 100 * ActualHeight, look.MarginPercent / 100 * ActualWidth, look.MarginPercent / 100 * ActualHeight);
-                var weight = page.IsBold ? FontWeights.Bold : FontWeights.Normal;
+                var weight = page.IsBold ? FontWeights.Bold : FontWeights.SemiBold;
                 var fontFamily = ReferenceEquals(look, ThemeLook.Default) ? TextFontFamily : look.FontFamily;
                 text.Foreground = look.TextBrush;
                 reference.Foreground = look.TextBrush;
@@ -180,14 +180,15 @@ public sealed class FreePageStage : Grid
 
                 if (page.HasReference)
                 {
-                    // Same face and colour as the words, smaller, with space below (Bible projection style).
+                    // Same face and colour as the words, always bold and centred, whatever the words are.
                     reference.Text = FreeTextFitter.NormalizeLineEndings(page.Reference.Trim());
                     reference.FontFamily = fontFamily;
-                    reference.FontWeight = weight;
+                    reference.FontWeight = FontWeights.Bold;
                     reference.FontSize = layout.ReferenceFontSize;
                     reference.LineHeight = layout.ReferenceFontSize * FreeTextFitter.LineHeightFactor;
                     reference.LineStackingStrategy = LineStackingStrategy.BlockLineHeight;
-                    reference.TextAlignment = page.Alignment;
+                    reference.TextAlignment = TextAlignment.Center;
+                    reference.MaxWidth = layout.ReferenceWidth;
                     reference.Margin = new Thickness(0, 0, 0, layout.ReferenceGap);
                     reference.Visibility = Visibility.Visible;
                 }
@@ -268,21 +269,22 @@ public sealed class FreePageStage : Grid
         var width = Math.Max(0, ActualWidth - words.Margin.Left - words.Margin.Right);
         var height = Math.Max(0, ActualHeight - words.Margin.Top - words.Margin.Bottom);
         var (textWidth, textHeight) = Measure(text, width);
-        if (reference.Visibility == Visibility.Visible)
-        {
-            var (referenceWidth, referenceHeight) = Measure(reference, width);
-            textWidth = Math.Max(textWidth, referenceWidth);
-            textHeight += referenceHeight + reference.Margin.Bottom;
-        }
-
-        textHeight = Math.Min(height, textHeight);
         var x = text.TextAlignment switch
         {
             TextAlignment.Left => left,
             TextAlignment.Right => left + width - textWidth,
             _ => left + ((width - textWidth) / 2)
         };
-        backdrop.TextArea = new Rect(x, top + ((height - textHeight) / 2), textWidth, textHeight);
+        var titleHeight = reference.Visibility == Visibility.Visible ? layout.ReferenceHeight + layout.ReferenceGap : 0;
+        textHeight = Math.Min(height - titleHeight, textHeight);
+        var area = new Rect(x, top + titleHeight + ((height - titleHeight - textHeight) / 2), textWidth, textHeight);
+        if (titleHeight > 0)
+        {
+            var (referenceWidth, _) = Measure(reference, layout.ReferenceWidth);
+            area.Union(new Rect(left + ((width - referenceWidth) / 2), top, referenceWidth, layout.ReferenceHeight));
+        }
+
+        backdrop.TextArea = area;
     }
 
     private static (double Width, double Height) Measure(TextBlock block, double width)

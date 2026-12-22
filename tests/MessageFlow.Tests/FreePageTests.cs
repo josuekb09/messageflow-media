@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using MessageFlow.App.FreePages;
+using MessageFlow.App.Services;
 using MessageFlow.App.ViewModels;
 using MessageFlow.Data;
 using Microsoft.EntityFrameworkCore;
@@ -37,7 +38,7 @@ public sealed class FreePageTests : IDisposable
 
             Assert.Single(layout.Pages);
             Assert.Equal(text, layout.Pages[0]);
-            Assert.InRange(layout.FontSize, Math.Max(14, height * 0.022), Math.Clamp(height * 0.16, 40, 240));
+            Assert.InRange(layout.FontSize, ProjectionSizeRule.MinimumFontSize(height), ProjectionSizeRule.CapFontSize(height));
             Assert.True(FreeTextFitter.Fits(layout.Pages[0], layout.AvailableWidth, layout.AvailableHeight, Font, FontWeights.Bold, TextAlignment.Center, layout.FontSize));
         });
     }
@@ -64,11 +65,25 @@ public sealed class FreePageTests : IDisposable
 
             Assert.True(layout.Pages.Count > 1);
             Assert.Equal(text, string.Concat(layout.Pages));
-            Assert.True(layout.FontSize >= 14);
+            Assert.True(layout.FontSize >= ProjectionSizeRule.MinimumFontSize(720));
             foreach (var page in layout.Pages)
             {
                 Assert.True(FreeTextFitter.Fits(page.TrimEnd('\n'), layout.AvailableWidth, layout.AvailableHeight, Font, FontWeights.Bold, TextAlignment.Center, layout.FontSize));
             }
+        });
+    }
+
+    [Fact]
+    public void A_long_free_text_is_cut_after_a_sentence()
+    {
+        Sta.Run(() =>
+        {
+            var text = string.Concat(Enumerable.Repeat("Le Seigneur est mon berger : je ne manquerai de rien.  Il me fait reposer ! ", 25));
+            var layout = FreeTextFitter.Fit(text, 1366, 768, Font, FontWeights.Bold, TextAlignment.Center);
+
+            Assert.True(layout.Pages.Count > 1);
+            Assert.Equal(text, string.Concat(layout.Pages));
+            Assert.All(layout.Pages, page => Assert.Contains(page.TrimEnd()[^1], ".!"));
         });
     }
 
@@ -136,6 +151,18 @@ public sealed class FreePageTests : IDisposable
     {
         Assert.Equal(image, FreePageStore.IsImageFile(file));
         Assert.Equal(video, FreePageStore.IsVideoFile(file));
+    }
+
+    [Theory]
+    [InlineData(FreePageKind.Video, "picture.png", null)]
+    [InlineData(FreePageKind.Image, "clip.mp4", null)]
+    [InlineData(FreePageKind.Text, "picture.png", null)]
+    [InlineData(FreePageKind.Image, "picture.png", "picture.png")]
+    [InlineData(FreePageKind.Video, "clip.easy.mp4", "clip.easy.mp4")]
+    [InlineData(FreePageKind.Video, null, null)]
+    public void A_page_only_shows_a_file_of_its_own_kind(FreePageKind kind, string? file, string? expected)
+    {
+        Assert.Equal(expected, FreePage.MediaFor(kind, file));
     }
 
     [Fact]

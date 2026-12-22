@@ -4,11 +4,18 @@ I serve on the media desk at church. I built MessageFlow Media so that what the 
 
 It is free Windows software for the operator. Search a sermon, a Bible verse or a song, press `Ctrl+P`, and it is on the projector. Everything works offline.
 
-**Current version: 1.0.13** (December 2026). Free for church use, not for sale.
+**Current version: 1.0.14** (December 2026). Free for church use, not for sale.
 
 - Website and download: [www.messageflow.tech](https://www.messageflow.tech)
 - Watch the 90-second demo: [www.messageflow.tech/#video](https://www.messageflow.tech/#video)
 - Report a problem: [www.messageflow.tech/feedback](https://www.messageflow.tech/feedback)
+
+## What's new in 1.0.14
+
+- **Large text for everything**: verses, sermons, books and songs take the largest size that fits the projector. Long texts are cut into pages, never shown small.
+- **The size never changes in front of the congregation.** A- and A+ act on the next slide only.
+- **Settings is always visible**, in the top bar.
+- **45 more Brother Frank documents in English**, "Traditional Christianity" included.
 
 ## What's new in 1.0.13
 
@@ -27,7 +34,7 @@ Every version is described in [RELEASE_NOTES.md](RELEASE_NOTES.md).
 | | English | French | Kiswahili |
 |---|---|---|---|
 | Brother Branham sermons | 1,206 | 416 | 622 |
-| Brother Frank documents | 148 | 700 | – |
+| Brother Frank documents | 192 | 700 | – |
 | Bible | King James Version | Louis Segond 1910 | Biblia Takatifu (SWHULB) |
 | Songs | 357 | 499 | 281 |
 | The Christian Hymnal | 203 | – | – |

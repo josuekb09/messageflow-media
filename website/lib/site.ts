@@ -20,6 +20,8 @@ export const site = {
   // with each release. The exact byte count lives only in the GitHub release
   // notes and the README.
   // Always the latest PUBLISHED release, so the button never points at a draft.
+  // The license of the app, as published in the repository.
+  licenseHref: "https://github.com/josuekb09/messageflow-media/blob/main/LICENSE",
   downloadHref: "https://github.com/josuekb09/messageflow-media/releases/latest/download/MessageFlowMediaSetup.exe",
   installerSize: "697 MB", // 696,956,406 bytes
   // SHA-256 of MessageFlowMediaSetup.exe for this release (also in the GitHub release notes),
@@ -41,6 +43,13 @@ export const site = {
     songs: { en: 357, fr: 499, sw: 281 },
     // The Christian Hymnal (English), imported in 1.0.13 with the permission of its compiler.
     hymnal: 203,
+  },
+  // Original publisher of Brother Frank's documents. Links only, no endorsement implied.
+  sources: {
+    // Voice of God Recordings, publisher of Brother Branham's sermons.
+    voiceOfGod: "https://branham.org/",
+    website: "https://www.freie-volksmission.de/",
+    broadcasts: "https://hub.freie-volksmission.de/transmissions/",
   },
   supportEmail: "kabuyatambwe03@gmail.com",
   ccEmail: "Paulinkabeya@gmail.com",

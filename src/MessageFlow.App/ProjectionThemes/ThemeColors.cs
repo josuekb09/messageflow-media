@@ -76,7 +76,7 @@ public static class ThemeColors
     public const double MinimumContrast = 4.5;
 
     public static readonly Color LightText = Color.FromRgb(0xFF, 0xFF, 0xFF);
-    public static readonly Color DarkText = Color.FromRgb(0x14, 0x14, 0x1A);
+    public static readonly Color DarkText = Color.FromRgb(0x00, 0x00, 0x00);
 
     public static T Frozen<T>(T freezable) where T : Freezable
     {
@@ -110,7 +110,7 @@ public static class ThemeColors
     public static double WorstContrast(Color text, IReadOnlyList<Color> background) =>
         background.Count == 0 ? Contrast(text, Colors.Black) : background.Min(color => Contrast(text, color));
 
-    /// <summary>White or near-black, whichever reads better over the whole background.</summary>
+    /// <summary>Pure white or pure black, whichever reads better over the whole background.</summary>
     public static Color AutoText(IReadOnlyList<Color> background) =>
         WorstContrast(LightText, background) >= WorstContrast(DarkText, background) ? LightText : DarkText;
 

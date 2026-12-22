@@ -202,7 +202,53 @@ public static partial class ProjectionDisplayService
         window.WindowState = WindowState.Normal;
         ApplyTargetBounds(window, target);
         window.Topmost = true;
+        CoverScreenExactly(window, target);
     }
+
+    /// <summary>
+    /// 1.0.14: covers the projector pixel for pixel. Left/Top/Width/Height are in units of the
+    /// scaling WPF knows at that moment: with the computer at 150 % and the projector at 100 % the
+    /// window could open with the wrong place or size. Windows itself is asked, in real pixels, and
+    /// the result is read back (crossing to another scaling makes Windows resize the window once).
+    /// </summary>
+    private static void CoverScreenExactly(Window window, ProjectionDisplayTarget target)
+    {
+        var handle = new System.Windows.Interop.WindowInteropHelper(window).EnsureHandle();
+        var (left, top, width, height) = ((int)target.Left, (int)target.Top, (int)target.Width, (int)target.Height);
+        NativeRect rect = default;
+        for (var attempt = 0; attempt < 4; attempt++)
+        {
+            SetWindowPos(handle, IntPtr.Zero, left, top, width, height, NoZOrder | NoActivate | NoOwnerZOrder);
+            if (GetWindowRect(handle, out rect) &&
+                rect.Left == left && rect.Top == top && rect.Right - rect.Left == width && rect.Bottom - rect.Top == height)
+            {
+                return;
+            }
+        }
+
+        App.LogStartupMessage($"The projection window covers {rect.Left},{rect.Top} {rect.Right - rect.Left}x{rect.Bottom - rect.Top} instead of {left},{top} {width}x{height}.");
+    }
+
+    private const uint NoZOrder = 0x0004;
+    private const uint NoActivate = 0x0010;
+    private const uint NoOwnerZOrder = 0x0200;
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct NativeRect
+    {
+        public int Left;
+        public int Top;
+        public int Right;
+        public int Bottom;
+    }
+
+    [DllImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetWindowPos(IntPtr window, IntPtr insertAfter, int x, int y, int width, int height, uint flags);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetWindowRect(IntPtr window, out NativeRect rect);
 
     public static void BringWindowedProjectionToFront(Window window)
     {

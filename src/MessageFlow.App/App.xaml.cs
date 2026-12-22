@@ -121,6 +121,7 @@ public partial class App : System.Windows.Application
                     await MessageFlowDatabaseRepair.RepairAsync(databasePath, LogStartupMessage);
                     await MainViewModel.RepairBrotherFrankPublicationMetadataAsync(scopeFactory);
                     KeepChurchWork(databasePath);
+                    PrintedParagraphNumbers.Load(databasePath);
                 }
                 catch (Exception ex)
                 {

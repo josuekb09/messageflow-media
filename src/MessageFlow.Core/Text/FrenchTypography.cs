@@ -77,9 +77,11 @@ public static partial class FrenchTypography
             : ProtectedSpace.ToString();
     }
 
-    [GeneratedRegex(@"[^\S\r\n]+(?=[:;!?»])", RegexOptions.CultureInvariant)]
+    // A » written straight against the next word opens a quote in the German style (»word«):
+    // the space before it may break, like the space after a « that closes one (word« next).
+    [GeneratedRegex(@"[^\S\r\n]+(?=[:;!?]|»(?![\p{L}\p{N}]))", RegexOptions.CultureInvariant)]
     private static partial Regex SpaceBeforeClosingMarkRegex();
 
-    [GeneratedRegex(@"(?<=«)[^\S\r\n]+", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"(?<=(?<![\p{L}\p{N}])«)[^\S\r\n]+", RegexOptions.CultureInvariant)]
     private static partial Regex SpaceAfterOpeningGuillemetRegex();
 }

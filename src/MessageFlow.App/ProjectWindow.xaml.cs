@@ -124,7 +124,7 @@ public partial class ProjectWindow : Window
         ProjectionRoot.Background = Brushes.Transparent;
         Resources["ProjectionTextBrush"] = slideBrush ?? look.TextBrush;
         Resources["ProjectionTitleBrush"] = look.TextBrush;
-        Resources["ProjectionIndicatorBrush"] = ThemeColors.Frozen(new SolidColorBrush(look.TextColor) { Opacity = 0.75 });
+        Resources["ProjectionIndicatorBrush"] = look.TextBrush;
         UpdateLibraryBackdropArea();
     }
 
@@ -491,15 +491,7 @@ public partial class ProjectWindow : Window
             return;
         }
 
-        if (e.PropertyName == nameof(MainViewModel.ProjectionFontSize) ||
-            e.PropertyName == nameof(MainViewModel.ProjectionSizePresetFactor) ||
-            e.PropertyName == nameof(MainViewModel.ProjectionLineHeight) ||
-            e.PropertyName == nameof(MainViewModel.ProjectionFontSizeOffset) ||
-            e.PropertyName == nameof(MainViewModel.ProjectionFontScaleMultiplier) ||
-            e.PropertyName == nameof(MainViewModel.IsProjectionFontSizeUsingSafeFit))
-        {
-            QueueProjectionUpdate();
-        }
+        // A-, A+ and Auto are not listened to: they are for the next slide, never the one on screen.
     }
 
     private void UseSlideStyle(ChurchSlideStyle? style)
@@ -511,6 +503,8 @@ public partial class ProjectWindow : Window
         }
     }
 
+    // Normal priority: before WPF draws the next picture, so a new slide never appears first at the
+    // size or with the words of the one before.
     private void QueueProjectionUpdate()
     {
         if (updateQueued)
@@ -523,7 +517,7 @@ public partial class ProjectWindow : Window
         {
             updateQueued = false;
             UpdateProjectionLayout();
-        }), DispatcherPriority.Loaded);
+        }), DispatcherPriority.Normal);
     }
 
     /// <summary>
@@ -550,7 +544,22 @@ public partial class ProjectWindow : Window
         UpdateProjectionLayout(width, height);
     }
 
-    private void ProjectionOuter_SizeChanged(object sender, SizeChangedEventArgs e) => QueueProjectionUpdate();
+    // At once, inside the same layout pass: no picture with the size of the previous area.
+    private void ProjectionOuter_SizeChanged(object sender, SizeChangedEventArgs e) => UpdateProjectionLayout();
+
+    /// <summary>
+    /// 1.0.14: the window opens or moves to another screen with nothing but its background...
+    /// </summary>
+    public void HideWhileMoving() => ProjectionOuter.Opacity = 0;
+
+    /// <summary>...and shows the text once it has its final place, size and scaling.</summary>
+    public void ShowInPlace()
+    {
+        UpdateLayout();
+        UpdateProjectionLayout();
+        UpdateLayout();
+        ProjectionOuter.Opacity = 1;
+    }
 
     /// <summary>
     /// Lays the projection out for a window of the given size, in device-independent units. The
@@ -615,21 +624,22 @@ public partial class ProjectWindow : Window
             dpiScaleY,
             viewModel.ProjectionFontScaleMultiplier,
             isTitleSlide,
-            viewModel.ProjectionSizePresetFactor * (slideStyle?.Size ?? 1),
+            slideStyle?.Size ?? 1,
             SongSlideLook.Weight(slideStyle),
             slideStyle?.Italic == true);
 
         // The same frame for every kind of text: margins, a header band with the reference or
-        // title line, the text block centred, and a footer band of the same height (page number).
+        // title line, the text block centred, and a page line only when there are pages.
         ProjectionRoot.Margin = layout.RootMargin;
         ProjectionRoot.RowDefinitions[0].Height = new GridLength(layout.HeaderBandHeight);
         ProjectionRoot.RowDefinitions[1].Height = new GridLength(0);
         ProjectionRoot.RowDefinitions[3].Height = new GridLength(layout.FooterBandHeight);
         TitleTextBlock.FontSize = layout.TitleFontSize;
         TitleTextBlock.LineHeight = layout.TitleLineHeight;
+        TitleTextBlock.MaxWidth = layout.TitleWidth;
         TitleTextBlock.Text = layout.HeaderText;
         TitleTextBlock.Visibility = Visibility.Visible;
-        TitleTextBlock.FontWeight = FontWeights.SemiBold;
+        TitleTextBlock.FontWeight = ProjectionAutoFitEngine.BodyWeight;
         ParagraphNumberTextBlock.Text = string.Empty;
         ParagraphNumberTextBlock.Visibility = Visibility.Collapsed;
         PageIndicatorTextBlock.FontSize = layout.IndicatorFontSize;
@@ -670,11 +680,6 @@ public partial class ProjectWindow : Window
         }
 
         viewModel.ReportProjectionPageState(currentPageIndex, projectionPages.Count);
-        if (!isTestProjection)
-        {
-            viewModel.ReportProjectionFitState(layout.IsPaginated, layout.IsAtLargestFit, layout.IsAtSmallestReadable,
-                layout.BaseFontSize > 0 ? layout.FontSize / layout.BaseFontSize : 1);
-        }
     }
 
     private void ShowNextProjectionPage()
@@ -685,7 +690,7 @@ public partial class ProjectWindow : Window
         }
 
         if (projectionPages.Count > 1 && currentPageIndex < projectionPages.Count - 1 &&
-            TryShowPageAtAutoSize(currentPageIndex + 1))
+            TryShowPageAtAskedSize(currentPageIndex + 1))
         {
             return;
         }
@@ -726,7 +731,7 @@ public partial class ProjectWindow : Window
         }
 
         if (projectionPages.Count > 1 && currentPageIndex > 0 &&
-            TryShowPageAtAutoSize(currentPageIndex - 1))
+            TryShowPageAtAskedSize(currentPageIndex - 1))
         {
             return;
         }
@@ -741,16 +746,16 @@ public partial class ProjectWindow : Window
     }
 
     /// <summary>
-    /// When the operator changed the size with A- or A+, the next or previous page goes back to the
-    /// auto-fit size. The pages are cut again at that size, so the page shown is the one that
-    /// begins with the first word of the page the operator asked for.
+    /// When the operator pressed A-, A+ or Auto since this page was shown, the next or previous
+    /// page is the first at the new size. The pages are cut again at that size, so the page shown
+    /// is the one that holds the first word of the page the operator asked for.
     /// </summary>
-    private bool TryShowPageAtAutoSize(int requestedPageIndex)
+    private bool TryShowPageAtAskedSize(int requestedPageIndex)
     {
         var firstWord = projectionPages
             .Take(requestedPageIndex)
             .Sum(page => page.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Length);
-        if (!viewModel.ResetProjectionTextSizeForNewScreen())
+        if (!viewModel.TakeTextSizeForNextPage())
         {
             return false;
         }
