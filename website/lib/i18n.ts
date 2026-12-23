@@ -284,7 +284,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
     },
     walkthrough: {
       title: "A service, step by step",
-      lead: "Real screens from MessageFlow 1.0.13.",
+      lead: "Real screens, taken in version 1.0.13. Since 1.0.14, the projected text and titles are larger.",
       items: {
         bible: {
           title: "Search inside one book or chapter",
@@ -323,7 +323,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       items: [
         {
           title: "Faithful to the source",
-          body: "What appears on the screen matches the printed book, word for word. Nothing is retyped during the service, and nothing is added or changed.",
+          body: "The words on the screen come from the published book, sermon or songbook. Nothing is retyped during the service, and MessageFlow never rewrites, summarizes or translates a text.",
         },
         {
           title: "Ready in seconds",
@@ -357,7 +357,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
         columns: { en: "English", fr: "French", sw: "Kiswahili" },
         branham: "Brother Branham sermons",
         frank: "Brother Frank documents",
-        frankNote: "Includes the new broadcast transcriptions: 63 in English, all 700 in French.",
+        frankNote: "English: 16 books and brochures, 76 circular letters, 100 meetings. French: 700 meetings.",
         bible: "Bible translation",
         songs: "Songs",
         notAvailable: "Not available",
@@ -411,7 +411,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       legal: [
         "MessageFlow Media is an independent project, free for church use. It is not for sale and must not be used for fundraising.",
         "Sermons, Bible verses and songs are reproduced as they appear in their original sources. MessageFlow Media does not rewrite, summarize or translate them.",
-        "Sermons, Bibles and songs belong to their authors and publishers. Churches should respect Voice of God Recordings, Freie Volksmission and all original content owners.",
+        "Sermons, Bibles and songs belong to their authors and publishers. Please respect the rights of Voice of God Recordings, Freie Volksmission and all other owners of the original works.",
         "MessageFlow Media is not affiliated with or endorsed by Voice of God Recordings unless explicitly stated in writing.",
         "Brother Frank's documents are published by Freie Volksmission Krefeld; its website and broadcasts are linked above as the original sources. MessageFlow Media is not affiliated with or endorsed by Freie Volksmission.",
       ],
@@ -503,7 +503,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       subtitle:
         "MessageFlow Media est un logiciel de projection gratuit pour les équipes média des églises. Recherchez les prédications de frère Branham, les publications de frère Frank, la Bible et le recueil de cantiques, puis projetez le paragraphe ou le verset exact sur le second écran, avec ou sans Internet.",
       downloadMeta: "Version {version}, environ {size}",
-      whatsNew: "Nouveau dans la {version} : un texte et des titres plus grands, chaque verset et chaque partie de chant en entier sur un seul écran, une recherche exacte dans une prédication, et 45 documents de plus de Frère Frank en anglais.",
+      whatsNew: "Nouveau dans la {version} : un texte et des titres plus grands, chaque verset et chaque partie de chant en entier sur un seul écran, une recherche exacte dans une prédication, et 45 documents supplémentaires de frère Frank en anglais.",
       secondaryCta: "Voir la vidéo",
     },
     download: {
@@ -515,7 +515,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       safetyTitle: "Petit conseil",
       windowsBody: "Si Windows affiche un avertissement bleu, cliquez sur « Informations complémentaires », puis « Exécuter quand même ».",
       browserBody: "Si votre navigateur demande s'il faut conserver le fichier, choisissez « Conserver ».",
-      checksum: "SHA-256 de l’installateur, pour vérifier votre téléchargement : {sha}",
+      checksum: "SHA-256 de l'installateur, pour vérifier votre téléchargement : {sha}",
     },
     product: {
       title: "Un écran pour piloter. Une fenêtre nette pour projeter.",
@@ -566,13 +566,13 @@ export const dictionaries: Record<Locale, Dictionary> = {
     },
     video: {
       title: "Voir l'application en action",
-      lead: "Une visite de 90 secondes : un sermon, un chapitre de la Bible, un cantique et un chant de votre église.",
+      lead: "Une visite de 90 secondes : une prédication, un chapitre de la Bible, un cantique et un chant de votre église.",
       narration: "Commentaire",
       unsupported: "Votre navigateur ne peut pas lire cette vidéo.",
     },
     walkthrough: {
       title: "Un culte, étape par étape",
-      lead: "Les vrais écrans de MessageFlow 1.0.13.",
+      lead: "De vrais écrans, pris dans la version 1.0.13. Depuis la 1.0.14, le texte projeté et les titres sont plus grands.",
       items: {
         bible: {
           title: "Chercher dans un livre ou un chapitre",
@@ -611,7 +611,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       items: [
         {
           title: "Fidèle à la source",
-          body: "Ce qui s'affiche à l'écran correspond mot pour mot au livre imprimé. Rien n'est ressaisi pendant le culte, et rien n'est ajouté ni modifié.",
+          body: "Les paroles affichées viennent du livre, de la prédication ou du recueil publié. Rien n'est ressaisi pendant le culte, et MessageFlow ne réécrit, ne résume et ne traduit jamais un texte.",
         },
         {
           title: "Prêt en quelques secondes",
@@ -645,7 +645,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
         columns: { en: "Anglais", fr: "Français", sw: "Kiswahili" },
         branham: "Prédications de frère Branham",
         frank: "Documents de frère Frank",
-        frankNote: "Comprend les nouvelles retranscriptions des retransmissions : 63 en anglais, les 700 en français.",
+        frankNote: "Anglais : 16 livres et brochures, 76 lettres circulaires, 100 réunions. Français : 700 réunions.",
         bible: "Traduction de la Bible",
         songs: "Cantiques",
         notAvailable: "Non disponible",
@@ -699,7 +699,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       legal: [
         "MessageFlow Media est un projet indépendant, gratuit pour l'usage des églises. Il n'est pas à vendre et ne doit pas servir à des collectes de fonds.",
         "Les prédications, les versets bibliques et les cantiques sont reproduits tels qu'ils figurent dans leurs sources originales. MessageFlow Media ne les réécrit pas, ne les résume pas et ne les traduit pas.",
-        "Les prédications, les Bibles et les cantiques appartiennent à leurs auteurs et à leurs éditeurs. Les églises devraient respecter Voice of God Recordings, la Freie Volksmission et tous les détenteurs des contenus originaux.",
+        "Les prédications, les Bibles et les cantiques appartiennent à leurs auteurs et à leurs éditeurs. Merci de respecter les droits de Voice of God Recordings, de la Freie Volksmission et de tous les autres titulaires des œuvres originales.",
         "MessageFlow Media n'est ni affilié à Voice of God Recordings ni approuvé par lui, sauf mention écrite explicite.",
         "Les documents de frère Frank sont publiés par la Freie Volksmission Krefeld ; son site et ses retransmissions sont indiqués ci-dessus comme sources originales. MessageFlow Media n'est ni affilié à la Freie Volksmission ni approuvé par elle.",
       ],
@@ -789,9 +789,9 @@ export const dictionaries: Record<Locale, Dictionary> = {
       eyebrow: "Bure kwa makanisa · Windows 10 na 11",
       title: "Pata hubiri, mstari au wimbo. Uonyeshe kwenye skrini.",
       subtitle:
-        "MessageFlow Media ni programu ya bure ya kuonyesha maandiko kwa timu za media za kanisa. Tafuta mahubiri ya Ndugu Branham, machapisho ya Ndugu Frank, Biblia na kitabu cha nyimbo, kisha onyesha aya au mstari halisi kwenye skrini ya pili, ukiwa na intaneti au bila.",
+        "MessageFlow Media ni programu ya bure ya kuonyesha maandiko kwa timu za media za kanisa. Tafuta mahubiri ya Ndugu Branham, machapisho ya Ndugu Frank, Biblia na kitabu cha nyimbo, kisha onyesha aya au mstari unaohitajika kwenye skrini ya pili, ukiwa na intaneti au bila.",
       downloadMeta: "Toleo {version}, takriban {size}",
-      whatsNew: "Mpya katika toleo {version}: maandishi na vichwa vikubwa zaidi, kila mstari wa Biblia na kila sehemu ya wimbo nzima kwenye skrini moja, utafutaji sahihi ndani ya hubiri, na hati 45 zaidi za Ndugu Frank kwa Kiingereza.",
+      whatsNew: "Mpya katika toleo {version}: maandishi na vichwa vikubwa zaidi, mistari ya Biblia na sehemu za nyimbo zinazoonekana kamili kwenye skrini moja, utafutaji sahihi ndani ya hubiri, na nyaraka 45 zaidi za Ndugu Frank kwa Kiingereza.",
       secondaryCta: "Tazama video",
     },
     download: {
@@ -802,7 +802,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       note: "Takriban {size}, kwa Windows 10 na 11. Bure, bila akaunti.",
       safetyTitle: "Kidokezo kidogo",
       windowsBody: "Ikiwa Windows inaonyesha onyo la buluu, bonyeza “More info”, kisha “Run anyway”.",
-      browserBody: "Ikiwa kivinjari kinauliza kama kuhifadhi faili, chagua “Keep”.",
+      browserBody: "Ikiwa kivinjari kinauliza kama uhifadhi faili, chagua “Keep”.",
       checksum: "SHA-256 ya kisakinishi, ili kuthibitisha upakuaji wako: {sha}",
     },
     product: {
@@ -860,7 +860,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
     },
     walkthrough: {
       title: "Ibada, hatua kwa hatua",
-      lead: "Skrini halisi za MessageFlow 1.0.13.",
+      lead: "Picha halisi za programu, toleo 1.0.13. Tangu toleo 1.0.14, maandishi na vichwa vinavyoonyeshwa ni vikubwa zaidi.",
       items: {
         bible: {
           title: "Tafuta ndani ya kitabu au sura moja",
@@ -878,9 +878,9 @@ export const dictionaries: Record<Locale, Dictionary> = {
           alt: "Dirisha la wimbo mpya: kichwa, ufunguo na mtunzi vimejazwa, maneno ya ubeti wa kwanza, na hakikisho la onyesho.",
         },
         projected: {
-          title: "Jua kilichokwisha onyeshwa",
-          body: "Kila kilichoonyeshwa leo kinapata alama ya tiki na saa. Orodha inajikunja usipoihitaji, na bofya moja inakionyesha tena.",
-          alt: "Wimbo umewekwa alama kuwa ulionyeshwa saa 05:35, na orodha ya vilivyokwisha onyeshwa leo.",
+          title: "Jua kile ambacho tayari kimeonyeshwa",
+          body: "Kila kilichoonyeshwa leo kinapata alama ya tiki na saa. Orodha inajikunja usipoihitaji, na kubofya mara moja kunakionyesha tena.",
+          alt: "Wimbo umewekwa alama kuwa ulionyeshwa saa 05:35, na orodha ya vitu ambavyo tayari vimeonyeshwa leo.",
         },
         settings: {
           title: "Kwa lugha yako",
@@ -898,8 +898,8 @@ export const dictionaries: Record<Locale, Dictionary> = {
       title: "Tunachotatua",
       items: [
         {
-          title: "Aminifu kwa chanzo",
-          body: "Kinachoonekana kwenye skrini kinalingana neno kwa neno na kitabu kilichochapishwa. Hakuna kinachoandikwa upya wakati wa ibada, na hakuna kinachoongezwa wala kubadilishwa.",
+          title: "Uaminifu kwa chanzo asilia",
+          body: "Maneno yanayoonekana kwenye skrini yanatoka katika kitabu, hubiri au kitabu cha nyimbo kilichochapishwa. Hakuna kinachoandikwa upya wakati wa ibada, na MessageFlow haibadilishi, haifupishi wala haitafsiri maandiko.",
         },
         {
           title: "Tayari kwa sekunde chache",
@@ -933,7 +933,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
         columns: { en: "Kiingereza", fr: "Kifaransa", sw: "Kiswahili" },
         branham: "Mahubiri ya Ndugu Branham",
         frank: "Nyaraka za Ndugu Frank",
-        frankNote: "Inajumuisha nakala mpya za matangazo: 63 kwa Kiingereza, zote 700 kwa Kifaransa.",
+        frankNote: "Kiingereza: vitabu na vijitabu 16, barua za mzunguko 76, mikutano 100. Kifaransa: mikutano 700.",
         bible: "Tafsiri ya Biblia",
         songs: "Nyimbo",
         notAvailable: "Haipatikani",
@@ -986,8 +986,8 @@ export const dictionaries: Record<Locale, Dictionary> = {
       copyright: "© 2026 Josué Kabuya. Haki zote zimehifadhiwa.",
       legal: [
         "MessageFlow Media ni mradi huru, wa bure kwa matumizi ya makanisa. Haiuzwi, na haipaswi kutumika kuchangisha fedha.",
-        "Mahubiri, mistari ya Biblia na nyimbo zimewekwa kama zilivyo katika vyanzo vyake asilia. MessageFlow Media haiyaandiki upya, haiyafupishi wala haiyatafsiri.",
-        "Mahubiri, Biblia na nyimbo ni mali ya waandishi na wachapishaji wake. Makanisa yanapaswa kuheshimu Voice of God Recordings, Freie Volksmission na wamiliki wote wa maudhui asilia.",
+        "Mahubiri, mistari ya Biblia na nyimbo vimewekwa kama vilivyo katika vyanzo vyake asilia. MessageFlow Media haiviandiki upya, haivifupishi wala haivitafsiri.",
+        "Mahubiri, Biblia na nyimbo ni mali ya waandishi na wachapishaji wake. Tafadhali heshimu haki za Voice of God Recordings, Freie Volksmission na wamiliki wengine wote wa kazi asilia.",
         "MessageFlow Media haihusiani na Voice of God Recordings wala haijaidhinishwa nayo, isipokuwa ikielezwa wazi kwa maandishi.",
         "Nyaraka za Ndugu Frank zimechapishwa na Freie Volksmission Krefeld; viungo vya tovuti yake na matangazo yake viko hapo juu kama vyanzo asilia. MessageFlow Media haihusiani na Freie Volksmission wala haijaidhinishwa nayo.",
       ],

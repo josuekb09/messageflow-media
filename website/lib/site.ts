@@ -15,26 +15,23 @@ export const site = {
   githubReleaseTag,
   githubRepo: "josuekb09/messageflow-media",
   // The installer is deliberately served by GitHub Releases, not by the
-  // website. Every Download for Windows button points to the installer of
-  // this exact release tag; update the tag, the version and the size below
-  // with each release. The exact byte count lives only in the GitHub release
-  // notes and the README.
-  // Always the latest PUBLISHED release, so the button never points at a draft.
-  // The license of the app, as published in the repository.
-  licenseHref: "https://github.com/josuekb09/messageflow-media/blob/main/LICENSE",
+  // website. Every Download for Windows button points to the latest PUBLISHED
+  // release, never a draft; update the tag, version, size and SHA-256 with each one.
   downloadHref: "https://github.com/josuekb09/messageflow-media/releases/latest/download/MessageFlowMediaSetup.exe",
   installerSize: "708 MB", // 707,990,385 bytes
   // SHA-256 of MessageFlowMediaSetup.exe for this release (also in the GitHub release notes),
   // shown on the download page so a church can check its download.
   installerSha256: "85504FA3CD9D45F7B4D3087E2D607129D5E49B80FC7D9289627E2597FA600ECE",
   requiredFreeSpace: "3 GB",
-  // Counts in the bundled 1.0.14 database (45 more English Brother Frank documents than 1.0.13). Brother Frank documents exist in
-  // English (193, of which 63 are new broadcast transcriptions) and French (700,
-  // all new broadcast transcriptions); there are none in Kiswahili yet. The
-  // Brother Branham counts include 3 English and 32 French broadcasts of his sermons.
+  // The license of the app, as published in the repository.
+  licenseHref: "https://github.com/josuekb09/messageflow-media/blob/main/LICENSE",
+  // Counts in the bundled 1.0.14 database, as a church can see them in the app:
+  // the hidden circular letter of April 2009 is left out (192 of 193), and the three
+  // sermons stored twice (63-0126, FRN60-0522M, FRN65-1125) count once. English
+  // Brother Frank: 16 books, 76 letters, 100 meetings; French: 700 meetings.
   library: {
-    branham: { en: 1206, fr: 416, sw: 622 },
-    frank: { en: 193, fr: 700 },
+    branham: { en: 1205, fr: 415, sw: 622 },
+    frank: { en: 192, fr: 700 },
     bibles: {
       en: "King James Version (KJV)",
       fr: "Louis Segond 1910 (LSG)",

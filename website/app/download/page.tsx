@@ -5,7 +5,7 @@ import { site } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Download",
-  description: `Download MessageFlow Media ${site.version} for Windows. English, French, and Kiswahili sermons, Bibles, and songbooks, with new Brother Frank transcriptions in English and French.`,
+  description: `Download MessageFlow Media ${site.version} for Windows. Free for churches, works offline: sermons, Bibles, and songs in English, French, and Kiswahili, and Brother Frank's documents in English and French.`,
   alternates: {
     canonical: "/download",
   },

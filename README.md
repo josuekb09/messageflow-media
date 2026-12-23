@@ -33,7 +33,7 @@ Every version is described in [RELEASE_NOTES.md](RELEASE_NOTES.md).
 
 | | English | French | Kiswahili |
 |---|---|---|---|
-| Brother Branham sermons | 1,206 | 416 | 622 |
+| Brother Branham sermons | 1,205 | 415 | 622 |
 | Brother Frank documents | 192 | 700 | – |
 | Bible | King James Version | Louis Segond 1910 | Biblia Takatifu (SWHULB) |
 | Songs | 357 | 499 | 281 |
