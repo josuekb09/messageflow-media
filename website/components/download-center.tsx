@@ -68,7 +68,7 @@ export function DownloadHero() {
   const { t, locale } = useI18n();
 
   return (
-    <div className="mx-auto max-w-6xl px-5 pt-20 sm:px-8">
+    <div className="mx-auto max-w-6xl px-5 pb-12 pt-20 sm:px-8">
       <h1 className="text-pretty text-3xl font-medium text-ink sm:text-4xl">
         {t.download.pageTitle}
       </h1>
